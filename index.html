@@ -1,52 +1,21 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
   <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Informática para Internet · IFC Campus Araquari</title>
-    <meta
-      name="description"
-      content="Catálogo de atividades, listas e materiais do Curso Técnico em Informática para Internet do IFC Campus Araquari, organizado por ano e disciplina."
-    >
-    <meta name="color-scheme" content="dark light">
-    <meta name="robots" content="noindex, nofollow">
-
-    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
-    <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
-
-    <!-- Favicon -->
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,600&family=JetBrains+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    >
-
-    <!-- Aplica o tema antes da primeira renderização para evitar flash -->
-    <script>
-      ;(function () {
-        try {
-          var stored = localStorage.getItem('sio-theme')
-          var theme =
-            stored === 'light' || stored === 'dark'
-              ? stored
-              : window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
-                ? 'light'
-                : 'dark'
-          document.documentElement.setAttribute('data-theme', theme)
-        } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'dark')
-        }
-      })()
-    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b0b0c" />
+    <title>Sala · Sala de aula para quem quer ensinar de outro jeito</title>
+    <meta name="description" content="Crie sua turma, passe o código e lance aulas, tarefas e provas com gabarito protegido, tempo limite e correção na hora." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- Ordem das cascade layers. Fica aqui (antes de qualquer CSS) porque o minificador do Vite
+         remove a declaração do main.css e os chunks de componente podem carregar primeiro. -->
+    <style>@layer reset, tokens, base, layout, components, utilities;</style>
+    <!-- Marca que há JS: os elementos com reveal ficam escondidos até a animação (sem flash) -->
+    <script>document.documentElement.classList.add('js')</script>
   </head>
   <body>
     <div id="app"></div>
-    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

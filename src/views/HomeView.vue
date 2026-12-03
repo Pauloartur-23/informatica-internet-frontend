@@ -1,221 +1,99 @@
-<script setup>
-import { computed } from 'vue'
-import AppListCard from '../components/ui/AppListCard.vue'
-import AppButton from '../components/ui/AppButton.vue'
-import { anos, getAtividades } from '../data/disciplinas.js'
+<script setup lang="ts">
+import HeroSection from '@/components/sections/HeroSection.vue'
+import StepsSection from '@/components/sections/StepsSection.vue'
+import CtaBand from '@/components/sections/CtaBand.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
+import MarqueeStrip from '@/components/ui/MarqueeStrip.vue'
+import { home } from '@/data/content'
+import { useAuthStore } from '@/stores/auth'
 
-const anosList = computed(() =>
-  Object.entries(anos).map(([id, ano]) => {
-    let totalAtiv = 0
-    for (const disc of ano.disciplinas) {
-      totalAtiv += getAtividades(disc.id).length
-    }
-    return { id, ...ano, totalAtiv }
-  }),
-)
-
-const stats = computed(() => {
-  const disciplinas = anosList.value.reduce((sum, a) => sum + a.disciplinas.length, 0)
-  const atividades = anosList.value.reduce((sum, a) => sum + a.totalAtiv, 0)
-  return { anos: anosList.value.length, disciplinas, atividades }
-})
+defineProps<{ ready: boolean }>()
+const auth = useAuthStore()
 </script>
 
 <template>
-  <div class="homeView">
-    <div class="homeContent">
-      <div class="homeHeader" v-reveal>
-        <span class="homeKicker">Material do curso · IFC Campus Araquari</span>
-        <h1 class="homeTitle">Escolha o seu ano</h1>
-        <p class="homeDesc">Listas, provas e projetos do curso, organizados por ano.</p>
+  <div>
+    <HeroSection
+      :ready="ready"
+      v-bind="home.hero"
+      :primary="auth.isLoggedIn ? { label: 'Ir para minhas turmas', to: '/turmas' } : home.hero.primary"
+      scroll-to="#como-funciona"
+    />
+    <MarqueeStrip :items="home.marquee" />
 
-        <div class="homeRow">
-          <div v-if="stats.disciplinas" class="homeStats">
-            <span><strong>{{ stats.anos }}</strong> ano{{ stats.anos !== 1 ? 's' : '' }}</span>
-            <span class="statDot">·</span>
-            <span><strong>{{ stats.disciplinas }}</strong> disciplina{{ stats.disciplinas !== 1 ? 's' : '' }}</span>
-            <span class="statDot">·</span>
-            <span><strong>{{ stats.atividades }}</strong> atividade{{ stats.atividades !== 1 ? 's' : '' }}</span>
-          </div>
-          <div class="homeActions">
-            <AppButton to="/buscar">
-              <template #icon><i class="mdi mdi-magnify"></i></template>
-              Buscar atividades
-            </AppButton>
-            <AppButton to="/sobre">
-              <template #icon><i class="mdi mdi-information-outline"></i></template>
-              Sobre o projeto
-            </AppButton>
-          </div>
+    <StepsSection id="como-funciona" eyebrow="Como funciona" index="01" title="Do código da turma à" highlight="nota" :steps="home.steps" />
+
+    <section id="atividades" class="section section--alt">
+      <div class="container tipos-wrap">
+        <SectionHeading eyebrow="Tipos de atividade" index="02" reveal="block">
+          <template #title>Muito mais que <mark>texto e PDF</mark></template>
+          <template #lead>Cada atividade é montada em blocos e mostrada do jeito que foi pensada, em qualquer tela.</template>
+        </SectionHeading>
+        <ol class="tipos" role="list">
+          <li v-for="t in home.tipos" :key="t.n" class="tipo" data-fade>
+            <span class="tipo-n" aria-hidden="true">{{ t.n }}</span>
+            <p class="label accent">{{ t.nome }}</p>
+            <h3 class="tipo-titulo">{{ t.titulo }}</h3>
+            <p class="tipo-texto">{{ t.texto }}</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="provas" class="section">
+      <div class="container prova">
+        <figure class="prova-foto" data-fade>
+          <img :src="home.prova.foto.src" :alt="home.prova.foto.alt" :width="home.prova.foto.width" :height="home.prova.foto.height" loading="lazy" decoding="async" />
+          <figcaption class="label muted">Fig. 01 · Prova virada, relógio correndo</figcaption>
+        </figure>
+        <div class="prova-texto">
+          <SectionHeading eyebrow="Provas" index="03" title="Privacidade de" highlight="verdade" />
+          <dl class="pontos">
+            <div v-for="p in home.prova.pontos" :key="p.titulo" class="ponto" data-fade>
+              <dt>{{ p.titulo }}</dt>
+              <dd class="muted">{{ p.texto }}</dd>
+            </div>
+          </dl>
         </div>
       </div>
+    </section>
 
-      <div v-if="anosList.length" class="anosList">
-        <AppListCard
-          v-for="(item, idx) in anosList"
-          :key="item.id"
-          :to="`/ano/${item.id}`"
-          v-reveal.left="idx"
-        >
-          <template #leading>
-            <div class="anoNumber">{{ item.id }}º</div>
-          </template>
-          <h2 class="anoLabel">{{ item.label }}</h2>
-          <p v-if="item.desc" class="anoDesc">{{ item.desc }}</p>
-          <div class="anoMeta">
-            <span class="metaItem">
-              <i class="mdi mdi-bookshelf"></i>
-              {{ item.disciplinas.length }} disciplina{{ item.disciplinas.length > 1 ? 's' : '' }}
-            </span>
-            <span class="metaItem">
-              <i class="mdi mdi-file-document-outline"></i>
-              {{ item.totalAtiv }} atividade{{ item.totalAtiv > 1 ? 's' : '' }}
-            </span>
-          </div>
-        </AppListCard>
-      </div>
-
-      <div v-else class="emptyState animate-fade-in-up">
-        <div class="emptyStateIcon">
-          <i class="mdi mdi-school-outline"></i>
-        </div>
-        <h2>Nenhum ano cadastrado</h2>
-        <p>Ainda não há anos do curso configurados. Volte em breve.</p>
-      </div>
-    </div>
+    <CtaBand
+      title="Sua próxima turma começa"
+      highlight="hoje."
+      :label="auth.isLoggedIn ? 'Ir para minhas turmas' : 'Criar conta grátis'"
+      :to="auth.isLoggedIn ? '/turmas' : '/cadastro'"
+    />
   </div>
 </template>
 
 <style scoped>
-.homeView {
-  position: relative;
-  min-height: calc(100vh - var(--header-h));
-}
-
-.homeContent {
-  position: relative;
-  z-index: 1;
-  max-width: var(--max-w);
-  margin: 0 auto;
-  padding: var(--sp-8) var(--sp-6);
-}
-
-.homeHeader {
-  margin-bottom: var(--sp-10);
-}
-
-.homeKicker {
-  display: block;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  color: var(--color-navy-accent);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
-  margin-bottom: var(--sp-3);
-}
-
-.homeTitle {
-  font-size: var(--text-4xl);
-  font-weight: 800;
-  color: var(--color-text-1);
-  letter-spacing: var(--tracking-tight);
-  margin-bottom: var(--sp-2);
-}
-
-.homeDesc {
-  font-size: var(--text-base);
-  color: var(--color-text-4);
-  line-height: var(--leading-relaxed);
-  max-width: 480px;
-}
-
-.homeRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--sp-4);
-  margin-top: var(--sp-6);
-  padding-top: var(--sp-5);
-  border-top: 1px solid var(--color-border-1);
-}
-
-.homeStats {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  font-size: var(--text-sm);
-  color: var(--color-text-4);
-}
-
-.homeStats strong {
-  color: var(--color-text-1);
-  font-weight: 700;
-}
-
-.statDot {
-  color: var(--color-text-5);
-}
-
-.homeActions {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  flex-wrap: wrap;
-}
-
-.anosList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-}
-
-.anoNumber {
-  width: 52px;
-  height: 52px;
-  border-radius: var(--radius-md);
-  background: var(--color-navy-accent);
-  color: var(--color-text-on-accent);
-  font-size: var(--text-lg);
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.anoLabel {
-  font-size: var(--text-md);
-  font-weight: 700;
-  color: var(--color-text-1);
-  margin-bottom: var(--sp-1);
-}
-
-.anoDesc {
-  font-size: var(--text-sm);
-  color: var(--color-text-4);
-  line-height: var(--leading-normal);
-  margin-bottom: var(--sp-2);
-}
-
-.anoMeta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-1) var(--sp-4);
-}
-
-@media (max-width: 640px) {
-  .homeTitle {
-    font-size: var(--text-3xl);
+@layer components {
+  .tipos-wrap { display: grid; gap: var(--space-12); }
+  .tipos { display: grid; gap: var(--gutter); counter-reset: tipo; }
+  .tipo {
+    position: relative; display: grid; align-content: start; gap: var(--space-3);
+    padding: var(--space-8) var(--space-6) var(--space-6); border-block-start: var(--line);
   }
-
-  .homeRow {
-    flex-direction: column;
-    align-items: flex-start;
+  .tipo-n { position: absolute; inset: var(--space-4) var(--space-6) auto auto; color: var(--color-text-muted); font: italic 400 var(--text-2xl) / 1 var(--font-serif); opacity: 0.5; }
+  .tipo-titulo { max-inline-size: 16ch; padding-inline-end: 3rem; font-size: var(--text-xl); letter-spacing: -0.035em; line-height: 1; }
+  .tipo-texto { color: var(--color-text-muted); }
+  .prova { display: grid; gap: var(--space-12); align-items: center; }
+  .prova-foto { display: grid; gap: var(--space-3); margin: 0; }
+  .prova-foto img { inline-size: 100%; block-size: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-md); filter: saturate(0.85); }
+  .prova-texto { display: grid; gap: var(--space-8); }
+  .pontos { display: grid; gap: 0; }
+  .ponto { display: grid; gap: var(--space-1); padding-block: var(--space-4); border-block-start: var(--line); }
+  .ponto dt { font: 700 var(--text-md) / 1.2 var(--font-display); letter-spacing: -0.02em; }
+  .ponto dd { margin: 0; }
+  @media (width >= 48rem) {
+    .tipos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tipo:nth-child(2) { translate: 0 var(--space-12); }
+    .tipo:nth-child(3) { translate: 0 var(--space-24); }
+    .tipos-wrap { padding-block-end: var(--space-24); }
   }
-
-  .anoDesc {
-    display: none;
+  @media (width >= 64rem) {
+    .prova { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: var(--space-16); }
   }
 }
 </style>
