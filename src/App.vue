@@ -2,7 +2,8 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import { site } from '@/config/site'
-import SitePreloader from '@/components/layout/SitePreloader.vue'
+import PageLoader from '@/components/layout/PageLoader.vue'
+import { esconderCarregando } from '@/composables/carregandoPagina'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
 import SiteToast from '@/components/layout/SiteToast.vue'
@@ -11,7 +12,7 @@ import ConfirmHost from '@/components/kit/ConfirmHost.vue'
 import { useOnline } from '@/composables/useOnline'
 import { useToast } from '@/composables/useToast'
 import {
-  curtainCover, curtainReveal, gsap, initReveals, lockScroll, ScrollTrigger,
+  gsap, initReveals, lockScroll, ScrollTrigger,
   scrollToTarget, scrollToTop, startSmoothScroll,
 } from '@/motion/useMotion'
 
@@ -19,7 +20,6 @@ const route = useRoute()
 const ready = ref(false)
 const main = ref<HTMLElement>()
 const progress = ref<HTMLElement>()
-const transition = site.motion.pageTransition
 /** site: header, rodapé e motion do site · app: painel com sidebar · bare: tela cheia sem moldura (manutenção, offline…) */
 const layout = computed(() => route.meta.layout ?? 'site')
 
@@ -32,13 +32,16 @@ const startedOnSite = layout.value === 'site'
 onMounted(() => {
   history.scrollRestoration = 'manual'
   window.scrollTo(0, 0)
-  // Preloader só existe no site. Entrando direto no painel, a página já está pronta.
+  // Tela de carregamento até as fontes chegarem (no máximo 1,2 s), depois a página começa a animar
   if (startedOnSite) lockScroll(true)
-  else {
-    // Painel e telas de sistema não têm preloader: libera na hora o que estava escondido esperando reveal
-    ready.value = true
-    document.documentElement.classList.add('is-ready')
-  }
+  Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]).then(() => {
+    esconderCarregando()
+    if (startedOnSite) onLoaded()
+    else {
+      ready.value = true
+      document.documentElement.classList.add('is-ready')
+    }
+  })
 })
 
 // Troca de moldura (site ↔ painel): topo da página e reveals da página nova do site
@@ -68,22 +71,7 @@ async function onLoaded() {
   }
 }
 
-/* Cortina: cobre, troca a página por baixo, volta ao topo e descobre */
-async function onLeave(_el: Element, done: () => void) {
-  lockScroll(true)
-  await curtainCover(route.meta.title ?? '')
-  done()
-}
-async function onEnter(el: Element, done: () => void) {
-  scrollToTop()
-  ScrollTrigger.refresh()
-  lockScroll(false)
-  onPageReady(el)
-  await curtainReveal()
-  done()
-}
-
-/* Fade/none: sobe para o topo depois que a página antiga saiu */
+/* A tela de carregamento cobre a troca; por baixo, a página antiga sai e a nova entra do topo */
 function onAfterLeave() {
   scrollToTop()
 }
@@ -118,20 +106,15 @@ watch(() => route.hash, (hash, old) => {
   </main>
 
   <template v-else>
-    <SitePreloader v-if="startedOnSite" @done="onLoaded" />
     <div v-if="site.motion.progressBar" ref="progress" class="progress-bar" aria-hidden="true" />
     <div v-if="site.motion.grain" class="grain" aria-hidden="true" />
     <SiteHeader />
 
     <main id="conteudo" ref="main">
       <RouterView v-slot="{ Component, route: r }">
-        <Transition v-if="transition === 'curtain'" mode="out-in" :css="false" @leave="onLeave" @enter="onEnter">
-          <component :is="Component" :key="r.meta.authSide ? '/conta' : r.path" :ready="ready" />
-        </Transition>
         <Transition
-          v-else
           mode="out-in"
-          :name="transition === 'fade' ? 'page-fade' : 'page-none'"
+          name="page-fade"
           @after-leave="onAfterLeave"
           @after-enter="onAfterEnter"
         >
@@ -142,6 +125,7 @@ watch(() => route.hash, (hash, old) => {
 
     <SiteFooter v-if="!route.meta.authSide" />
   </template>
+  <PageLoader />
   <SiteToast />
   <ConfirmHost />
 </template>

@@ -37,9 +37,9 @@ export const site = {
     /** Scroll suave com Lenis (só no engine gsap). */
     smoothScroll: true,
     /** Tela de abertura com contador. Aparece uma vez por sessão. */
-    preloader: true,
+    preloader: false,
     /** Troca de rota: fade (Urban Burger), curtain (cortina elíptica do portfólio) ou none. */
-    pageTransition: 'curtain' as PageTransition,
+    pageTransition: 'fade' as PageTransition,
     /** Reveal padrão dos títulos de seção. */
     titleReveal: 'lines' as RevealStyle,
     /** Barra de progresso de leitura no topo. */

@@ -5,11 +5,11 @@
  */
 import { computed } from 'vue'
 import type { Turma } from '@/api/sala'
-import { turmaHue } from '@/composables/turma'
+import { siglaTurma, turmaHue } from '@/composables/turma'
 
 const props = withDefaults(defineProps<{ turma: Pick<Turma, 'id' | 'nome' | 'capa' | 'cor'>; size?: 'card' | 'banner'; priority?: boolean }>(), { size: 'card' })
 const hue = computed(() => turmaHue(props.turma))
-const sigla = computed(() => props.turma.nome.split(/\s+/).filter((p) => p.length > 2 || /\d/.test(p)).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('') || props.turma.nome.slice(0, 2).toUpperCase())
+const sigla = computed(() => siglaTurma(props.turma.nome))
 </script>
 
 <template>
@@ -54,6 +54,6 @@ const sigla = computed(() => props.turma.nome.split(/\s+/).filter((p) => p.lengt
     font: italic 400 clamp(4rem, 12cqi + 2rem, 9rem) / 0.8 var(--font-serif);
     letter-spacing: -0.02em;
   }
-  .cover[data-size="banner"] .sigla { font-size: clamp(7rem, 18vw, 16rem); }
+  .cover[data-size="banner"] .sigla { font-size: clamp(5rem, 11vw, 10rem); }
 }
 </style>

@@ -9,7 +9,11 @@ import AppIcon from '@/components/kit/AppIcon.vue'
 import TurmaCard from '@/components/turmas/TurmaCard.vue'
 import CriarTurmaModal from '@/components/turmas/CriarTurmaModal.vue'
 import EntrarTurmaModal from '@/components/turmas/EntrarTurmaModal.vue'
+import { RouterLink } from 'vue-router'
 import { useTurmasStore } from '@/stores/turmas'
+import { atividadesApi, type Atividade } from '@/api/sala'
+import { tipoLabel, turmaHue } from '@/composables/turma'
+import { dateAndTime, relative } from '@/composables/format'
 import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
@@ -17,7 +21,23 @@ const turmas = useTurmasStore()
 const auth = useAuthStore()
 const criar = ref(route.query.nova === '1')
 const entrar = ref(route.query.entrar === '1')
-onMounted(() => turmas.carregar(true))
+const prazos = ref<Atividade[]>([])
+onMounted(async () => {
+  turmas.carregar(true)
+  try {
+    const agora = new Date()
+    prazos.value = (await atividadesApi.listar({ status: 'publicada' }))
+      .filter((a) => a.prazo && a.tipo !== 'material' && new Date(a.prazo) > agora)
+      .sort((a, b) => a.prazo!.localeCompare(b.prazo!))
+      .slice(0, 6)
+  } catch {
+    // Sem prazos não é erro da página: a lista de turmas continua
+  }
+})
+const corDa = (id: number) => {
+  const t = turmas.lista.find((x) => x.id === id)
+  return t ? turmaHue(t) : 255
+}
 
 const hoje = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
 const primeiroNome = computed(() => auth.displayName.split(' ')[0])
@@ -58,6 +78,19 @@ const secoes = computed(() => [
       </div>
     </section>
 
+    <section v-if="prazos.length" class="secao" aria-labelledby="sec-prazos">
+      <h2 id="sec-prazos" class="label muted secao-titulo">Próximos prazos</h2>
+      <ul role="list" class="prazos">
+        <li v-for="a in prazos" :key="a.id">
+          <RouterLink :to="`/turmas/${a.turma}/atividades/${a.id}`" class="prazo" :style="{ '--h': corDa(a.turma) }">
+            <span class="label prazo-quando">{{ tipoLabel[a.tipo] }} · {{ relative(a.prazo!) }}</span>
+            <strong class="prazo-titulo">{{ a.titulo }}</strong>
+            <span class="muted small">{{ a.turma_nome }} · {{ dateAndTime(a.prazo!) }}</span>
+          </RouterLink>
+        </li>
+      </ul>
+    </section>
+
     <section v-for="s in secoes" :key="s.id" class="secao" :aria-labelledby="`sec-${s.id}`">
       <h2 :id="`sec-${s.id}`" class="label muted secao-titulo">{{ s.titulo }} <span class="num">({{ s.lista.length }})</span></h2>
       <div class="grid-turmas">
@@ -74,6 +107,16 @@ const secoes = computed(() => [
 @layer components {
   .page-turmas { display: grid; gap: var(--space-8); }
   .secao { display: grid; gap: var(--space-4); }
+  .prazos { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+  .prazo {
+    display: grid; gap: var(--space-1); block-size: 100%; padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) + 4px);
+    border: var(--line); border-radius: var(--radius-md); background: var(--color-surface); color: inherit; text-decoration: none;
+    box-shadow: inset 4px 0 0 oklch(62% 0.14 var(--h)); transition: border-color var(--dur-fast) var(--ease-ui), translate var(--dur-base) var(--ease-soft);
+  }
+  .prazo-quando { color: oklch(76% 0.12 var(--h)); }
+  .prazo-titulo { font-size: var(--text-md); }
+  .small { font-size: var(--text-sm); }
+  @media (hover: hover) { .prazo:hover { border-color: oklch(62% 0.14 var(--h)); translate: 0 -2px; } }
   .secao-titulo { padding-block-end: var(--space-2); border-block-end: var(--line); }
   .grid-turmas { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
   .vazio { display: grid; gap: var(--space-8); padding-block: var(--space-8); }

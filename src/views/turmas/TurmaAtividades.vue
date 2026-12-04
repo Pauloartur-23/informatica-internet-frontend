@@ -34,7 +34,7 @@ onMounted(carregar)
 
 const filtros = computed(() => [
   { id: 'todas' as const, label: 'Todas', n: lista.value.length },
-  ...(['material', 'tarefa', 'prova'] as TipoAtividade[]).map((t) => ({ id: t, label: `${tipoLabel[t]}s`, n: lista.value.filter((a) => a.tipo === t).length })),
+  ...(['material', 'tarefa', 'prova'] as TipoAtividade[]).map((t) => ({ id: t, label: { material: 'Materiais', tarefa: 'Tarefas', prova: 'Provas' }[t], n: lista.value.filter((a) => a.tipo === t).length })),
 ])
 const grupos = computed(() => {
   const visiveis = lista.value.filter((a) => filtro.value === 'todas' || a.tipo === filtro.value)

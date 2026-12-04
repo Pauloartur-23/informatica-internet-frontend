@@ -1,3 +1,4 @@
+import { ligarCarregamento } from '@/composables/carregandoPagina'
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '@/views/HomeView.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -105,6 +106,8 @@ export const router = createRouter({
   // O App cuida do scroll (topo na troca de página, âncora quando tem #)
   scrollBehavior: () => false,
 })
+
+ligarCarregamento(router)
 
 router.beforeEach((to) => {
   const auth = useAuthStore()

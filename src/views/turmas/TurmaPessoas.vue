@@ -85,7 +85,7 @@ async function sair() {
 <template>
   <div class="pessoas">
     <ApiStatus :error="erro" @retry="carregar" />
-    <CodigoTicket v-if="souProfessor" :codigo="turma.codigo" />
+    <CodigoTicket v-if="souProfessor" :codigo="turma.codigo" compact class="convite" />
 
     <section v-for="g in [{ id: 'prof', titulo: 'Professores', lista: professores }, { id: 'alunos', titulo: 'Alunos', lista: alunos }]" :key="g.id" class="grupo" :aria-labelledby="`g-${g.id}`">
       <h2 :id="`g-${g.id}`" class="grupo-titulo">{{ g.titulo }} <span class="num muted">{{ carregando ? '' : g.lista.length }}</span></h2>
@@ -108,9 +108,10 @@ async function sair() {
 
 <style scoped>
 @layer components {
-  .pessoas { display: grid; gap: var(--space-8); max-inline-size: 48rem; }
+  .pessoas { display: grid; gap: var(--space-6); max-inline-size: 48rem; }
   .grupo { display: grid; gap: var(--space-3); }
-  .grupo-titulo { display: flex; align-items: baseline; gap: var(--space-3); padding-block-end: var(--space-2); border-block-end: 2px solid var(--color-accent); font-size: var(--text-xl); letter-spacing: -0.035em; }
+  .grupo-titulo { display: flex; align-items: baseline; gap: var(--space-3); padding-block-end: var(--space-2); border-block-end: 1px solid var(--color-accent); color: var(--color-accent-text); font-size: var(--text-lg); letter-spacing: -0.02em; }
+  .convite { max-inline-size: 26rem; }
   .lista { display: grid; }
   .pessoa { display: flex; align-items: center; gap: var(--space-3); padding-block: var(--space-3); border-block-end: var(--line); }
   .quem { display: grid; flex: 1; min-inline-size: 0; }

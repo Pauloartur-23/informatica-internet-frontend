@@ -91,18 +91,18 @@ provide(TURMA_KEY, {
 @layer components {
   .turma-page { display: grid; gap: var(--space-6); }
   .banner {
-    position: relative; display: grid; overflow: hidden; min-block-size: clamp(13rem, 24vw, 19rem);
+    position: relative; display: grid; overflow: hidden; min-block-size: clamp(9.5rem, 16vw, 12.5rem);
     border-radius: var(--radius-lg); color: oklch(97% 0.01 var(--h));
   }
   .banner-cover { position: absolute; inset: 0; }
   .banner-text {
-    position: relative; display: grid; align-content: end; gap: var(--space-3); padding: var(--space-6);
+    position: relative; display: grid; align-content: end; gap: var(--space-2); padding: var(--space-4) var(--space-6);
     background: linear-gradient(0deg, oklch(14% 0.03 var(--h) / 0.85), transparent 75%);
   }
   .banner-meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); color: oklch(88% 0.05 var(--h)); }
   .banner-meta span + span::before { content: "·"; margin-inline-end: var(--space-3); }
-  .banner-title { max-inline-size: 18ch; font-size: var(--text-2xl); letter-spacing: -0.045em; line-height: 0.92; text-wrap: balance; }
-  .banner-desc { max-inline-size: 60ch; color: oklch(90% 0.03 var(--h)); font-size: var(--text-sm); }
+  .banner-title { max-inline-size: 22ch; font-size: clamp(1.6rem, 1rem + 2.6vw, 3rem); letter-spacing: -0.04em; line-height: 1; text-wrap: balance; }
+  .banner-desc { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; max-inline-size: 60ch; color: oklch(90% 0.03 var(--h)); font-size: var(--text-sm); }
   .abas { display: flex; gap: var(--space-1); overflow-x: auto; border-block-end: var(--line); scrollbar-width: none; }
   .aba {
     position: relative; flex: none; display: grid; place-items: center; min-block-size: 2.9rem; padding: 0 var(--space-4);
@@ -111,6 +111,6 @@ provide(TURMA_KEY, {
   .aba[aria-current="page"] { color: var(--color-text); }
   .aba[aria-current="page"]::after { content: ""; position: absolute; inset: auto var(--space-2) -1px; block-size: 2px; background: var(--color-accent); }
   @media (hover: hover) { .aba:hover { color: var(--color-text); } }
-  @media (width >= 48rem) { .banner-text { padding: var(--space-8) var(--space-12); } }
+  @media (width >= 48rem) { .banner-text { padding: var(--space-6) var(--space-8); } }
 }
 </style>

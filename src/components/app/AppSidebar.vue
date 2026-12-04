@@ -11,7 +11,7 @@ import { appNav } from '@/config/app'
 import { site } from '@/config/site'
 import { useAuthStore } from '@/stores/auth'
 import { useTurmasStore } from '@/stores/turmas'
-import { turmaHue } from '@/composables/turma'
+import { siglaTurma, turmaHue } from '@/composables/turma'
 
 defineProps<{ collapsed?: boolean }>()
 const emit = defineEmits<{ navigate: [] }>()
@@ -25,7 +25,7 @@ const grupos = computed(() => [
   { id: 'ensino', label: 'Dou aula', lista: turmas.ensino },
   { id: 'estudo', label: 'Estudo', lista: turmas.estudo },
 ].filter((g) => g.lista.length))
-const sigla = (nome: string) => nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('')
+const sigla = siglaTurma
 </script>
 
 <template>
