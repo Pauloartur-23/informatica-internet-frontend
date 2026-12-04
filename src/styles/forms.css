@@ -21,3 +21,9 @@
   .check input { inline-size: 1.15rem; block-size: 1.15rem; margin-block-start: 0.15rem; accent-color: var(--color-accent); }
   .check-error { grid-column: 2; color: var(--color-danger); }
 }
+
+@layer components {
+  .auth-ou { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-3); color: var(--color-text-muted); font: 500 var(--text-xs) / 1 var(--font-mono); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+  .auth-ou::before, .auth-ou::after { content: ""; border-block-start: var(--line); }
+  .auth-linha { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+}

@@ -82,6 +82,30 @@ export const useAuthStore = defineStore('auth', () => {
     })
   }
 
+  /** Entra com os tokens que o backend devolveu (Google ou troca de senha). */
+  async function entrarComTokens(tokens: Tokens) {
+    return call(async () => {
+      saveTokens(tokens)
+      expired.value = false
+      setUser(await http.get<Usuario>('/api/usuarios/me/'))
+      return user.value!
+    })
+  }
+
+  async function loginGoogle(credencial: string) {
+    const r = await call(() => http.post<Tokens & { novo: boolean }>('/api/acesso/google/', { credencial }))
+    const u = await entrarComTokens(r)
+    return { usuario: u, novo: r.novo }
+  }
+
+  const pedirTrocaDeSenha = (email: string) =>
+    call(() => http.post<{ detail: string }>('/api/acesso/esqueci-senha/', { email: email.trim().toLowerCase() }))
+
+  async function redefinirSenha(uid: string, token: string, senha: string) {
+    const r = await call(() => http.post<Tokens>('/api/acesso/redefinir-senha/', { uid, token, senha }))
+    return entrarComTokens(r)
+  }
+
   async function register(input: { name: string; email: string; password: string }) {
     await call(() => http.post('/api/registro/', { ...input, email: input.email.trim().toLowerCase(), name: input.name.trim() }))
     return login(input.email, input.password)
@@ -104,5 +128,5 @@ export const useAuthStore = defineStore('auth', () => {
     logout()
   }
 
-  return { user, expired, isLoggedIn, displayName, initials, init, login, register, updateProfile, logout, expire }
+  return { user, expired, isLoggedIn, displayName, initials, init, login, loginGoogle, pedirTrocaDeSenha, redefinirSenha, register, updateProfile, logout, expire }
 })

@@ -5,6 +5,8 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import FormField from '@/components/forms/FormField.vue'
 import FormAlert from '@/components/forms/FormAlert.vue'
 import SubmitButton from '@/components/forms/SubmitButton.vue'
+import GoogleButton from '@/components/forms/GoogleButton.vue'
+import { useEntrarComGoogle } from '@/composables/useEntrarComGoogle'
 import PasswordMeter from '@/components/forms/PasswordMeter.vue'
 import { useAuthStore, AuthError } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
@@ -14,6 +16,7 @@ const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const google = useEntrarComGoogle()
 
 const form = reactive({ name: '', email: '', password: '', confirm: '' })
 const terms = ref(false)
@@ -51,6 +54,12 @@ async function submit() {
 <template>
   <div class="auth-page">
     <SectionHeading as="h1" size="md" reveal="none" eyebrow="Cadastro" title="Crie sua" highlight="conta" />
+
+    <div class="auth-form">
+      <FormAlert v-if="google.erro.value" tone="error">{{ google.erro.value }}</FormAlert>
+      <GoogleButton :carregando="google.carregando.value" @credencial="google.comCredencial" @erro="google.falhou" />
+      <p class="auth-ou">ou com e-mail</p>
+    </div>
 
     <form class="auth-form" novalidate @submit.prevent="submit">
       <FormAlert v-if="general" tone="error">{{ general }}</FormAlert>

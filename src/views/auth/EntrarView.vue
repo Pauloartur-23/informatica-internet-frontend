@@ -5,6 +5,8 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import FormField from '@/components/forms/FormField.vue'
 import FormAlert from '@/components/forms/FormAlert.vue'
 import SubmitButton from '@/components/forms/SubmitButton.vue'
+import GoogleButton from '@/components/forms/GoogleButton.vue'
+import { useEntrarComGoogle } from '@/composables/useEntrarComGoogle'
 import { useAuthStore, AuthError } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import * as v from '@/composables/validators'
@@ -13,6 +15,7 @@ const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const google = useEntrarComGoogle()
 
 const form = reactive({ email: '', password: '' })
 const errors = ref<Partial<Record<keyof typeof form, string>>>({})
@@ -42,10 +45,17 @@ async function submit() {
   <div class="auth-page">
     <SectionHeading as="h1" size="md" reveal="none" eyebrow="Entrar" title="Entre na sua" highlight="sala" />
 
+    <div class="auth-form">
+      <FormAlert v-if="google.erro.value" tone="error">{{ google.erro.value }}</FormAlert>
+      <GoogleButton :carregando="google.carregando.value" @credencial="google.comCredencial" @erro="google.falhou" />
+      <p class="auth-ou">ou com e-mail</p>
+    </div>
+
     <form class="auth-form" novalidate @submit.prevent="submit">
       <FormAlert v-if="general" tone="error">{{ general }}</FormAlert>
       <FormField v-model="form.email" label="E-mail" type="email" autocomplete="email" inputmode="email" required :error="errors.email" />
       <FormField v-model="form.password" label="Senha" type="password" autocomplete="current-password" required :error="errors.password" />
+      <RouterLink :to="{ path: '/esqueci-senha', query: form.email ? { email: form.email } : {} }" class="auth-link small">Esqueci minha senha</RouterLink>
       <SubmitButton label="Entrar" :loading="loading" />
     </form>
 

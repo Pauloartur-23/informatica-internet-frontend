@@ -2,6 +2,7 @@
 /** Rodapé: nome gigante vazado, colunas de links vindas de site.footer e contato. */
 import { RouterLink } from 'vue-router'
 import { site } from '@/config/site'
+import DotWordmark from '@/components/ui/DotWordmark.vue'
 
 const year = new Date().getFullYear()
 </script>
@@ -22,7 +23,10 @@ const year = new Date().getFullYear()
           </ul>
         </nav>
       </div>
-      <p class="big" aria-hidden="true">{{ site.name }}</p>
+      <div class="big">
+        <DotWordmark :text="site.name" />
+        <p class="big-dica label muted" aria-hidden="true">Passe o mouse</p>
+      </div>
       <div class="bottom label muted">
         <span>© {{ year }} {{ site.name }}</span>
         <span>Feito para professores e alunos</span>
@@ -47,16 +51,9 @@ const year = new Date().getFullYear()
     .top { grid-template-columns: 2fr repeat(3, 1fr); }
     .intro { grid-column: auto; }
   }
-  .big {
-    max-inline-size: none;
-    font: 800 var(--text-display) / 0.85 var(--font-display);
-    letter-spacing: var(--tracking-display);
-    text-transform: uppercase;
-    color: transparent;
-    -webkit-text-stroke: 1px var(--color-line);
-    white-space: nowrap;
-    overflow: clip;
-  }
+  .big { position: relative; display: grid; gap: var(--space-2); }
+  .big-dica { justify-self: end; opacity: 0.6; }
+  @media (hover: none) { .big-dica { display: none; } }
   .bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-8); }
 }
 </style>

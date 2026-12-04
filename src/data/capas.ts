@@ -23,5 +23,8 @@ export const capas: Capa[] = [
 
 export const fotosHome = {
   hero: { src: foto('hero-caderno', 1400), width: 1536, height: 2048, alt: 'Mãos escrevendo num caderno pautado, com um notebook aceso ao lado.' },
+  professor: { src: foto('home-professor', 1400, '4:3'), alt: 'Professor de costas escrevendo diagramas num quadro escuro.' },
+  aluno: { src: foto('home-aluno', 1400, '4:3'), alt: 'Estudante à noite no notebook, com o rosto iluminado pela tela.' },
+  turma: { src: foto('home-turma', 2000, '16:9'), alt: 'Grupo de alunos em volta de uma mesa num laboratório, com notebooks abertos.' },
   prova: { src: foto('prova-ampulheta', 1600), width: 2048, height: 1536, alt: 'Folha de prova virada para baixo ao lado de uma ampulheta.' },
 }

@@ -22,6 +22,34 @@ let tl: gsap.core.Timeline | null = null
 
 function onScroll() {
   scrolled.value = window.scrollY > 24
+  medirSecao()
+}
+
+/*
+ * Linha embaixo do link da seção atual: cresce conforme a seção é lida e passa para o
+ * próximo link quando a próxima seção chega. Só na página inicial (links com #âncora).
+ */
+const navRef = ref<HTMLElement>()
+const linha = ref({ x: 0, w: 0, visivel: false })
+function medirSecao() {
+  if (route.path !== '/' || !navRef.value) return void (linha.value.visivel = false)
+  const marco = window.innerHeight * 0.35
+  let achou = -1
+  let progresso = 0
+  site.nav.forEach((item, i) => {
+    const id = item.to.split('#')[1]
+    const el = id ? document.getElementById(id) : null
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    if (r.top <= marco && r.bottom > marco) {
+      achou = i
+      progresso = Math.min(1, Math.max(0, (marco - r.top) / Math.max(1, r.height)))
+    }
+  })
+  const links = navRef.value.querySelectorAll<HTMLElement>('.nav-link')
+  const link = links[achou]
+  if (achou < 0 || !link) return void (linha.value.visivel = false)
+  linha.value = { x: link.offsetLeft, w: link.offsetWidth * Math.max(0.06, progresso), visivel: true }
 }
 
 function buildTimeline() {
@@ -62,14 +90,19 @@ function onKey(e: KeyboardEvent) {
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
 }
 
-watch(() => route.fullPath, () => open.value && setOpen(false))
+watch(() => route.fullPath, () => {
+  if (open.value) setOpen(false)
+  nextTick(medirSecao)
+})
 onMounted(() => {
   onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', medirSecao, { passive: true })
   window.addEventListener('keydown', onKey)
 })
 onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('resize', medirSecao)
   window.removeEventListener('keydown', onKey)
   tl?.kill()
 })
@@ -82,8 +115,9 @@ onUnmounted(() => {
         <span class="brand-mark" aria-hidden="true">§</span>{{ site.name }}
       </RouterLink>
 
-      <nav class="nav" aria-label="Principal">
-        <RouterLink v-for="item in site.nav" :key="item.to" :to="item.to" class="nav-link">{{ item.label }}</RouterLink>
+      <nav ref="navRef" class="nav" aria-label="Principal">
+        <RouterLink v-for="item in site.nav" :key="item.to" :to="item.to" class="nav-link" exact-active-class="">{{ item.label }}</RouterLink>
+        <span class="nav-linha" aria-hidden="true" :data-visivel="linha.visivel || undefined" :style="{ transform: `translateX(${linha.x}px)`, inlineSize: `${linha.w}px` }" />
       </nav>
 
       <BaseButton class="cta" :to="site.cta.to" :label="site.cta.label" variant="outline" />
@@ -154,7 +188,7 @@ onUnmounted(() => {
     text-transform: uppercase;
   }
   .brand-mark { color: var(--color-accent); }
-  .nav { display: none; gap: var(--space-8); }
+  .nav { position: relative; display: none; gap: var(--space-8); }
   .nav-link {
     position: relative;
     padding-block: var(--space-2);
@@ -172,8 +206,13 @@ onUnmounted(() => {
     transform-origin: right;
     transition: scale var(--dur-base) var(--ease-soft);
   }
-  .nav-link.router-link-exact-active { color: var(--color-accent-text); }
-  .nav-link.router-link-exact-active::after { scale: 1 1; }
+  .nav-linha {
+    position: absolute; inset-block-end: calc(var(--space-2) * -1 + 2px); inset-inline-start: 0; block-size: 2px; border-radius: 2px;
+    background: var(--color-accent); opacity: 0; pointer-events: none;
+    transition: transform 0.5s var(--ease-soft), inline-size 0.15s linear, opacity 0.3s ease;
+  }
+  .nav-linha[data-visivel] { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .nav-linha { transition: opacity 0.3s ease; } }
   @media (hover: hover) {
     .nav-link:hover::after { scale: 1 1; transform-origin: left; }
   }

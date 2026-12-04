@@ -11,13 +11,17 @@
 import { computed, ref, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import { site } from '@/config/site'
+import { foto } from '@/data/capas'
 import { prefersReducedMotion } from '@/motion/useMotion'
 
 const route = useRoute()
 const target = computed(() => route.meta.authSide ?? 'left')
 const side = ref(target.value) // lado do conteúdo/visual, trocado no meio da animação
 const anim = ref<'' | 'to-left' | 'to-right'>('')
-const visual = computed(() => route.meta.authVisual ?? { kicker: 'Área do cliente', title: site.name })
+const visual = computed(() => ({ kicker: 'Sala de aula', title: site.name, foto: 'auth-entrar', ...route.meta.authVisual }))
+const palavras = computed(() => visual.value.title.split(' '))
+const tituloInicio = computed(() => palavras.value.slice(0, -1).join(' '))
+const tituloFim = computed(() => palavras.value.at(-1))
 const DURATION = 800
 let swap = 0
 
@@ -33,12 +37,21 @@ watch(target, (next, prev) => {
 <template>
   <div class="auth" :data-side="side">
     <aside class="auth-visual" aria-hidden="true">
-      <div class="visual-grid" />
+      <Transition name="foto" mode="out-in">
+        <img :key="visual.foto" class="visual-foto" :src="foto(visual.foto, 1400, '3:4')" alt="" decoding="async" />
+      </Transition>
+      <div class="visual-veu" />
       <div class="visual-text">
-        <p class="label accent">{{ visual.kicker }}</p>
-        <p class="visual-title">{{ visual.title }}</p>
+        <p class="label visual-kicker"><span class="visual-sinal">§</span> {{ visual.kicker }}</p>
+        <p class="visual-title">
+          {{ tituloInicio }} <em class="serif">{{ tituloFim }}</em>
+        </p>
+        <div v-if="visual.nota" class="visual-nota">
+          <span class="label">{{ visual.nota.label }}</span>
+          <strong>{{ visual.nota.titulo }}</strong>
+          <span class="muted">{{ visual.nota.texto }}</span>
+        </div>
       </div>
-      <span class="visual-mark">§</span>
     </aside>
 
     <section class="auth-panel" :data-anim="anim" @animationend="anim = ''">
@@ -61,12 +74,21 @@ watch(target, (next, prev) => {
     --round: 1.75rem;
     position: relative;
     display: grid;
+    grid-template-rows: auto 1fr;
     min-block-size: 100dvh;
     padding-block-start: var(--header-h);
   }
 
-  /* Visual: composição tipográfica sobre grade (sem foto) */
-  .auth-visual { display: none; }
+  /* Visual: foto com véu azul, título e um cartão de exemplo. No celular vira uma faixa no topo. */
+  .auth-visual { position: relative; display: grid; align-content: end; min-block-size: 15rem; padding: var(--space-6) var(--gutter); overflow: clip; }
+  .auth-visual .visual-nota { display: none; }
+  .visual-foto { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+  .visual-veu { position: absolute; inset: 0; background: linear-gradient(to top, oklch(12% 0.03 255 / 0.95), oklch(12% 0.03 255 / 0.2)); }
+  .visual-text { position: relative; display: grid; gap: var(--space-2); color: oklch(97% 0.01 255); }
+  .visual-kicker { color: oklch(85% 0.08 255); }
+  .visual-sinal { font: italic 400 1.4em / 1 var(--font-serif); color: var(--color-accent); }
+  .visual-title { font: 800 var(--text-xl) / 0.95 var(--font-display); letter-spacing: -0.04em; }
+  .visual-title em { font-weight: 400; color: oklch(80% 0.13 255); }
 
   .auth-panel {
     position: relative;
@@ -79,8 +101,10 @@ watch(target, (next, prev) => {
 
   @media (width >= 64rem) {
     .auth { padding-block-start: 0; }
+    .auth-visual .visual-nota { display: grid; }
     .auth-visual {
       position: absolute;
+      min-block-size: 0;
       inset: 0;
       display: grid;
       align-content: end;
@@ -89,35 +113,34 @@ watch(target, (next, prev) => {
     }
     .auth[data-side="left"] .auth-visual { padding-inline-start: calc(var(--panel) + var(--gutter) * 2); }
     .auth[data-side="right"] .auth-visual { padding-inline-end: calc(var(--panel) + var(--gutter) * 2); }
-    .visual-grid {
-      position: absolute;
-      inset: 0;
-      background-image:
-        linear-gradient(var(--color-line) 1px, transparent 1px),
-        linear-gradient(90deg, var(--color-line) 1px, transparent 1px);
-      background-size: 6rem 6rem;
-      mask-image: radial-gradient(ellipse at 70% 60%, #000 10%, transparent 70%);
-      opacity: 0.6;
+    .visual-foto { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; filter: saturate(0.8) contrast(1.05); }
+    .auth[data-side="left"] .visual-foto { object-position: 70% 50%; }
+    .visual-veu {
+      position: absolute; inset: 0;
+      background:
+        linear-gradient(to top, oklch(12% 0.03 255 / 0.95) 0%, oklch(12% 0.03 255 / 0.55) 38%, transparent 70%),
+        linear-gradient(135deg, oklch(45% 0.15 255 / 0.35), transparent 60%);
+      mix-blend-mode: normal;
     }
-    .auth[data-side="right"] .visual-grid { mask-image: radial-gradient(ellipse at 30% 60%, #000 10%, transparent 70%); }
-    .visual-text { position: relative; display: grid; gap: var(--space-4); }
+    .visual-text { position: relative; display: grid; gap: var(--space-6); justify-items: start; color: oklch(97% 0.01 255); }
+    .visual-kicker { display: inline-flex; align-items: center; gap: var(--space-2); color: oklch(85% 0.08 255); }
+    .visual-sinal { font: italic 400 1.6em / 1 var(--font-serif); color: var(--color-accent); }
     .visual-title {
-      max-inline-size: 9ch;
-      font: 800 var(--text-3xl) / 0.88 var(--font-display);
+      max-inline-size: 11ch;
+      font: 800 clamp(3rem, 1.5rem + 4vw, 6.5rem) / 0.9 var(--font-display);
       letter-spacing: var(--tracking-display);
-      text-transform: uppercase;
       text-wrap: balance;
     }
-    .visual-mark {
-      position: absolute;
-      inset: calc(var(--header-h) + var(--space-8)) var(--gutter) auto auto;
-      font-size: 6rem;
-      line-height: 1;
-      color: var(--color-accent);
-      animation: spin 18s linear infinite;
+    .visual-title em { font-weight: 400; color: oklch(80% 0.13 255); letter-spacing: -0.02em; }
+    .visual-nota {
+      display: grid; gap: var(--space-1); max-inline-size: 22rem; padding: var(--space-4) var(--space-6);
+      border: 1px solid oklch(100% 0 0 / 0.14); border-radius: var(--radius-md);
+      background: oklch(15% 0.02 255 / 0.55); backdrop-filter: blur(14px);
     }
-    .auth[data-side="right"] .visual-mark { inset-inline: var(--gutter) auto; }
-    @keyframes spin { to { rotate: 360deg; } }
+    .visual-nota .label { color: oklch(80% 0.13 255); }
+    .visual-nota .muted { color: oklch(85% 0.02 255 / 0.75); font-size: var(--text-sm); }
+    .foto-enter-active, .foto-leave-active { transition: opacity 0.5s ease; }
+    .foto-enter-from, .foto-leave-to { opacity: 0; }
 
     /* O painel cobre a tela inteira e é recortado no lado certo */
     .auth-panel {
