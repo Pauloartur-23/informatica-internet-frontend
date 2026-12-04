@@ -139,3 +139,16 @@ export interface ResultadoBusca {
   atividades: Pick<Atividade, 'id' | 'titulo' | 'descricao' | 'tipo' | 'prazo' | 'turma' | 'turma_nome'>[]
 }
 export const buscar = (q: string) => http.get<ResultadoBusca>(`/api/busca/${query({ q })}`)
+
+export interface Arquivo { id: number; atividade: number | null; entrega: number | null; nome: string; tipo_arquivo: string; tamanho: number; criado_em: string; url: string | null }
+export const arquivosApi = {
+  enviar(arquivo: File, destino: { atividade?: number; entrega?: number } = {}) {
+    const form = new FormData()
+    form.append('arquivo', arquivo)
+    if (destino.atividade) form.append('atividade', String(destino.atividade))
+    if (destino.entrega) form.append('entrega', String(destino.entrega))
+    return http.post<Arquivo>('/api/arquivos/', form)
+  },
+  listar: (filtro: { atividade?: number; entrega?: number }) => http.get<Arquivo[]>(`/api/arquivos/${query(filtro)}`),
+  apagar: (id: number) => http.del(`/api/arquivos/${id}/`),
+}

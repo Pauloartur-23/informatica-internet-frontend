@@ -41,3 +41,12 @@ export function bytes(n: number) {
 }
 
 export const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('')
+
+/** ISO → valor de <input type="datetime-local"> no fuso do navegador, e o caminho de volta. */
+export function paraInputLocal(iso: string | null | undefined) {
+  if (!iso) return ''
+  const d = new Date(iso)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
+}
+export const deInputLocal = (v: string) => (v ? new Date(v).toISOString() : null)

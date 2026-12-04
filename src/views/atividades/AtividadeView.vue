@@ -1,0 +1,198 @@
+<script setup lang="ts">
+/** Página de uma atividade. Professor: conteúdo com gabarito e entregas. Aluno: lê, responde ou faz a prova. */
+import { computed, ref, watch } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
+import AppIcon from '@/components/kit/AppIcon.vue'
+import UiButton from '@/components/kit/UiButton.vue'
+import UiBadge from '@/components/kit/UiBadge.vue'
+import UiTabs from '@/components/kit/UiTabs.vue'
+import UiDropdown from '@/components/kit/UiDropdown.vue'
+import SkeletonBlock from '@/components/kit/SkeletonBlock.vue'
+import EmptyState from '@/components/kit/EmptyState.vue'
+import ApiStatus from '@/components/app/ApiStatus.vue'
+import BlocoView from '@/components/blocos/BlocoView.vue'
+import AreaAluno from '@/components/atividades/AreaAluno.vue'
+import PainelEntregas from '@/components/atividades/PainelEntregas.vue'
+import { atividadesApi, turmasApi, type Atividade, type Turma } from '@/api/sala'
+import { ApiError, errorMessage } from '@/api/errors'
+import { numerarQuestoes } from '@/composables/blocos'
+import { statusLabel, tipoLabel, turmaHue } from '@/composables/turma'
+import { dateAndTime, number, relative } from '@/composables/format'
+import { useToast } from '@/composables/useToast'
+import { useConfirm } from '@/composables/useConfirm'
+
+const props = defineProps<{ turmaId: number; atividadeId: number }>()
+const router = useRouter()
+const toast = useToast()
+const confirmar = useConfirm()
+
+const turma = ref<Turma | null>(null)
+const atividade = ref<Atividade | null>(null)
+const erro = ref('')
+const naoAchou = ref(false)
+
+async function carregar() {
+  erro.value = ''
+  naoAchou.value = false
+  try {
+    const [t, a] = await Promise.all([turmasApi.obter(props.turmaId), atividadesApi.obter(props.atividadeId)])
+    turma.value = t
+    atividade.value = a
+    document.title = `${a.titulo} · ${t.nome}`
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) naoAchou.value = true
+    else erro.value = errorMessage(e)
+  }
+}
+watch(() => [props.turmaId, props.atividadeId], carregar, { immediate: true })
+const recarregarAtividade = async () => {
+  try {
+    atividade.value = await atividadesApi.obter(props.atividadeId)
+  } catch (e) {
+    toast.show(errorMessage(e), 'error')
+  }
+}
+
+const souProfessor = computed(() => turma.value?.papel === 'professor')
+const numeros = computed(() => numerarQuestoes(atividade.value?.blocos ?? []))
+const aba = ref('conteudo')
+const abas = computed(() => [{ id: 'conteudo', label: 'Conteúdo' }, { id: 'entregas', label: 'Entregas' }])
+
+const prazoInfo = computed(() => {
+  const p = atividade.value?.prazo
+  if (!p) return null
+  const passou = new Date(p).getTime() < Date.now()
+  return { texto: `${passou ? 'Fechou' : 'Até'} ${dateAndTime(p)}`, rel: relative(p), passou }
+})
+
+async function publicar() {
+  if (!atividade.value) return
+  try {
+    atividade.value = await atividadesApi.atualizar(atividade.value.id, { status: 'publicada' })
+    toast.show('Publicada para a turma.')
+  } catch (e) {
+    toast.show(errorMessage(e), 'error')
+  }
+}
+async function duplicar() {
+  if (!atividade.value) return
+  try {
+    const c = await atividadesApi.duplicar(atividade.value.id)
+    toast.show('Cópia criada como rascunho.')
+    router.push(`/turmas/${props.turmaId}/atividades/${c.id}/editar`)
+  } catch (e) {
+    toast.show(errorMessage(e), 'error')
+  }
+}
+async function apagar() {
+  if (!atividade.value) return
+  const ok = await confirmar({ title: 'Apagar esta atividade?', text: 'As entregas dos alunos também somem. Não dá para desfazer.', confirmLabel: 'Apagar', danger: true })
+  if (!ok) return
+  try {
+    await atividadesApi.apagar(atividade.value.id)
+    toast.show('Atividade apagada.')
+    router.replace(`/turmas/${props.turmaId}/atividades`)
+  } catch (e) {
+    toast.show(errorMessage(e), 'error')
+  }
+}
+async function arquivar() {
+  if (!atividade.value) return
+  const novo = atividade.value.status === 'arquivada' ? 'publicada' : 'arquivada'
+  try {
+    atividade.value = await atividadesApi.atualizar(atividade.value.id, { status: novo })
+    toast.show(novo === 'arquivada' ? 'Arquivada. Os alunos não veem mais.' : 'Voltou para a turma.')
+  } catch (e) {
+    toast.show(errorMessage(e), 'error')
+  }
+}
+const menu = computed(() => [
+  { label: 'Duplicar', icon: 'copy' as const, action: duplicar },
+  { label: atividade.value?.status === 'arquivada' ? 'Desarquivar' : 'Arquivar', icon: 'archive' as const, action: arquivar },
+  { label: 'Apagar', icon: 'trash' as const, action: apagar, danger: true },
+])
+</script>
+
+<template>
+  <EmptyState v-if="naoAchou" icon="fileText" title="Atividade não encontrada" text="Ela pode ter sido apagada ou ainda não foi publicada.">
+    <UiButton label="Voltar para a turma" :to="`/turmas/${turmaId}/atividades`" variant="primary" />
+  </EmptyState>
+
+  <article v-else class="atividade-page" :style="turma ? { '--h': turmaHue(turma) } : undefined">
+    <ApiStatus :error="erro" @retry="carregar" />
+    <SkeletonBlock v-if="!atividade" height="20rem" />
+
+    <template v-else>
+      <header class="cabeca" :data-tipo="atividade.tipo">
+        <RouterLink :to="`/turmas/${turmaId}/atividades`" class="voltar"><AppIcon name="arrowLeft" /> {{ turma?.nome }}</RouterLink>
+        <div class="titulo-linha">
+          <div class="titulo-bloco">
+            <p class="label eyebrow">
+              <span class="tipo">{{ tipoLabel[atividade.tipo] }}</span>
+              <span v-if="atividade.topico">{{ atividade.topico }}</span>
+              <span v-if="atividade.autor_nome">{{ atividade.autor_nome }}</span>
+            </p>
+            <h1 class="titulo">{{ atividade.titulo }}</h1>
+          </div>
+          <div v-if="souProfessor" class="acoes">
+            <UiBadge v-if="atividade.status !== 'publicada'" :label="statusLabel[atividade.status]" tone="warning" />
+            <UiButton v-if="atividade.status === 'rascunho'" label="Publicar" icon="send" variant="primary" @click="publicar" />
+            <UiButton label="Editar" icon="edit" :to="`/turmas/${turmaId}/atividades/${atividade.id}/editar`" />
+            <UiDropdown label="Mais ações" icon="more" icon-only :items="menu" />
+          </div>
+        </div>
+
+        <dl v-if="atividade.tipo !== 'material'" class="fatos">
+          <div v-if="prazoInfo" :data-passou="prazoInfo.passou || undefined"><dt class="label muted">Prazo</dt><dd>{{ prazoInfo.texto }}</dd></div>
+          <div v-if="atividade.pontos"><dt class="label muted">Vale</dt><dd>{{ number(Number(atividade.pontos)) }} pts</dd></div>
+          <div v-if="atividade.total_questoes"><dt class="label muted">Questões</dt><dd>{{ atividade.total_questoes }}</dd></div>
+          <div v-if="atividade.tempo_limite"><dt class="label muted">Tempo</dt><dd>{{ atividade.tempo_limite }} min</dd></div>
+          <div v-if="atividade.tentativas > 1 || atividade.tipo === 'prova'"><dt class="label muted">Tentativas</dt><dd>{{ atividade.tentativas }}</dd></div>
+        </dl>
+        <p v-if="atividade.descricao" class="descricao">{{ atividade.descricao }}</p>
+      </header>
+
+      <!-- Professor -->
+      <template v-if="souProfessor">
+        <UiTabs v-if="atividade.tipo !== 'material'" v-model="aba" :tabs="abas" label="Visões da atividade" />
+        <PainelEntregas v-if="aba === 'entregas' && atividade.tipo !== 'material'" :atividade="atividade" @atualizada="(p) => Object.assign(atividade!, p)" />
+        <div v-else class="conteudo">
+          <p v-if="atividade.tipo === 'prova'" class="nota-sigilo"><AppIcon name="eye" /> Você está vendo o gabarito. Os alunos só veem as questões quando começam, e o gabarito depois do resultado.</p>
+          <BlocoView v-for="b in atividade.blocos" :key="b.id" :bloco="b" :numero="numeros.get(b.id!)" />
+          <EmptyState v-if="!atividade.blocos.length" icon="layers" title="Sem conteúdo ainda" compact>
+            <UiButton label="Editar" icon="edit" :to="`/turmas/${turmaId}/atividades/${atividade.id}/editar`" />
+          </EmptyState>
+        </div>
+      </template>
+
+      <!-- Aluno -->
+      <div v-else-if="atividade.tipo === 'material'" class="conteudo">
+        <BlocoView v-for="b in atividade.blocos" :key="b.id" :bloco="b" :numero="numeros.get(b.id!)" respondendo />
+      </div>
+      <AreaAluno v-else :atividade="atividade" @recarregar="recarregarAtividade" />
+    </template>
+  </article>
+</template>
+
+<style scoped>
+@layer components {
+  .atividade-page { display: grid; gap: var(--space-8); max-inline-size: 52rem; }
+  .voltar { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); text-decoration: none; }
+  .voltar:hover { color: var(--color-text); }
+  .cabeca { display: grid; gap: var(--space-6); padding-block-end: var(--space-8); border-block-end: var(--line); }
+  .titulo-linha { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-4); }
+  .titulo-bloco { display: grid; gap: var(--space-3); min-inline-size: 0; flex: 1 1 24rem; }
+  .eyebrow { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--color-text-muted); }
+  .eyebrow span + span::before { content: "·"; margin-inline-end: var(--space-3); }
+  .tipo { color: oklch(78% 0.12 var(--h, 255)); }
+  .titulo { font-size: clamp(2rem, 1.4rem + 2.6vw, 3.4rem); letter-spacing: -0.045em; line-height: 0.95; text-wrap: balance; }
+  .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  .fatos { display: flex; flex-wrap: wrap; gap: var(--space-6) var(--space-10, 2.5rem); margin: 0; }
+  .fatos div { display: grid; gap: var(--space-1); }
+  .fatos dd { margin: 0; font-weight: 600; }
+  .fatos [data-passou] dd { color: var(--color-text-muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+  .descricao { max-inline-size: var(--measure); color: var(--color-text-muted); white-space: pre-line; }
+  .conteudo { display: grid; gap: var(--space-6); }
+  .nota-sigilo { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: color-mix(in oklch, var(--color-accent) 10%, transparent); color: var(--color-text-muted); font-size: var(--text-sm); }
+}
+</style>

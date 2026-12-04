@@ -63,6 +63,27 @@ export const router = createRouter({
         { path: 'ajustes', name: 'turma-ajustes', component: () => import('@/views/turmas/TurmaAjustes.vue'), meta: { ...app, title: 'Ajustes' } },
       ],
     },
+    {
+      path: '/turmas/:id(\\d+)/atividades/nova',
+      name: 'atividade-nova',
+      component: () => import('@/views/atividades/AtividadeEditorView.vue'),
+      props: (r) => ({ turmaId: Number(r.params.id), tipoInicial: ['material', 'tarefa', 'prova'].includes(String(r.query.tipo)) ? r.query.tipo : undefined }),
+      meta: { ...app, title: 'Nova atividade' },
+    },
+    {
+      path: '/turmas/:id(\\d+)/atividades/:aid(\\d+)',
+      name: 'atividade',
+      component: () => import('@/views/atividades/AtividadeView.vue'),
+      props: (r) => ({ turmaId: Number(r.params.id), atividadeId: Number(r.params.aid) }),
+      meta: { ...app, title: 'Atividade' },
+    },
+    {
+      path: '/turmas/:id(\\d+)/atividades/:aid(\\d+)/editar',
+      name: 'atividade-editar',
+      component: () => import('@/views/atividades/AtividadeEditorView.vue'),
+      props: (r) => ({ turmaId: Number(r.params.id), atividadeId: Number(r.params.aid) }),
+      meta: { ...app, title: 'Editar atividade' },
+    },
     { path: '/perfil', name: 'perfil', component: () => import('@/views/PerfilView.vue'), meta: { ...app, title: 'Meu perfil' } },
 
     // Telas de sistema
