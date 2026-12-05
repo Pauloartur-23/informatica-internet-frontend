@@ -5,10 +5,10 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 defineProps<{ ready: boolean }>()
 
 const links = [
-  { label: 'Serviços', to: '/servicos', text: 'O que a gente faz' },
-  { label: 'Portfólio', to: '/portfolio', text: 'Projetos no ar' },
-  { label: 'Blog', to: '/blog', text: 'Artigos recentes' },
-  { label: 'Contato', to: '/contato', text: 'Fale com a gente' },
+  { label: 'Minhas turmas', to: '/turmas', text: 'Onde ficam suas aulas' },
+  { label: 'Tenho um código', to: '/turmas?entrar=1', text: 'Entrar numa turma' },
+  { label: 'Como funciona', to: '/#como-funciona', text: 'Em três passos' },
+  { label: 'Provas', to: '/#provas', text: 'Gabarito protegido' },
 ]
 </script>
 

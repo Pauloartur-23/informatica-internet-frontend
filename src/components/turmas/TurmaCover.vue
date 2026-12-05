@@ -55,5 +55,7 @@ const sigla = computed(() => siglaTurma(props.turma.nome))
     letter-spacing: -0.02em;
   }
   .cover[data-size="banner"] .sigla { font-size: clamp(5rem, 11vw, 10rem); }
+  /* No celular o título ocupa a largura toda: a sigla vira só textura, bem apagada */
+  @media (width < 48rem) { .cover[data-size="banner"] .sigla { opacity: 0.25; } }
 }
 </style>

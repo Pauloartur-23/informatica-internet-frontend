@@ -107,9 +107,17 @@ watch(atual, (e) => { if (e) ultimoEnviado = JSON.stringify(rascunho) }, { immed
 // Cronômetro da prova
 const agora = ref(Date.now())
 const relogio = window.setInterval(() => (agora.value = Date.now()), 1000)
+// Fechar a aba com resposta ainda não salva: o navegador pergunta antes
+function avisarAoFechar(e: BeforeUnloadEvent) {
+  if (atual.value && JSON.stringify(rascunho) !== ultimoEnviado) e.preventDefault()
+}
+window.addEventListener('beforeunload', avisarAoFechar)
 onBeforeUnmount(() => {
   window.clearInterval(relogio)
   window.clearTimeout(timer)
+  window.removeEventListener('beforeunload', avisarAoFechar)
+  // Saiu da página antes do salvamento automático: salva o que faltava
+  if (atual.value && !enviando.value) void salvarAgora()
 })
 const restanteMs = computed(() => (atual.value?.termina_em ? new Date(atual.value.termina_em).getTime() - agora.value : null))
 const restanteTexto = computed(() => {

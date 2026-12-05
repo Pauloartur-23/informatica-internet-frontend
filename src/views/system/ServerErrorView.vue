@@ -14,7 +14,7 @@ const reload = () => location.reload()
 </script>
 
 <template>
-  <SystemScreen code="500" tone="danger" eyebrow="Erro 500 · Falha no servidor" title="Algo deu errado" highlight="do nosso lado" lead="Não foi nada que você fez. A equipe já foi avisada. Tente de novo em instantes.">
+  <SystemScreen code="500" tone="danger" eyebrow="Erro 500 · Falha no servidor" title="Algo deu errado" highlight="do nosso lado" lead="Não foi nada que você fez. Suas respostas salvas continuam salvas. Tente de novo em instantes.">
     <template #actions>
       <BaseButton label="Tentar de novo" @click="reload" />
       <BaseButton label="Ir para o início" to="/" variant="outline" />

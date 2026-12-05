@@ -34,7 +34,7 @@
     --color-invert-bg: var(--paper-100);
     --color-invert-text: var(--ink-900);
     --color-danger: oklch(70% 0.17 25);
-    --color-success: oklch(78% 0.11 205);
+    --color-success: oklch(78% 0.11 232);
     --color-curtain-a: var(--signal-500);
     --color-curtain-b: var(--ink-950);
 
@@ -114,6 +114,6 @@
     --color-invert-bg: var(--ink-900);
     --color-invert-text: var(--paper-100);
     --color-danger: oklch(52% 0.19 27);
-    --color-success: oklch(50% 0.11 215);
+    --color-success: oklch(50% 0.13 245);
   }
 }

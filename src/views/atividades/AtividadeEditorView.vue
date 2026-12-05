@@ -3,7 +3,7 @@
  * Criar ou editar uma atividade (material, tarefa ou prova): blocos no meio, ajustes ao lado.
  * O gabarito das questões só existe aqui e no servidor; o aluno nunca recebe.
  */
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch, onBeforeUnmount } from 'vue'
 import { RouterLink, onBeforeRouteLeave, useRouter } from 'vue-router'
 import AppIcon from '@/components/kit/AppIcon.vue'
 import UiButton from '@/components/kit/UiButton.vue'
@@ -193,6 +193,12 @@ async function salvar(status: Atividade['status']) {
     salvando.value = false
   }
 }
+
+function avisarAoFechar(e: BeforeUnloadEvent) {
+  if (sujo.value) e.preventDefault()
+}
+window.addEventListener('beforeunload', avisarAoFechar)
+onBeforeUnmount(() => window.removeEventListener('beforeunload', avisarAoFechar))
 
 onBeforeRouteLeave(async () => {
   if (!sujo.value || salvando.value) return true
