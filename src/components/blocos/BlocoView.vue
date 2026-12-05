@@ -1,0 +1,323 @@
+<script setup lang="ts">
+/**
+ * Mostra um bloco de conteúdo. Nas questões, pode só exibir, receber a resposta do aluno
+ * (v-model) ou mostrar o gabarito e a correção, conforme o que o servidor mandou.
+ */
+import { computed, ref } from 'vue'
+import AppIcon from '@/components/kit/AppIcon.vue'
+import type { Bloco } from '@/api/sala'
+import { TIPOS_DESTAQUE, nomeModo, urlSegura, videoEmbed } from '@/composables/blocos'
+import { renderMarkdown } from '@/composables/markdown'
+
+const props = defineProps<{
+  bloco: Bloco
+  numero?: number
+  /** Liga os campos de resposta das questões. */
+  respondendo?: boolean
+  bloqueado?: boolean
+  correcao?: { acertou: boolean | null; pontos: string | null } | null
+}>()
+const resposta = defineModel<unknown>('resposta')
+
+const d = computed(() => props.bloco.dados as Record<string, any>)
+const lista = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
+const md = computed(() => renderMarkdown(String(d.value.content ?? '')))
+const video = computed(() => videoEmbed(urlSegura(d.value.url)))
+const destaque = computed(() => TIPOS_DESTAQUE.find((t) => t.id === d.value.tipo) ?? TIPOS_DESTAQUE[0])
+const nivel = computed(() => (Number(d.value.level) === 3 ? 'h3' : 'h2'))
+const marcados = ref<Set<number>>(new Set())
+const alternar = (i: number) => {
+  const s = new Set(marcados.value)
+  if (s.has(i)) s.delete(i)
+  else s.add(i)
+  marcados.value = s
+}
+
+// Questões
+const modo = computed(() => String(d.value.modo ?? 'discursiva'))
+const temGabarito = computed(() => 'correta' in d.value || 'respostaVf' in d.value || 'respostaEsperada' in d.value || 'codigoEsperado' in d.value)
+const escolhida = (i: number) => resposta.value !== undefined && resposta.value !== null && Number(resposta.value) === i
+const estadoAlternativa = (i: number) => {
+  if (!temGabarito.value || props.respondendo) return undefined
+  if (Number(d.value.correta) === i) return 'certa'
+  if (escolhida(i)) return 'errada'
+  return undefined
+}
+const estadoVf = (v: boolean) => {
+  if (!temGabarito.value || props.respondendo) return undefined
+  if (Boolean(d.value.respostaVf) === v) return 'certa'
+  if (resposta.value === v) return 'errada'
+  return undefined
+}
+const letra = (i: number) => String.fromCharCode(65 + i)
+const pontos = computed(() => Number(d.value.pontos ?? 1))
+</script>
+
+<template>
+  <!-- Texto -->
+  <p v-if="bloco.tipo === 'text'" class="b-text">{{ d.content }}</p>
+  <component :is="nivel" v-else-if="bloco.tipo === 'heading'" class="b-heading" :data-level="nivel">{{ d.content }}</component>
+  <!-- eslint-disable-next-line vue/no-v-html -- renderMarkdown escapa o HTML antes -->
+  <div v-else-if="bloco.tipo === 'markdown'" class="b-md prose" v-html="md" />
+  <figure v-else-if="bloco.tipo === 'quote'" class="b-quote">
+    <blockquote>{{ d.content }}</blockquote>
+    <figcaption v-if="d.author" class="label">{{ d.author }}</figcaption>
+  </figure>
+
+  <!-- Código -->
+  <figure v-else-if="bloco.tipo === 'code'" class="b-code">
+    <figcaption class="label">{{ d.language || 'código' }}</figcaption>
+    <pre><code>{{ d.content }}</code></pre>
+  </figure>
+  <figure v-else-if="bloco.tipo === 'terminal'" class="b-code b-terminal">
+    <figcaption class="label"><span class="dots" aria-hidden="true"><i /><i /><i /></span>terminal</figcaption>
+    <pre><code><template v-for="(c, i) in lista<string>(d.commands)" :key="i"><span class="prompt" aria-hidden="true">$ </span>{{ c }}
+</template></code></pre>
+  </figure>
+
+  <!-- Mídia -->
+  <figure v-else-if="bloco.tipo === 'image'" class="b-media">
+    <img v-if="urlSegura(d.url)" :src="urlSegura(d.url)" :alt="d.alt || ''" loading="lazy" />
+    <div v-else class="vazio"><AppIcon name="image" /> Imagem sem link</div>
+    <figcaption v-if="d.caption" class="legenda">{{ d.caption }}</figcaption>
+  </figure>
+  <div v-else-if="bloco.tipo === 'gallery'" class="b-gallery">
+    <figure v-for="(img, i) in lista<{ url: string; caption?: string }>(d.images)" :key="i">
+      <img v-if="urlSegura(img.url)" :src="urlSegura(img.url)" :alt="img.caption || ''" loading="lazy" />
+      <figcaption v-if="img.caption" class="legenda">{{ img.caption }}</figcaption>
+    </figure>
+  </div>
+  <figure v-else-if="bloco.tipo === 'video'" class="b-media">
+    <div v-if="video?.tipo === 'iframe'" class="frame-16x9">
+      <iframe :src="video.src" :title="d.title || 'Vídeo'" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen />
+    </div>
+    <video v-else-if="video" :src="video.src" controls preload="metadata" />
+    <div v-else class="vazio"><AppIcon name="play" /> Vídeo sem link</div>
+    <figcaption v-if="d.title" class="legenda">{{ d.title }}</figcaption>
+  </figure>
+  <a v-else-if="bloco.tipo === 'file'" class="b-file" :href="urlSegura(d.url) || undefined" target="_blank" rel="noopener" download>
+    <span class="file-ico" aria-hidden="true"><AppIcon name="download" /></span>
+    <span class="file-txt"><strong>{{ d.label || 'Arquivo' }}</strong><span v-if="d.desc" class="muted">{{ d.desc }}</span></span>
+    <AppIcon name="arrowDown" class="muted" />
+  </a>
+  <figure v-else-if="bloco.tipo === 'embed'" class="b-media">
+    <iframe
+      v-if="urlSegura(d.url)" class="embed" :src="urlSegura(d.url)" :title="d.title || 'Conteúdo incorporado'"
+      :style="{ blockSize: `${Math.min(Math.max(Number(d.height) || 420, 200), 900)}px` }"
+      loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-forms" referrerpolicy="no-referrer"
+    />
+    <figcaption v-if="d.title" class="legenda">{{ d.title }}</figcaption>
+  </figure>
+
+  <!-- Estrutura -->
+  <component :is="d.ordered ? 'ol' : 'ul'" v-else-if="bloco.tipo === 'list'" class="b-list">
+    <li v-for="(it, i) in lista<string>(d.items)" :key="i">{{ it }}</li>
+  </component>
+  <ol v-else-if="bloco.tipo === 'steps'" class="b-steps" role="list">
+    <li v-for="(s, i) in lista<{ title: string; desc?: string }>(d.steps)" :key="i">
+      <span class="step-n" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</span>
+      <div><strong>{{ s.title }}</strong><p v-if="s.desc" class="muted">{{ s.desc }}</p></div>
+    </li>
+  </ol>
+  <ul v-else-if="bloco.tipo === 'checklist'" class="b-check" role="list">
+    <li v-for="(it, i) in lista<{ text: string }>(d.items)" :key="i">
+      <label class="ui-check"><input type="checkbox" :checked="marcados.has(i)" @change="alternar(i)" /> {{ it.text }}</label>
+    </li>
+  </ul>
+  <div v-else-if="bloco.tipo === 'table'" class="b-table">
+    <table>
+      <thead v-if="d.hasHeader && lista(d.rows).length">
+        <tr><th v-for="(c, j) in lista<string[]>(d.rows)[0]" :key="j" scope="col">{{ c }}</th></tr>
+      </thead>
+      <tbody>
+        <tr v-for="(r, i) in lista<string[]>(d.rows).slice(d.hasHeader ? 1 : 0)" :key="i"><td v-for="(c, j) in r" :key="j">{{ c }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div v-else-if="bloco.tipo === 'accordion'" class="b-accordion">
+    <details v-for="(it, i) in lista<{ title: string; content: string }>(d.items)" :key="i">
+      <summary>{{ it.title }}<AppIcon name="chevronDown" class="chev" /></summary>
+      <p>{{ it.content }}</p>
+    </details>
+  </div>
+  <hr v-else-if="bloco.tipo === 'divider'" class="b-divider" />
+
+  <!-- Interativo -->
+  <aside v-else-if="bloco.tipo === 'alert'" class="b-alert" :data-tipo="destaque.id">
+    <AppIcon :name="destaque.icone" class="alert-ico" />
+    <div><p class="label">{{ destaque.nome }}</p><p>{{ d.content }}</p></div>
+  </aside>
+  <a v-else-if="bloco.tipo === 'link'" class="b-link" :href="urlSegura(d.url) || undefined" target="_blank" rel="noopener">
+    <span><strong>{{ d.label || d.url }}</strong><span v-if="d.desc" class="muted">{{ d.desc }}</span></span>
+    <AppIcon name="arrowRight" />
+  </a>
+  <ul v-else-if="bloco.tipo === 'links'" class="b-links" role="list">
+    <li v-for="(l, i) in lista<{ title: string; url: string; desc?: string }>(d.links)" :key="i">
+      <a :href="urlSegura(l.url) || undefined" target="_blank" rel="noopener" class="b-link">
+        <span><strong>{{ l.title || l.url }}</strong><span v-if="l.desc" class="muted">{{ l.desc }}</span></span>
+        <AppIcon name="arrowRight" />
+      </a>
+    </li>
+  </ul>
+
+  <!-- Questão -->
+  <section
+    v-else-if="bloco.tipo === 'question'" class="b-question"
+    :data-resultado="correcao?.acertou === true ? 'certa' : correcao?.acertou === false ? 'errada' : undefined"
+    :aria-labelledby="`q-${bloco.id}`"
+  >
+    <header class="q-head">
+      <p class="label">
+        <span v-if="numero">Questão {{ numero }}</span>
+        <span>{{ nomeModo(modo) }}</span>
+        <span>{{ pontos }} {{ pontos === 1 ? 'ponto' : 'pontos' }}</span>
+      </p>
+      <span v-if="correcao" class="q-nota label">
+        <template v-if="correcao.acertou === null && correcao.pontos === null">Aguardando correção</template>
+        <template v-else>{{ correcao.pontos ?? 0 }} / {{ pontos }}</template>
+      </span>
+    </header>
+    <p :id="`q-${bloco.id}`" class="q-enunciado">{{ d.enunciado }}</p>
+
+    <fieldset v-if="modo === 'multipla_escolha'" class="q-opcoes" :disabled="!respondendo || bloqueado">
+      <legend class="visually-hidden">Alternativas</legend>
+      <label v-for="(alt, i) in lista<{ texto: string }>(d.alternativas)" :key="i" class="q-opcao" :data-estado="estadoAlternativa(i)" :data-marcada="escolhida(i) || undefined">
+        <input type="radio" :name="`q-${bloco.id}`" :value="i" :checked="escolhida(i)" @change="resposta = i" />
+        <span class="q-letra" aria-hidden="true">{{ letra(i) }}</span>
+        <span>{{ alt.texto }}</span>
+        <AppIcon v-if="estadoAlternativa(i) === 'certa'" name="check" class="q-marca" />
+        <AppIcon v-else-if="estadoAlternativa(i) === 'errada'" name="x" class="q-marca" />
+      </label>
+    </fieldset>
+
+    <fieldset v-else-if="modo === 'verdadeiro_falso'" class="q-vf" :disabled="!respondendo || bloqueado">
+      <legend class="visually-hidden">Verdadeiro ou falso</legend>
+      <label v-for="v in [true, false]" :key="String(v)" class="q-opcao" :data-estado="estadoVf(v)" :data-marcada="resposta === v || undefined">
+        <input type="radio" :name="`q-${bloco.id}`" :checked="resposta === v" @change="resposta = v" />
+        <span class="q-letra" aria-hidden="true">{{ v ? 'V' : 'F' }}</span>
+        <span>{{ v ? 'Verdadeiro' : 'Falso' }}</span>
+      </label>
+    </fieldset>
+
+    <label v-else class="q-aberta">
+      <span class="visually-hidden">Sua resposta</span>
+      <textarea
+        class="ui-textarea" :class="{ mono: modo === 'programacao' }" :rows="modo === 'programacao' ? 10 : 5"
+        :value="typeof resposta === 'string' ? resposta : ''" :readonly="!respondendo || bloqueado"
+        :placeholder="respondendo ? (modo === 'programacao' ? `Escreva seu código (${d.linguagem || 'código'})` : 'Escreva sua resposta') : ''"
+        spellcheck="false" @input="resposta = ($event.target as HTMLTextAreaElement).value"
+      />
+    </label>
+
+    <div v-if="!respondendo && (d.respostaEsperada || d.codigoEsperado || d.explicacao)" class="q-gabarito">
+      <p class="label">Gabarito</p>
+      <p v-if="d.respostaEsperada">{{ d.respostaEsperada }}</p>
+      <pre v-if="d.codigoEsperado"><code>{{ d.codigoEsperado }}</code></pre>
+      <p v-if="d.explicacao" class="muted">{{ d.explicacao }}</p>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+@layer components {
+  .b-text { white-space: pre-line; max-inline-size: var(--measure); }
+  .b-heading { letter-spacing: -0.035em; line-height: 1.05; margin-block-start: var(--space-4); }
+  .b-heading[data-level="h2"] { font-size: var(--text-xl); }
+  .b-heading[data-level="h3"] { font-size: var(--text-lg); }
+  .b-md { max-inline-size: var(--measure); }
+  .b-md :deep(:is(h1, h2, h3, h4)) { letter-spacing: -0.03em; }
+  .b-md :deep(> * + *) { margin-block-start: var(--space-3); }
+  .b-md :deep(code) { font-family: var(--font-mono); font-size: 0.9em; padding: 0.1em 0.3em; border-radius: var(--radius-sm); background: var(--color-surface-2); }
+  .b-md :deep(ul), .b-md :deep(ol) { padding-inline-start: 1.3em; }
+  .b-quote { display: grid; gap: var(--space-2); margin: 0; padding-inline-start: var(--space-6); border-inline-start: 2px solid var(--color-accent); }
+  .b-quote blockquote { margin: 0; font: italic 400 var(--text-xl) / 1.25 var(--font-serif); }
+
+  .b-code { display: grid; margin: 0; border: var(--line); border-radius: var(--radius-md); overflow: hidden; background: var(--color-surface); }
+  .b-code figcaption { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4); border-block-end: var(--line); color: var(--color-text-muted); }
+  .b-code pre { margin: 0; padding: var(--space-4); overflow-x: auto; font: 400 var(--text-sm) / 1.6 var(--font-mono); tab-size: 2; }
+  .b-terminal { background: oklch(14% 0.01 255); color: oklch(92% 0.01 255); }
+  .prompt { color: var(--color-accent); user-select: none; }
+  .dots { display: inline-flex; gap: 5px; }
+  .dots i { inline-size: 9px; aspect-ratio: 1; border-radius: 50%; background: var(--color-line); }
+
+  .b-media { display: grid; gap: var(--space-2); margin: 0; }
+  .b-media img, .b-media video { inline-size: 100%; block-size: auto; border-radius: var(--radius-md); background: var(--color-surface); }
+  .legenda { color: var(--color-text-muted); font-size: var(--text-sm); }
+  .frame-16x9 { aspect-ratio: 16 / 9; border-radius: var(--radius-md); overflow: hidden; background: var(--color-surface); }
+  .frame-16x9 iframe, .embed { inline-size: 100%; block-size: 100%; border: 0; }
+  .embed { border: var(--line); border-radius: var(--radius-md); background: var(--color-surface); }
+  .vazio { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-block-size: 8rem; border: 1px dashed var(--color-line); border-radius: var(--radius-md); color: var(--color-text-muted); }
+  .b-gallery { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
+  .b-gallery figure { display: grid; gap: var(--space-2); margin: 0; }
+  .b-gallery img { inline-size: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-md); }
+
+  .b-file, .b-link {
+    display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4); border: var(--line); border-radius: var(--radius-md);
+    color: inherit; text-decoration: none; transition: border-color var(--dur-fast) var(--ease-ui);
+  }
+  .b-link > span, .file-txt { display: grid; gap: 2px; flex: 1; min-inline-size: 0; }
+  @media (hover: hover) { .b-file:hover, .b-link:hover { border-color: var(--color-accent); } }
+  .file-ico { display: grid; place-items: center; inline-size: 2.75rem; aspect-ratio: 1; border-radius: var(--radius-sm); background: color-mix(in oklch, var(--color-accent) 18%, transparent); color: var(--color-accent-text); }
+  .b-links { display: grid; gap: var(--space-2); }
+
+  .b-list { display: grid; gap: var(--space-1); padding-inline-start: 1.3em; max-inline-size: var(--measure); }
+  .b-steps { display: grid; gap: 0; counter-reset: none; }
+  .b-steps li { display: grid; grid-template-columns: auto 1fr; gap: var(--space-4); padding-block: var(--space-4); border-block-start: var(--line); }
+  .b-steps li:last-child { border-block-end: var(--line); }
+  .step-n { font: italic 400 var(--text-xl) / 1 var(--font-serif); color: var(--color-accent-text); }
+  .b-check { display: grid; gap: var(--space-2); }
+  .b-table { overflow-x: auto; border: var(--line); border-radius: var(--radius-md); }
+  .b-table table { inline-size: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+  .b-table :is(th, td) { padding: var(--space-2) var(--space-4); border-block-end: var(--line); text-align: start; }
+  .b-table th { background: var(--color-surface); font-weight: 600; }
+  .b-table tr:last-child td { border-block-end: 0; }
+  .b-accordion { display: grid; border: var(--line); border-radius: var(--radius-md); }
+  .b-accordion details + details { border-block-start: var(--line); }
+  .b-accordion summary { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-4); font-weight: 600; cursor: pointer; list-style: none; }
+  .b-accordion summary::-webkit-details-marker { display: none; }
+  .b-accordion details[open] .chev { rotate: 180deg; }
+  .chev { transition: rotate var(--dur-fast) var(--ease-ui); }
+  .b-accordion p { padding: 0 var(--space-4) var(--space-4); color: var(--color-text-muted); white-space: pre-line; }
+  .b-divider { border: 0; border-block-start: var(--line); margin-block: var(--space-4); }
+
+  .b-alert { --c: var(--color-info, var(--color-accent-text)); display: grid; grid-template-columns: auto 1fr; gap: var(--space-4); padding: var(--space-4) var(--space-6); border-inline-start: 3px solid var(--c); border-radius: var(--radius-sm); background: color-mix(in oklch, var(--c) 10%, transparent); }
+  .b-alert[data-tipo="dica"] { --c: var(--color-accent-text); }
+  .b-alert[data-tipo="atencao"] { --c: var(--color-warning, oklch(80% 0.15 75)); }
+  .b-alert[data-tipo="erro"] { --c: var(--color-danger); }
+  .b-alert .label { color: var(--c); margin-block-end: var(--space-1); }
+  .b-alert p:last-child { white-space: pre-line; }
+  .alert-ico { color: var(--c); margin-block-start: 2px; }
+
+  .b-question { display: grid; gap: var(--space-4); padding: var(--space-6); border: var(--line); border-radius: var(--radius-lg); background: var(--color-surface); }
+  .b-question[data-resultado="certa"] { border-color: color-mix(in oklch, var(--color-success) 60%, transparent); }
+  .b-question[data-resultado="errada"] { border-color: color-mix(in oklch, var(--color-danger) 60%, transparent); }
+  .q-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .q-head .label { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); color: var(--color-text-muted); }
+  .q-head .label span:first-child { color: var(--color-accent-text); }
+  .q-nota { padding: 0.25rem 0.6rem; border: var(--line); border-radius: var(--radius-full); }
+  .q-enunciado { font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.01em; white-space: pre-line; }
+  .q-opcoes, .q-vf { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+  .q-vf { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+  .q-opcao {
+    position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-3);
+    min-block-size: 3.25rem; padding: var(--space-2) var(--space-4); border: var(--line); border-radius: var(--radius-md); background: var(--color-bg);
+    cursor: pointer; transition: border-color var(--dur-fast) var(--ease-ui), background-color var(--dur-fast) var(--ease-ui);
+  }
+  .q-opcao input { position: absolute; opacity: 0; pointer-events: none; }
+  fieldset:disabled .q-opcao { cursor: default; }
+  @media (hover: hover) { fieldset:not(:disabled) .q-opcao:hover { border-color: color-mix(in oklch, var(--color-accent) 60%, transparent); } }
+  .q-opcao:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  .q-letra { display: grid; place-items: center; inline-size: 1.9rem; aspect-ratio: 1; border: var(--line); border-radius: 50%; font: 600 var(--text-xs) / 1 var(--font-mono); }
+  .q-opcao[data-marcada] { border-color: var(--color-accent); background: color-mix(in oklch, var(--color-accent) 10%, var(--color-bg)); }
+  .q-opcao[data-marcada] .q-letra { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
+  .q-opcao[data-estado="certa"] { border-color: var(--color-success); background: color-mix(in oklch, var(--color-success) 12%, var(--color-bg)); }
+  .q-opcao[data-estado="errada"] { border-color: var(--color-danger); background: color-mix(in oklch, var(--color-danger) 10%, var(--color-bg)); }
+  .q-opcao[data-estado="certa"] .q-marca { color: var(--color-success); }
+  .q-opcao[data-estado="errada"] .q-marca { color: var(--color-danger); }
+  .q-aberta { display: grid; }
+  .mono { font-family: var(--font-mono); font-size: var(--text-sm); }
+  .q-gabarito { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px dashed color-mix(in oklch, var(--color-accent) 50%, transparent); border-radius: var(--radius-md); }
+  .q-gabarito .label { color: var(--color-accent-text); }
+  .q-gabarito pre { margin: 0; overflow-x: auto; font: 400 var(--text-sm) / 1.6 var(--font-mono); }
+}
+</style>

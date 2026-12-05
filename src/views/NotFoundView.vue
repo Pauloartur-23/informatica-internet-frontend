@@ -1,86 +1,48 @@
-<script setup>
+<script setup lang="ts">
 import { RouterLink } from 'vue-router'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
+defineProps<{ ready: boolean }>()
+
+const links = [
+  { label: 'Minhas turmas', to: '/turmas', text: 'Onde ficam suas aulas' },
+  { label: 'Tenho um código', to: '/turmas?entrar=1', text: 'Entrar numa turma' },
+  { label: 'Como funciona', to: '/#como-funciona', text: 'Em três passos' },
+  { label: 'Provas', to: '/#provas', text: 'Gabarito protegido' },
+]
 </script>
 
 <template>
-  <div class="notFoundView">
-<div class="notFoundContent animate-fade-in-up">
-      <div class="notFoundBadge">
-        <i class="mdi mdi-ghost-outline"></i>
+  <div class="page">
+    <section class="section nf">
+      <div class="container center">
+        <p class="code" aria-hidden="true">404</p>
+        <SectionHeading as="h1" size="lg" align="center" eyebrow="Erro 404" title="Esta página" highlight="não existe" lead="O link pode estar quebrado ou a página mudou de lugar." />
+        <BaseButton to="/" label="Voltar ao início" variant="solid" />
+        <ul class="links">
+          <li v-for="l in links" :key="l.to">
+            <RouterLink :to="l.to" class="link"><strong>{{ l.label }} →</strong><span class="muted">{{ l.text }}</span></RouterLink>
+          </li>
+        </ul>
       </div>
-      <div class="notFoundCode">404</div>
-      <h1 class="notFoundTitle">Página não encontrada</h1>
-      <p class="notFoundDesc">
-        O endereço que você acessou não existe ou foi movido.
-      </p>
-      <RouterLink to="/" class="backHome">
-        <i class="mdi mdi-home-outline"></i>
-        Voltar ao início
-      </RouterLink>
-    </div>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.notFoundView {
-  position: relative;
-  min-height: calc(100vh - var(--header-h));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--sp-6);
-}
-
-.notFoundContent {
-  position: relative;
-  z-index: 1;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sp-4);
-}
-
-.notFoundBadge {
-  width: 88px;
-  height: 88px;
-  border-radius: var(--radius-full);
-  background: var(--color-surface-3);
-  border: 1px dashed var(--color-border-2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: var(--sp-2);
-}
-
-.notFoundBadge i {
-  font-size: 2.5rem;
-  color: var(--color-text-5);
-}
-
-.notFoundCode {
-  font-size: 6rem;
-  font-weight: 900;
-  color: var(--color-text-5);
-  line-height: 1;
-  letter-spacing: var(--tracking-tight);
-}
-
-.notFoundTitle {
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  color: var(--color-text-1);
-}
-
-.notFoundDesc {
-  font-size: var(--text-md);
-  color: var(--color-text-4);
-  max-width: 400px;
-}
-
-@media (max-width: 420px) {
-  .notFoundCode {
-    font-size: 4rem;
+@layer components {
+  .nf { padding-block-start: 0; }
+  .center { display: grid; justify-items: center; gap: var(--space-4); }
+  .code {
+    max-inline-size: none;
+    font: 800 clamp(8rem, 30vw, 22rem) / 0.8 var(--font-display);
+    letter-spacing: var(--tracking-display);
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--color-accent);
   }
+  .links { display: grid; gap: var(--space-3); inline-size: 100%; max-inline-size: 48rem; margin-block-start: var(--space-12); }
+  @media (width >= 48rem) { .links { grid-template-columns: repeat(4, 1fr); } }
+  .link { display: grid; gap: var(--space-1); padding: var(--space-4); border: var(--line); border-radius: var(--radius-md); transition: border-color var(--dur-fast) var(--ease-ui); }
+  @media (hover: hover) { .link:hover { border-color: var(--color-accent); } }
 }
 </style>

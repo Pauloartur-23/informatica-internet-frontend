@@ -1,0 +1,459 @@
+<script setup lang="ts">
+/**
+ * Criar ou editar uma atividade (material, tarefa ou prova): blocos no meio, ajustes ao lado.
+ * O gabarito das questões só existe aqui e no servidor; o aluno nunca recebe.
+ */
+import { computed, reactive, ref, watch, onBeforeUnmount } from 'vue'
+import { RouterLink, onBeforeRouteLeave, useRouter } from 'vue-router'
+import AppIcon from '@/components/kit/AppIcon.vue'
+import UiButton from '@/components/kit/UiButton.vue'
+import UiModal from '@/components/kit/UiModal.vue'
+import UiSwitch from '@/components/kit/UiSwitch.vue'
+import SkeletonBlock from '@/components/kit/SkeletonBlock.vue'
+import ApiStatus from '@/components/app/ApiStatus.vue'
+import BlocoEditor from '@/components/blocos/BlocoEditor.vue'
+import BlocoView from '@/components/blocos/BlocoView.vue'
+import { atividadesApi, turmasApi, type Atividade, type AtividadeInput, type Bloco, type TipoAtividade, type Turma } from '@/api/sala'
+import { errorMessage } from '@/api/errors'
+import { BLOCOS, GRUPOS, chaveLocal, infoBloco, novoBloco, numerarQuestoes, type TipoBloco } from '@/composables/blocos'
+import { tipoLabel } from '@/composables/turma'
+import { deInputLocal, paraInputLocal } from '@/composables/format'
+import { useToast } from '@/composables/useToast'
+import { useConfirm } from '@/composables/useConfirm'
+
+const props = defineProps<{ turmaId: number; atividadeId?: number; tipoInicial?: TipoAtividade }>()
+const router = useRouter()
+const toast = useToast()
+const confirmar = useConfirm()
+
+type BlocoEd = Bloco & { _k: string }
+const turma = ref<Turma | null>(null)
+const original = ref<Atividade | null>(null)
+const carregando = ref(true)
+const erro = ref('')
+const salvando = ref(false)
+const tentouSalvar = ref(false)
+const previa = ref(false)
+
+const form = reactive({
+  tipo: (props.tipoInicial ?? null) as TipoAtividade | null,
+  titulo: '',
+  descricao: '',
+  topico: '',
+  prazo: '',
+  publicar_em: '',
+  pontos: '' as string | number,
+  tempo_limite: '' as string | number,
+  tentativas: 1,
+  embaralhar: false,
+  mostrar_resultado: 'apos_prazo' as Atividade['mostrar_resultado'],
+  fixada: false,
+})
+const blocos = ref<BlocoEd[]>([])
+const instantaneo = ref('')
+const estado = () => JSON.stringify([form, blocos.value.map(({ _k, ...b }) => b)])
+const sujo = computed(() => !carregando.value && instantaneo.value !== estado())
+
+async function carregar() {
+  carregando.value = true
+  erro.value = ''
+  try {
+    const [t, a] = await Promise.all([turmasApi.obter(props.turmaId), props.atividadeId ? atividadesApi.obter(props.atividadeId) : null])
+    turma.value = t
+    if (t.papel !== 'professor') {
+      router.replace(`/turmas/${t.id}/atividades`)
+      return
+    }
+    if (a) {
+      original.value = a
+      Object.assign(form, {
+        tipo: a.tipo, titulo: a.titulo, descricao: a.descricao, topico: a.topico,
+        prazo: paraInputLocal(a.prazo), publicar_em: paraInputLocal(a.publicar_em),
+        pontos: a.pontos ?? '', tempo_limite: a.tempo_limite ?? '', tentativas: a.tentativas,
+        embaralhar: a.embaralhar, mostrar_resultado: a.mostrar_resultado, fixada: a.fixada,
+      })
+      blocos.value = a.blocos.map((b) => ({ ...b, dados: structuredClone(b.dados), _k: chaveLocal() }))
+    } else if (form.tipo) {
+      aplicarPadroes(form.tipo)
+    }
+  } catch (e) {
+    erro.value = errorMessage(e)
+  } finally {
+    carregando.value = false
+    instantaneo.value = estado()
+  }
+}
+watch(() => [props.turmaId, props.atividadeId], carregar, { immediate: true })
+
+function aplicarPadroes(tipo: TipoAtividade) {
+  form.tipo = tipo
+  if (tipo === 'prova') {
+    Object.assign(form, { pontos: 10, tempo_limite: 40, tentativas: 1, embaralhar: true, mostrar_resultado: 'apos_prazo' })
+    if (!blocos.value.length) blocos.value = [novoBloco('question')]
+  } else if (tipo === 'tarefa') {
+    Object.assign(form, { pontos: 10, tempo_limite: '', tentativas: 1, embaralhar: false, mostrar_resultado: 'manual' })
+    if (!blocos.value.length) blocos.value = [novoBloco('text'), novoBloco('question')]
+    blocos.value[1]!.dados.modo = 'discursiva'
+  } else if (!blocos.value.length) {
+    blocos.value = [novoBloco('heading'), novoBloco('text')]
+  }
+  instantaneo.value = estado()
+}
+
+// Blocos
+const numeros = computed(() => numerarQuestoes(blocos.value, (b) => b._k))
+const paleta = ref(false)
+const inserirEm = ref(0)
+function abrirPaleta(pos: number) {
+  inserirEm.value = pos
+  paleta.value = true
+}
+function inserir(tipo: TipoBloco, pos = inserirEm.value) {
+  const b = novoBloco(tipo)
+  blocos.value.splice(pos, 0, b)
+  paleta.value = false
+  requestAnimationFrame(() => document.getElementById(`bloco-${b._k}`)?.querySelector<HTMLElement>('input, textarea, select')?.focus())
+}
+function mover(i: number, delta: number) {
+  const j = i + delta
+  if (j < 0 || j >= blocos.value.length) return
+  const [b] = blocos.value.splice(i, 1)
+  blocos.value.splice(j, 0, b!)
+}
+function duplicar(i: number) {
+  const b = blocos.value[i]!
+  blocos.value.splice(i + 1, 0, { tipo: b.tipo, dados: structuredClone(JSON.parse(JSON.stringify(b.dados))), _k: chaveLocal() })
+}
+async function remover(i: number) {
+  const b = blocos.value[i]!
+  const vazio = JSON.stringify(b.dados) === JSON.stringify(novoBloco(b.tipo as TipoBloco).dados)
+  if (!vazio && !(await confirmar({ title: `Apagar ${infoBloco(b.tipo).nome.toLowerCase()}?`, confirmLabel: 'Apagar', danger: true }))) return
+  blocos.value.splice(i, 1)
+}
+
+// Validação
+const problemas = computed(() => {
+  const lista: string[] = []
+  if (!form.titulo.trim()) lista.push('Dê um título para a atividade.')
+  blocos.value.forEach((b) => {
+    if (b.tipo !== 'question') return
+    const n = numeros.value.get(b._k)
+    const d = b.dados as Record<string, any>
+    if (!String(d.enunciado ?? '').trim()) lista.push(`A questão ${n} está sem enunciado.`)
+    if (d.modo === 'multipla_escolha') {
+      const alts = (d.alternativas ?? []) as { texto: string }[]
+      if (alts.filter((a) => a.texto?.trim()).length < 2) lista.push(`A questão ${n} precisa de pelo menos duas alternativas.`)
+      else if (!alts[Number(d.correta)]?.texto?.trim()) lista.push(`Marque a alternativa certa da questão ${n}.`)
+    }
+  })
+  if (form.tipo === 'prova' && !numeros.value.size) lista.push('Uma prova precisa de pelo menos uma questão.')
+  return lista
+})
+
+function payload(status: Atividade['status']): AtividadeInput {
+  const num = (v: string | number) => (v === '' || v === null ? null : Number(v))
+  return {
+    turma: props.turmaId,
+    tipo: form.tipo!,
+    titulo: form.titulo.trim(),
+    descricao: form.descricao,
+    topico: form.topico.trim(),
+    status,
+    fixada: form.fixada,
+    prazo: form.tipo === 'material' ? null : deInputLocal(form.prazo),
+    publicar_em: deInputLocal(form.publicar_em),
+    pontos: form.tipo === 'material' ? null : (num(form.pontos) as unknown as string | null),
+    tempo_limite: form.tipo === 'prova' ? num(form.tempo_limite) : null,
+    tentativas: form.tipo === 'material' ? 1 : Math.max(1, Number(form.tentativas) || 1),
+    embaralhar: form.tipo === 'prova' && form.embaralhar,
+    mostrar_resultado: form.mostrar_resultado,
+    blocos: blocos.value.map(({ _k, ...b }) => b),
+  }
+}
+
+async function salvar(status: Atividade['status']) {
+  tentouSalvar.value = true
+  if (problemas.value.length) {
+    document.getElementById('problemas')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    return
+  }
+  salvando.value = true
+  try {
+    const dados = payload(status)
+    const salva = original.value ? await atividadesApi.atualizar(original.value.id, dados) : await atividadesApi.criar(dados)
+    original.value = salva
+    blocos.value = salva.blocos.map((b) => ({ ...b, dados: structuredClone(b.dados), _k: chaveLocal() }))
+    instantaneo.value = estado()
+    toast.show(status === 'publicada' ? 'Publicada para a turma.' : 'Rascunho salvo.')
+    if (status === 'publicada') router.push(`/turmas/${props.turmaId}/atividades/${salva.id}`)
+    else if (!props.atividadeId) router.replace(`/turmas/${props.turmaId}/atividades/${salva.id}/editar`)
+  } catch (e) {
+    toast.show(errorMessage(e), 'error', 6000)
+  } finally {
+    salvando.value = false
+  }
+}
+
+function avisarAoFechar(e: BeforeUnloadEvent) {
+  if (sujo.value) e.preventDefault()
+}
+window.addEventListener('beforeunload', avisarAoFechar)
+onBeforeUnmount(() => window.removeEventListener('beforeunload', avisarAoFechar))
+
+onBeforeRouteLeave(async () => {
+  if (!sujo.value || salvando.value) return true
+  return confirmar({ title: 'Sair sem salvar?', text: 'As mudanças desta atividade vão se perder.', confirmLabel: 'Sair sem salvar', danger: true })
+})
+
+const publicada = computed(() => original.value?.status === 'publicada')
+const voltar = computed(() => (original.value ? `/turmas/${props.turmaId}/atividades/${original.value.id}` : `/turmas/${props.turmaId}/atividades`))
+const tipos: { id: TipoAtividade; titulo: string; texto: string; icone: 'book' | 'edit' | 'checkSquare' }[] = [
+  { id: 'material', titulo: 'Material', texto: 'Aula, apostila, vídeo, links. Só para ler e estudar.', icone: 'book' },
+  { id: 'tarefa', titulo: 'Tarefa', texto: 'Exercícios com prazo. O aluno responde, anexa arquivos e você corrige.', icone: 'edit' },
+  { id: 'prova', titulo: 'Prova', texto: 'Questões escondidas até começar, cronômetro e correção automática.', icone: 'checkSquare' },
+]
+const rapidos: TipoBloco[] = ['question', 'text', 'image', 'code', 'alert']
+</script>
+
+<template>
+  <div class="editor-page">
+    <ApiStatus :error="erro" @retry="carregar" />
+    <SkeletonBlock v-if="carregando" height="24rem" />
+
+    <!-- Escolher o tipo -->
+    <section v-else-if="!form.tipo" class="escolher" aria-labelledby="escolher-titulo">
+      <RouterLink :to="voltar" class="voltar"><AppIcon name="arrowLeft" /> {{ turma?.nome }}</RouterLink>
+      <h1 id="escolher-titulo" class="escolher-titulo">O que você vai <em class="serif">lançar</em>?</h1>
+      <div class="tipos">
+        <button v-for="(t, i) in tipos" :key="t.id" type="button" class="tipo" :data-tipo="t.id" @click="aplicarPadroes(t.id)">
+          <span class="tipo-n" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</span>
+          <span class="tipo-ico" aria-hidden="true"><AppIcon :name="t.icone" /></span>
+          <strong>{{ t.titulo }}</strong>
+          <span class="muted">{{ t.texto }}</span>
+        </button>
+      </div>
+    </section>
+
+    <template v-else>
+      <header class="topo">
+        <RouterLink :to="voltar" class="voltar"><AppIcon name="arrowLeft" /> {{ turma?.nome }}</RouterLink>
+        <div class="topo-acoes">
+          <span v-if="sujo" class="label muted salvo">Não salvo</span>
+          <UiButton :label="previa ? 'Voltar a editar' : 'Ver como aluno'" :icon="previa ? 'edit' : 'eye'" variant="ghost" @click="previa = !previa" />
+          <UiButton v-if="!publicada" label="Salvar rascunho" :loading="salvando" @click="salvar('rascunho')" />
+          <UiButton :label="publicada ? 'Salvar' : 'Publicar'" :icon="publicada ? 'check' : 'send'" variant="primary" :loading="salvando" @click="salvar('publicada')" />
+        </div>
+      </header>
+
+      <div class="corpo">
+        <main class="principal">
+          <div class="cabeca">
+            <p class="label accent">{{ tipoLabel[form.tipo] }}{{ original ? '' : ' nova' }}</p>
+            <textarea
+              v-model="form.titulo" class="campo-titulo" rows="1" :placeholder="`Título ${form.tipo === 'prova' ? 'da prova' : form.tipo === 'tarefa' ? 'da tarefa' : 'do material'}`"
+              aria-label="Título" :aria-invalid="tentouSalvar && !form.titulo.trim()" @input="($event.target as HTMLTextAreaElement).style.blockSize = 'auto'; ($event.target as HTMLTextAreaElement).style.blockSize = `${($event.target as HTMLTextAreaElement).scrollHeight}px`"
+            />
+            <textarea v-model="form.descricao" class="ui-textarea" rows="2" placeholder="Instruções gerais (opcional)" aria-label="Instruções" />
+          </div>
+
+          <div v-if="tentouSalvar && problemas.length" id="problemas" class="problemas" role="alert">
+            <p class="label">Antes de salvar</p>
+            <ul><li v-for="p in problemas" :key="p">{{ p }}</li></ul>
+          </div>
+
+          <!-- Prévia -->
+          <div v-if="previa" class="previa">
+            <p v-if="form.descricao" class="previa-desc">{{ form.descricao }}</p>
+            <BlocoView v-for="b in blocos" :key="b._k" :bloco="b" :numero="numeros.get(b._k)" respondendo />
+          </div>
+
+          <!-- Edição -->
+          <ol v-else class="blocos" role="list">
+            <li class="inserir"><button type="button" class="inserir-btn" @click="abrirPaleta(0)"><AppIcon name="plus" /><span class="visually-hidden">Inserir bloco no início</span></button></li>
+            <template v-for="(b, i) in blocos" :key="b._k">
+              <li :id="`bloco-${b._k}`" class="bloco" :data-tipo="b.tipo">
+                <header class="bloco-topo">
+                  <span class="bloco-nome label">
+                    <AppIcon :name="infoBloco(b.tipo).icone" />
+                    {{ b.tipo === 'question' ? `Questão ${numeros.get(b._k)}` : infoBloco(b.tipo).nome }}
+                  </span>
+                  <span class="bloco-acoes">
+                    <UiButton label="Subir" icon="arrowUp" icon-only variant="ghost" size="sm" :disabled="i === 0" @click="mover(i, -1)" />
+                    <UiButton label="Descer" icon="arrowDown" icon-only variant="ghost" size="sm" :disabled="i === blocos.length - 1" @click="mover(i, 1)" />
+                    <UiButton label="Duplicar" icon="copy" icon-only variant="ghost" size="sm" @click="duplicar(i)" />
+                    <UiButton label="Apagar" icon="trash" icon-only variant="ghost" size="sm" @click="remover(i)" />
+                  </span>
+                </header>
+                <BlocoEditor :bloco="b" :atividade-id="original?.id" />
+              </li>
+              <li class="inserir"><button type="button" class="inserir-btn" @click="abrirPaleta(i + 1)"><AppIcon name="plus" /><span class="visually-hidden">Inserir bloco depois deste</span></button></li>
+            </template>
+          </ol>
+
+          <div v-if="!previa" class="rapidos">
+            <span class="label muted">Adicionar</span>
+            <button v-for="t in rapidos" :key="t" type="button" class="rapido" @click="inserir(t, blocos.length)">
+              <AppIcon :name="infoBloco(t).icone" /> {{ infoBloco(t).nome }}
+            </button>
+            <button type="button" class="rapido" @click="abrirPaleta(blocos.length)"><AppIcon name="grid" /> Todos os blocos</button>
+          </div>
+        </main>
+
+        <aside class="lateral" aria-label="Ajustes da atividade">
+          <section class="painel">
+            <h2 class="painel-titulo">Organização</h2>
+            <label class="ui-field">
+              <span class="ui-label">Tópico</span>
+              <input v-model="form.topico" class="ui-input" placeholder="Ex.: Unidade 1 · Vue básico" list="topicos" />
+            </label>
+            <UiSwitch v-model="form.fixada" label="Fixar no topo" description="Aparece primeiro na lista." />
+            <label class="ui-field">
+              <span class="ui-label">Publicar em</span>
+              <input v-model="form.publicar_em" class="ui-input" type="datetime-local" />
+              <span class="dica">Vazio: aparece assim que publicar.</span>
+            </label>
+          </section>
+
+          <section v-if="form.tipo !== 'material'" class="painel">
+            <h2 class="painel-titulo">{{ form.tipo === 'prova' ? 'Regras da prova' : 'Entrega' }}</h2>
+            <label class="ui-field">
+              <span class="ui-label">{{ form.tipo === 'prova' ? 'Fecha em' : 'Prazo' }}</span>
+              <input v-model="form.prazo" class="ui-input" type="datetime-local" />
+            </label>
+            <div class="dupla">
+              <label class="ui-field">
+                <span class="ui-label">Vale</span>
+                <span class="com-sufixo"><input v-model="form.pontos" class="ui-input" type="number" min="0" step="0.5" /><span class="sufixo">pts</span></span>
+              </label>
+              <label class="ui-field">
+                <span class="ui-label">Tentativas</span>
+                <input v-model.number="form.tentativas" class="ui-input" type="number" min="1" max="20" />
+              </label>
+            </div>
+            <label v-if="form.tipo === 'prova'" class="ui-field">
+              <span class="ui-label">Tempo para fazer</span>
+              <span class="com-sufixo"><input v-model="form.tempo_limite" class="ui-input" type="number" min="1" placeholder="Sem limite" /><span class="sufixo">min</span></span>
+            </label>
+            <UiSwitch v-if="form.tipo === 'prova'" v-model="form.embaralhar" label="Embaralhar questões" description="Cada aluno recebe uma ordem diferente." />
+            <label class="ui-field">
+              <span class="ui-label">Aluno vê a nota</span>
+              <select v-model="form.mostrar_resultado" class="ui-select">
+                <option value="imediato">Assim que enviar</option>
+                <option value="apos_prazo">Depois que o prazo acabar</option>
+                <option value="manual">Quando eu liberar</option>
+              </select>
+            </label>
+          </section>
+
+          <p v-if="form.tipo === 'prova'" class="sigilo">
+            <AppIcon name="lock" />
+            <span>As questões só chegam ao aluno quando ele começa, e o gabarito só depois do resultado liberado. Ninguém vê pelo navegador antes.</span>
+          </p>
+        </aside>
+      </div>
+    </template>
+
+    <UiModal v-model="paleta" title="Adicionar bloco" size="lg">
+      <div class="paleta">
+        <section v-for="g in GRUPOS" :key="g.id" class="paleta-grupo">
+          <h3 class="label muted">{{ g.nome }}</h3>
+          <div class="paleta-grade">
+            <button v-for="b in BLOCOS.filter((x) => x.grupo === g.id)" :key="b.tipo" type="button" class="paleta-item" @click="inserir(b.tipo)">
+              <span class="paleta-ico" aria-hidden="true"><AppIcon :name="b.icone" /></span>
+              <span><strong>{{ b.nome }}</strong><span class="muted">{{ b.desc }}</span></span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </UiModal>
+  </div>
+</template>
+
+<style scoped>
+@layer components {
+  .editor-page { display: grid; gap: var(--space-6); }
+  .voltar { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); text-decoration: none; }
+  .voltar:hover { color: var(--color-text); }
+
+  .escolher { display: grid; gap: var(--space-8); padding-block: var(--space-6); }
+  .escolher-titulo { font-size: clamp(2.2rem, 1.4rem + 3vw, 3.8rem); letter-spacing: -0.045em; line-height: 0.95; }
+  .tipos { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+  .tipo {
+    position: relative; display: grid; gap: var(--space-3); align-content: start; padding: var(--space-6); min-block-size: 15rem; text-align: start;
+    border: var(--line); border-radius: var(--radius-lg); background: var(--color-surface);
+    transition: border-color var(--dur-fast) var(--ease-ui), translate var(--dur-base) var(--ease-soft);
+  }
+  @media (hover: hover) { .tipo:hover { border-color: var(--color-accent); translate: 0 -3px; } }
+  .tipo strong { font: 700 var(--text-xl) / 1 var(--font-display); letter-spacing: -0.03em; margin-block-start: auto; }
+  .tipo-n { position: absolute; inset: var(--space-4) var(--space-6) auto auto; font: italic 400 var(--text-xl) / 1 var(--font-serif); color: var(--color-text-muted); opacity: 0.5; }
+  .tipo-ico { display: grid; place-items: center; inline-size: 3rem; aspect-ratio: 1; border-radius: var(--radius-md); background: var(--color-surface-2); }
+  .tipo[data-tipo="prova"] .tipo-ico { background: color-mix(in oklch, var(--color-accent) 20%, transparent); color: var(--color-accent-text); }
+
+  .topo {
+    position: relative; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3);
+    margin-inline: calc(var(--space-4) * -1); padding: var(--space-3) var(--space-4); border-block-end: var(--line);
+    background: color-mix(in oklch, var(--color-bg) 88%, transparent); backdrop-filter: blur(10px);
+  }
+  @media (min-width: 48rem) { .topo { position: sticky; inset-block-start: var(--header-h, 0); } }
+  .topo-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  .salvo { margin-inline-end: var(--space-2); }
+
+  .corpo { display: grid; gap: var(--space-8); align-items: start; }
+  @media (min-width: 64rem) { .corpo { grid-template-columns: minmax(0, 1fr) 20rem; } .lateral { position: sticky; inset-block-start: calc(var(--header-h, 0px) + 5rem); } }
+  .principal { display: grid; gap: var(--space-6); min-inline-size: 0; max-inline-size: 52rem; }
+  .cabeca { display: grid; gap: var(--space-3); }
+  .campo-titulo {
+    inline-size: 100%; padding: 0; border: 0; background: none; resize: none; overflow: hidden; color: var(--color-text);
+    font: 700 clamp(2rem, 1.4rem + 2.6vw, 3.4rem) / 1 var(--font-display); letter-spacing: -0.045em; field-sizing: content;
+  }
+  .campo-titulo::placeholder { color: var(--color-text-muted); opacity: 0.5; }
+  .campo-titulo:focus-visible { outline: none; }
+  .campo-titulo[aria-invalid="true"] { text-decoration: underline wavy var(--color-danger); text-underline-offset: 0.2em; }
+  .problemas { display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-6); border-inline-start: 3px solid var(--color-danger); border-radius: var(--radius-sm); background: color-mix(in oklch, var(--color-danger) 10%, transparent); }
+  .problemas .label { color: var(--color-danger); }
+  .problemas ul { padding-inline-start: 1.2em; }
+
+  .blocos { display: grid; gap: 0; }
+  .bloco { display: grid; gap: var(--space-4); padding: var(--space-4) var(--space-6) var(--space-6); border: var(--line); border-radius: var(--radius-lg); background: var(--color-surface); }
+  .bloco[data-tipo="question"] { border-color: color-mix(in oklch, var(--color-accent) 35%, var(--color-line)); }
+  .bloco:focus-within { border-color: var(--color-accent); }
+  .bloco-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .bloco-nome { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); }
+  .bloco[data-tipo="question"] .bloco-nome { color: var(--color-accent-text); }
+  .bloco-acoes { display: flex; gap: 2px; opacity: 0.6; transition: opacity var(--dur-fast) var(--ease-ui); }
+  .bloco:is(:hover, :focus-within) .bloco-acoes { opacity: 1; }
+  .inserir { display: grid; place-items: center; block-size: var(--space-6); }
+  .inserir-btn {
+    display: grid; place-items: center; inline-size: 1.75rem; aspect-ratio: 1; border: var(--line); border-radius: 50%; background: var(--color-bg);
+    color: var(--color-text-muted); opacity: 0; transition: opacity var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui);
+  }
+  .inserir:hover .inserir-btn, .inserir-btn:focus-visible { opacity: 1; color: var(--color-accent-text); }
+  @media (hover: none) { .inserir-btn { opacity: 0.7; } }
+  .rapidos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-4); border: 1px dashed var(--color-line); border-radius: var(--radius-lg); }
+  .rapidos .label { margin-inline-end: var(--space-2); }
+  .rapido { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: 2.25rem; padding: 0 var(--space-3); border: var(--line); border-radius: var(--radius-full); font-size: var(--text-sm); font-weight: 600; }
+  @media (hover: hover) { .rapido:hover { border-color: var(--color-accent); } }
+  .previa { display: grid; gap: var(--space-6); padding: var(--space-6); border: 1px dashed var(--color-line); border-radius: var(--radius-lg); }
+  .previa-desc { color: var(--color-text-muted); white-space: pre-line; }
+
+  .lateral { display: grid; gap: var(--space-4); }
+  .painel { display: grid; gap: var(--space-4); padding: var(--space-6); border: var(--line); border-radius: var(--radius-lg); }
+  .painel-titulo { font: 600 var(--text-xs) / 1 var(--font-mono); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-muted); }
+  .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+  .dica { color: var(--color-text-muted); font-size: var(--text-xs); }
+  .com-sufixo { position: relative; display: block; }
+  .com-sufixo .ui-input { padding-inline-end: 3rem; }
+  .sufixo { position: absolute; inset: 0 var(--space-3) 0 auto; display: grid; place-items: center; color: var(--color-text-muted); font: 500 var(--text-xs) / 1 var(--font-mono); pointer-events: none; }
+  .sigilo { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-md); background: color-mix(in oklch, var(--color-accent) 10%, transparent); color: var(--color-text-muted); font-size: var(--text-sm); }
+  .sigilo :deep(svg) { color: var(--color-accent-text); }
+
+  .paleta { display: grid; gap: var(--space-6); }
+  .paleta-grupo { display: grid; gap: var(--space-2); }
+  .paleta-grade { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+  .paleta-item { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--space-3); padding: var(--space-3); border: var(--line); border-radius: var(--radius-md); text-align: start; }
+  .paleta-item > span:last-child { display: grid; gap: 2px; font-size: var(--text-sm); }
+  .paleta-item .muted { font-size: var(--text-xs); }
+  @media (hover: hover) { .paleta-item:hover { border-color: var(--color-accent); background: var(--color-surface); } }
+  .paleta-ico { display: grid; place-items: center; inline-size: 2.5rem; aspect-ratio: 1; border-radius: var(--radius-sm); background: var(--color-surface-2); }
+}
+</style>

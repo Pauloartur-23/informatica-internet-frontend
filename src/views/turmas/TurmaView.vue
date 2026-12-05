@@ -1,0 +1,116 @@
+<script setup lang="ts">
+/** Página da turma: capa com nome e código, abas (mural, atividades, pessoas, ajustes) e as abas em RouterView. */
+import { computed, provide, ref, watch, type Ref } from 'vue'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
+import TurmaCover from '@/components/turmas/TurmaCover.vue'
+import ApiStatus from '@/components/app/ApiStatus.vue'
+import SkeletonBlock from '@/components/kit/SkeletonBlock.vue'
+import EmptyState from '@/components/kit/EmptyState.vue'
+import UiButton from '@/components/kit/UiButton.vue'
+import { turmasApi, type Turma } from '@/api/sala'
+import { ApiError, errorMessage } from '@/api/errors'
+import { useTurmasStore } from '@/stores/turmas'
+import { TURMA_KEY, turmaHue } from '@/composables/turma'
+
+const props = defineProps<{ id: number }>()
+const route = useRoute()
+const turmas = useTurmasStore()
+const turma = ref<Turma | null>(null)
+const erro = ref('')
+const naoAchou = ref(false)
+
+async function carregar() {
+  erro.value = ''
+  naoAchou.value = false
+  turma.value = turmas.lista.find((t) => t.id === props.id) ?? null
+  try {
+    turma.value = await turmasApi.obter(props.id)
+    turmas.substituir(turma.value)
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) naoAchou.value = true
+    else erro.value = errorMessage(e)
+  }
+}
+watch(() => props.id, carregar, { immediate: true })
+
+const souProfessor = computed(() => turma.value?.papel === 'professor')
+const abas = computed(() => [
+  { to: `/turmas/${props.id}`, label: 'Mural', name: 'turma' },
+  { to: `/turmas/${props.id}/atividades`, label: 'Atividades', name: 'turma-atividades' },
+  { to: `/turmas/${props.id}/pessoas`, label: 'Pessoas', name: 'turma-pessoas' },
+  ...(souProfessor.value ? [{ to: `/turmas/${props.id}/ajustes`, label: 'Ajustes', name: 'turma-ajustes' }] : []),
+])
+
+provide(TURMA_KEY, {
+  turma: turma as Ref<Turma>,
+  souProfessor,
+  atualizar: (t: Turma) => {
+    turma.value = t
+    turmas.substituir(t)
+  },
+})
+</script>
+
+<template>
+  <EmptyState v-if="naoAchou" icon="key" title="Turma não encontrada" text="Ela pode ter sido apagada, ou você não participa dela.">
+    <UiButton label="Voltar para minhas turmas" to="/turmas" variant="primary" />
+  </EmptyState>
+
+  <div v-else class="turma-page">
+    <ApiStatus :error="erro" @retry="carregar" />
+
+    <SkeletonBlock v-if="!turma" height="16rem" />
+    <header v-else class="banner" :style="{ '--h': turmaHue(turma) }">
+      <TurmaCover :turma="turma" size="banner" priority class="banner-cover" />
+      <div class="banner-text">
+        <p class="label banner-meta">
+          <span v-if="turma.materia">{{ turma.materia }}</span>
+          <span>{{ souProfessor ? 'Você dá aula' : `Prof. ${turma.dono_nome || '—'}` }}</span>
+          <span>{{ turma.total_alunos }} {{ turma.total_alunos === 1 ? 'aluno' : 'alunos' }}</span>
+        </p>
+        <h1 class="banner-title">{{ turma.nome }}</h1>
+        <p v-if="turma.descricao" class="banner-desc">{{ turma.descricao }}</p>
+      </div>
+    </header>
+
+    <nav v-if="turma" class="abas" aria-label="Seções da turma">
+      <RouterLink
+        v-for="a in abas"
+        :key="a.to"
+        :to="a.to"
+        class="aba"
+        :aria-current="route.name === a.name ? 'page' : undefined"
+      >{{ a.label }}</RouterLink>
+    </nav>
+
+    <RouterView v-if="turma" />
+  </div>
+</template>
+
+<style scoped>
+@layer components {
+  .turma-page { display: grid; gap: var(--space-6); }
+  .banner {
+    position: relative; display: grid; overflow: hidden; min-block-size: clamp(9.5rem, 16vw, 12.5rem);
+    border-radius: var(--radius-lg); color: oklch(97% 0.01 var(--h));
+  }
+  .banner-cover { position: absolute; inset: 0; }
+  .banner-text {
+    position: relative; display: grid; align-content: end; gap: var(--space-2); padding: var(--space-4) var(--space-6);
+    background: linear-gradient(0deg, oklch(14% 0.03 var(--h) / 0.85), transparent 75%);
+  }
+  .banner-meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); color: oklch(88% 0.05 var(--h)); }
+  .banner-meta span + span::before { content: "·"; margin-inline-end: var(--space-3); }
+  .banner-title { max-inline-size: 22ch; font-size: clamp(1.6rem, 1rem + 2.6vw, 3rem); letter-spacing: -0.04em; line-height: 1; text-wrap: balance; }
+  .banner-desc { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; max-inline-size: 60ch; color: oklch(90% 0.03 var(--h)); font-size: var(--text-sm); }
+  .abas { display: flex; gap: var(--space-1); overflow-x: auto; border-block-end: var(--line); scrollbar-width: none; }
+  .aba {
+    position: relative; flex: none; display: grid; place-items: center; min-block-size: 2.9rem; padding: 0 var(--space-4);
+    color: var(--color-text-muted); font-weight: 600; font-size: var(--text-sm); text-decoration: none;
+  }
+  .aba[aria-current="page"] { color: var(--color-text); }
+  .aba[aria-current="page"]::after { content: ""; position: absolute; inset: auto var(--space-2) -1px; block-size: 2px; background: var(--color-accent); }
+  @media (hover: hover) { .aba:hover { color: var(--color-text); } }
+  @media (width >= 48rem) { .banner-text { padding: var(--space-6) var(--space-8); } }
+}
+</style>
