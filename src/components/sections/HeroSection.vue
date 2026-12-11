@@ -61,13 +61,14 @@ function playIntro() {
     tl.from('.hero-status, .hero-lead, .hero-actions > *, .hero-perks li', {
       autoAlpha: 0, y: 24, duration: 0.8, stagger: 0.07, ease: 'soft',
     }, 0.6)
-      .from('.hero-media img', { scale: 1.15, autoAlpha: 0, duration: 1.6, ease: 'soft' }, 0)
+      .fromTo('.hero-media img', { scale: 1.15, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 1.6, ease: 'soft' }, 0)
       .from('.hero-grid, .mark', { autoAlpha: 0, scale: 1.08, duration: 1.4, stagger: 0.05, ease: 'soft' }, 0)
       .from('.hero-cue', { autoAlpha: 0, y: -10, duration: 0.6, ease: 'soft' }, 1.1)
 
     // Saída no scroll: foto em parallax, conteúdo sobe e some
     const st = { trigger: el, start: 'top top', end: 'bottom top', scrub: true }
-    gsap.to('.hero-media img', { yPercent: 12, scale: 1.05, ease: 'none', scrollTrigger: st })
+    // Só desloca a imagem (sem zoom), para ela voltar igual ao subir
+    gsap.fromTo('.hero-media img', { yPercent: 0 }, { yPercent: 12, ease: 'none', immediateRender: false, scrollTrigger: st })
     gsap.to('.hero-content', { yPercent: -18, autoAlpha: 0.2, ease: 'none', scrollTrigger: st })
   }, el)
 }
@@ -81,7 +82,7 @@ onUnmounted(() => ctx?.revert())
   <section ref="root" class="hero" :data-align="align" :data-has-image="!!image" :data-ilustracao="ilustracao || undefined" aria-label="Início">
     <div v-if="image" class="hero-media" aria-hidden="true">
       <img :src="image" :alt="imageAlt" fetchpriority="high" />
-      <img :src="image" alt="" class="hero-desfoque" />
+      <img v-if="!ilustracao" :src="image" alt="" class="hero-desfoque" />
     </div>
     <div v-if="image" class="hero-veu" aria-hidden="true" />
     <template v-if="!image">
@@ -245,20 +246,15 @@ onUnmounted(() => ctx?.revert())
     filter: drop-shadow(0 30px 60px oklch(10% 0.05 260 / 0.45));
   }
   .hero[data-ilustracao]::after { block-size: 12%; }
-  /* Painel cinza desfocado na esquerda: cobre só a borda do desenho, sem cortar */
+  /* Degradê da cor cinza até o transparente, passando só pela borda do desenho */
   .hero[data-ilustracao] { --veu: oklch(19% 0.025 265); }
-  .hero[data-ilustracao] .hero-media .hero-desfoque {
-    filter: blur(10px) saturate(0.8); scale: 1;
-    mask-image: linear-gradient(90deg, #000 0%, #000 8%, transparent 20%);
-    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 8%, transparent 20%);
-  }
   .hero[data-ilustracao] .hero-veu {
     background: linear-gradient(90deg,
       var(--veu) 0%,
-      var(--veu) 44%,
-      color-mix(in srgb, var(--veu) 70%, transparent) 49%,
-      color-mix(in srgb, var(--veu) 25%, transparent) 54%,
-      transparent 59%);
+      var(--veu) 38%,
+      color-mix(in srgb, var(--veu) 75%, transparent) 46%,
+      color-mix(in srgb, var(--veu) 35%, transparent) 53%,
+      transparent 60%);
   }
   @media (width >= 64rem) { .hero[data-ilustracao] .hero-content { padding-inline-start: 0; } }
   @media (width < 64rem) {
@@ -266,7 +262,7 @@ onUnmounted(() => ctx?.revert())
     .hero[data-ilustracao] .hero-media { inset: var(--header-h) 0 auto 0; inline-size: 100%; block-size: 42%; }
     .hero[data-ilustracao] .hero-media img { padding: var(--space-4); }
     .hero[data-ilustracao] .hero-content { padding-block-start: 44vh; }
-    .hero[data-ilustracao] .hero-veu, .hero[data-ilustracao] .hero-media .hero-desfoque { display: none; }
+    .hero[data-ilustracao] .hero-veu { display: none; }
   }
 }
 </style>
