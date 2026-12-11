@@ -5,9 +5,10 @@
 const CLOUD = 'https://res.cloudinary.com/dt3ihydch/image/upload'
 
 /** Monta a URL com corte e largura. */
-export function foto(id: string, largura = 1200, ratio?: string) {
+export function foto(id: string, largura = 1200, ratio?: string, efeito?: string) {
   const corte = ratio ? `c_fill,ar_${ratio},g_auto,` : 'c_limit,'
-  return `${CLOUD}/${corte}w_${largura},f_auto,q_auto/sala/${id}`
+  const extra = efeito ? `${efeito}/` : ''
+  return `${CLOUD}/${extra}${corte}w_${largura},f_auto,q_auto/sala/${id}`
 }
 
 export interface Capa { src: string; nome: string }
@@ -22,7 +23,7 @@ export const capas: Capa[] = [
 ]
 
 export const fotosHome = {
-  hero: { src: foto('hero-caderno', 1400), width: 1536, height: 2048, alt: 'Mãos escrevendo num caderno pautado, com um notebook aceso ao lado.' },
+  hero: { src: foto('home-professor', 2400, undefined, 'e_vibrance:40'), width: 2400, height: 1792, alt: 'Professor de costas escrevendo diagramas num quadro escuro.' },
   professor: { src: foto('home-professor', 1400, '4:3'), alt: 'Professor de costas escrevendo diagramas num quadro escuro.' },
   aluno: { src: foto('home-aluno', 1400, '4:3'), alt: 'Estudante à noite no notebook, com o rosto iluminado pela tela.' },
   turma: { src: foto('home-turma', 2000, '16:9'), alt: 'Grupo de alunos em volta de uma mesa num laboratório, com notebooks abertos.' },

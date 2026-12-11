@@ -82,7 +82,7 @@ const iniciais = (n: string) => n.split(' ').map((p) => p[0]).join('')
 
   .cursor { display: inline-block; inline-size: 2px; block-size: 1.1em; margin-inline-start: 2px; vertical-align: -0.15em; background: var(--color-accent); animation: piscar 1s steps(1) infinite; }
   @keyframes piscar { 50% { opacity: 0; } }
-  .avatar { display: grid; place-items: center; flex: none; inline-size: 2rem; aspect-ratio: 1; border-radius: 50%; background: oklch(45% 0.12 var(--h)); color: oklch(96% 0.02 var(--h)); font: 700 0.7rem / 1 var(--font-display); }
+  .avatar { display: grid; place-items: center; flex: none; inline-size: 2rem; block-size: 2rem; align-self: center; border-radius: 50%; background: oklch(45% 0.12 var(--h)); color: oklch(96% 0.02 var(--h)); font: 700 0.7rem / 1 var(--font-display); }
   .botao { display: grid; place-items: center; min-block-size: 2.75rem; padding: 0 var(--space-4); border-radius: var(--radius-sm); background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; font-size: var(--text-sm); }
   .botao--peq { min-block-size: 2.25rem; }
 

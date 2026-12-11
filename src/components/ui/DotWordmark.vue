@@ -46,11 +46,10 @@ function montarPontos() {
   const texto = props.text.toUpperCase()
   const familia = getComputedStyle(caixa.value).fontFamily || 'sans-serif'
 
-  // Tamanho da fonte para a palavra ocupar ~86% da largura; o quadro tem folga em volta
-  const medidor = document.createElement('canvas').getContext('2d')!
-  medidor.font = `800 100px ${familia}`
-  const tamanho = Math.max(40, (Math.min(largura * 0.76, 1300) / medidor.measureText(texto).width) * 100)
-  altura = Math.round(tamanho * 1.12)
+  // Palavra achatada e larga: a altura é fixa (uma fatia da tela) e o texto é esticado na horizontal
+  // até ocupar ~92% da largura.
+  altura = Math.round(Math.min(Math.max(innerHeight * 0.26, 130), 250))
+  const tamanho = altura * 0.9
 
   tela.value.width = largura * dpr
   tela.value.height = altura * dpr
@@ -65,11 +64,15 @@ function montarPontos() {
   o.font = `800 ${tamanho}px ${familia}`
   o.textBaseline = 'alphabetic'
   const mt = o.measureText(texto)
-  palavraX0 = (largura - mt.width) / 2
-  palavraX1 = palavraX0 + mt.width
+  const esticar = Math.max(1, (largura * 0.92) / mt.width)
+  const larguraFinal = mt.width * esticar
+  palavraX0 = (largura - larguraFinal) / 2
+  palavraX1 = palavraX0 + larguraFinal
   const alturaLetra = mt.actualBoundingBoxAscent + mt.actualBoundingBoxDescent
   const y0 = (altura + alturaLetra) / 2 - mt.actualBoundingBoxDescent
-  o.fillText(texto, palavraX0, y0)
+  o.setTransform(esticar, 0, 0, 1, palavraX0, 0)
+  o.fillText(texto, 0, y0)
+  o.setTransform(1, 0, 0, 1, 0, 0)
   const dados = o.getImageData(0, 0, largura, altura).data
   const passo = props.gap
   const novos: Ponto[] = []
@@ -80,7 +83,7 @@ function montarPontos() {
         const sx = 8 + Math.random() * (largura - 16)
         const sy = 8 + Math.random() * (altura - 16)
         const comeco = reduzido ? { x, y } : { x: sx, y: sy }
-        novos.push({ hx: x, hy: y, sx, sy, x: comeco.x, y: comeco.y, vx: 0, vy: 0, luz: 0, vel: 0.03 + Math.random() * 0.07, fase: Math.random() * Math.PI * 2, t: (x - palavraX0) / Math.max(1, mt.width) })
+        novos.push({ hx: x, hy: y, sx, sy, x: comeco.x, y: comeco.y, vx: 0, vy: 0, luz: 0, vel: 0.03 + Math.random() * 0.07, fase: Math.random() * Math.PI * 2, t: (x - palavraX0) / Math.max(1, larguraFinal) })
       }
     }
   }
@@ -252,8 +255,8 @@ onBeforeUnmount(() => {
 @layer components {
   .dot-wordmark {
     --dot-base: #8a93a3;
-    --dot-a: #9cc8ff;
-    --dot-b: #3d63e8;
+    --dot-a: #8cc0ff;
+    --dot-b: #2f5bff;
     font-family: var(--font-display);
     inline-size: 100%;
     touch-action: pan-y;

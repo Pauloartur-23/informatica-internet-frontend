@@ -125,7 +125,7 @@ onUnmounted(() => ctx?.revert())
   }
 
   /* Foto de fundo inteira; o véu cinza com desfoque cobre a esquerda e some para a direita */
-  .hero { --veu: oklch(24% 0.004 260); }
+  .hero { --veu: oklch(20% 0.03 265); }
   .hero-media { position: absolute; inset: 0; z-index: -2; overflow: hidden; }
   .hero-media img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: 75% center; }
   /* Cópia desfocada da foto, visível só na esquerda e sumindo para a direita */

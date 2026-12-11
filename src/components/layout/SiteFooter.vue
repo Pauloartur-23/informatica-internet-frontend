@@ -74,8 +74,8 @@ const codigo = ['G', 'R', '9', '-', 'V', '9', 'V']
   .convite {
     --tinta: oklch(16% 0.03 262);
     position: relative; overflow: hidden; isolation: isolate;
-    padding-block: clamp(4rem, 2rem + 8vw, 9rem);
-    background: linear-gradient(135deg, oklch(74% 0.14 252), oklch(62% 0.17 262));
+    padding-block: clamp(2.75rem, 1.5rem + 3.5vw, 5rem);
+    background: linear-gradient(135deg, oklch(72% 0.18 250), oklch(56% 0.23 264));
     color: var(--tinta);
   }
   .convite::before {
@@ -85,7 +85,7 @@ const codigo = ['G', 'R', '9', '-', 'V', '9', 'V']
   }
   .convite-inner { display: grid; gap: var(--space-12); align-items: center; }
   .convite-texto { display: grid; gap: var(--space-4); justify-items: start; align-content: center; }
-  .convite-titulo { max-inline-size: 14ch; font-size: clamp(2.6rem, 1.2rem + 5vw, 6.4rem); line-height: 0.98; letter-spacing: -0.045em; text-wrap: balance; }
+  .convite-titulo { max-inline-size: 16ch; font-size: clamp(2.2rem, 1.2rem + 3.4vw, 4.6rem); line-height: 0.98; letter-spacing: -0.045em; text-wrap: balance; }
   .convite-titulo em { font-weight: 400; letter-spacing: -0.02em; }
   .convite-lead { max-inline-size: 40ch; color: oklch(22% 0.04 262); font-size: var(--text-lg); }
   .convite-acoes { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-block-start: var(--space-2); }
@@ -118,7 +118,7 @@ const codigo = ['G', 'R', '9', '-', 'V', '9', 'V']
   .tecla[data-hifen] { flex: 0.4; border-color: transparent; background: none; color: oklch(60% 0.03 255); }
   .codigo-entrar {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-block-size: 2.75rem;
-    border-radius: var(--radius-sm); background: oklch(74% 0.14 252); color: var(--tinta); font-weight: 700; font-size: var(--text-sm);
+    border-radius: var(--radius-sm); background: oklch(72% 0.18 250); color: var(--tinta); font-weight: 700; font-size: var(--text-sm);
   }
   @keyframes digita {
     0%, 4% { opacity: 0; translate: 0 6px; }
@@ -131,7 +131,7 @@ const codigo = ['G', 'R', '9', '-', 'V', '9', 'V']
   }
 
   /* Links */
-  .meio { display: grid; gap: var(--space-8); padding-block: var(--space-16); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .meio { display: grid; gap: var(--space-8); padding-block: var(--space-12) var(--space-6); grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .marca-col { grid-column: 1 / -1; display: grid; gap: var(--space-3); align-content: start; max-inline-size: 30rem; }
   .brand { display: flex; align-items: baseline; gap: var(--space-2); font: 800 var(--text-lg) / 1 var(--font-display); letter-spacing: -0.03em; }
   .sinal { color: var(--color-accent); font-style: italic; font-weight: 400; }
@@ -162,7 +162,7 @@ const codigo = ['G', 'R', '9', '-', 'V', '9', 'V']
   }
 
   /* Quadro com o nome em pontos: largura inteira, só cinza escuro e os pontos */
-  .quadro { display: grid; gap: var(--space-8); padding-block: var(--space-12) var(--space-6); background: oklch(17% 0.006 260); }
+  .quadro { display: grid; gap: var(--space-4); padding-block: 0 var(--space-6); }
 
   .bottom {
     display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-8);
