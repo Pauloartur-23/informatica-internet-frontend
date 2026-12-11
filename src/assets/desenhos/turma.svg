@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1125" width="2000" height="1125">
+  <g stroke="#10152e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="-10" y="-10" width="2020" height="1145" fill="#2a3a7a" stroke="none"/>
+    <!-- bandeirinhas -->
+    <path d="M-10 120 q505 120 1010 0 q505 120 1010 0" fill="none" stroke-width="5"/>
+    <path d="M120 148 l40 0 l-20 54 z" fill="#ef476f"/><path d="M300 172 l40 0 l-20 54 z" fill="#ffd166"/><path d="M480 180 l40 0 l-20 54 z" fill="#4d7cff"/><path d="M660 170 l40 0 l-20 54 z" fill="#ff8c42"/><path d="M840 146 l40 0 l-20 54 z" fill="#f6efe2"/><path d="M1140 148 l40 0 l-20 54 z" fill="#ef476f"/><path d="M1320 172 l40 0 l-20 54 z" fill="#ffd166"/><path d="M1500 180 l40 0 l-20 54 z" fill="#4d7cff"/><path d="M1680 170 l40 0 l-20 54 z" fill="#ff8c42"/><path d="M1860 146 l40 0 l-20 54 z" fill="#f6efe2"/>
+    <g transform="translate(450 470) scale(0.55)">
+    <!-- luminária -->
+    <path d="M1800 -10 v260" stroke-width="5"/>
+    <path d="M1730 330 l30 -80 h80 l30 80 z" fill="#ffd166"/>
+    <path d="M480 470 c-10 -120 30 -170 80 -170 c50 0 90 50 80 170 z" fill="#3a2418"/>
+    <path d="M410 760 c0 -130 60 -190 150 -190 c90 0 150 60 150 190 z" fill="#ef476f"/>
+    <rect x="532" y="510" width="56" height="70" rx="14" fill="#c98a5e"/>
+    <circle cx="560" cy="430" r="78" fill="#c98a5e"/>
+    <path d="M480 420 c0 -60 40 -90 82 -90 c46 0 78 30 78 86 c-40 -30 -110 -40 -160 4 z" fill="#3a2418"/>
+    <circle cx="534" cy="440" r="7" fill="#10152e" stroke="none"/><circle cx="586" cy="440" r="7" fill="#10152e" stroke="none"/>
+    <path d="M542 474 q18 16 36 0" fill="none" stroke-width="5"/>
+    <path d="M440 770 l20 -150 h200 l20 150 z" fill="#cfd8ff"/>
+    <circle cx="560" cy="690" r="16" fill="#f6efe2"/>
+    <path d="M850 760 c0 -130 60 -190 150 -190 c90 0 150 60 150 190 z" fill="#ffd166"/>
+    <rect x="972" y="510" width="56" height="70" rx="14" fill="#8a5a3c"/>
+    <circle cx="1000" cy="430" r="78" fill="#8a5a3c"/>
+    <path d="M920 420 c-4 -70 40 -100 82 -100 c46 0 84 30 78 96 c-20 -40 -60 -50 -96 -46 c-30 4 -50 20 -64 50 z" fill="#10152e"/>
+    <circle cx="974" cy="440" r="7" fill="#10152e" stroke="none"/><circle cx="1026" cy="440" r="7" fill="#10152e" stroke="none"/>
+    <path d="M982 474 q18 16 36 0" fill="none" stroke-width="5"/>
+    <path d="M880 770 l20 -150 h200 l20 150 z" fill="#cfd8ff"/>
+    <circle cx="1000" cy="690" r="16" fill="#f6efe2"/>
+    <path d="M1290 760 c0 -130 60 -190 150 -190 c90 0 150 60 150 190 z" fill="#4d7cff"/>
+    <rect x="1412" y="510" width="56" height="70" rx="14" fill="#f2c79b"/>
+    <circle cx="1440" cy="430" r="78" fill="#f2c79b"/>
+    <circle cx="1440" cy="330" r="34" fill="#ff8c42"/>
+    <path d="M1362 420 c0 -56 36 -84 78 -84 c44 0 78 28 78 84 c-50 -26 -106 -26 -156 0 z" fill="#ff8c42"/>
+    <circle cx="1414" cy="440" r="7" fill="#10152e" stroke="none"/><circle cx="1466" cy="440" r="7" fill="#10152e" stroke="none"/>
+    <path d="M1422 474 q18 16 36 0" fill="none" stroke-width="5"/>
+    <path d="M1320 770 l20 -150 h200 l20 150 z" fill="#cfd8ff"/>
+    <circle cx="1440" cy="690" r="16" fill="#f6efe2"/>
+    <!-- mesa -->
+    <rect x="160" y="770" width="1680" height="40" rx="12" fill="#e7a35a"/>
+    <rect x="200" y="810" width="1600" height="330" fill="#c57b3a"/>
+    <!-- coisas na mesa -->
+    <rect x="260" y="700" width="70" height="70" rx="10" fill="#ef476f"/>
+    <path d="M330 716 c30 0 30 40 0 40" fill="none" stroke-width="8"/>
+    <rect x="1680" y="730" width="120" height="40" rx="6" fill="#f6efe2"/>
+    <rect x="1700" y="700" width="100" height="30" rx="6" fill="#4d7cff"/>
+    <rect x="760" y="752" width="120" height="18" rx="4" fill="#f6efe2" transform="rotate(-6 820 760)"/>
+    </g>
+  </g>
+</svg>

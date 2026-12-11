@@ -113,23 +113,29 @@ const auth = useAuthStore()
 
   /* Faixa de foto */
   .faixa { position: relative; display: grid; place-items: center; min-block-size: clamp(20rem, 45vw, 32rem); overflow: clip; background: var(--color-surface-2); }
-  .faixa-foto { position: absolute; inset: -8% 0; inline-size: 100%; block-size: 116%; object-fit: cover; filter: saturate(0.75); }
+  .faixa-foto { position: absolute; inset: -8% 0; inline-size: 100%; block-size: 116%; object-fit: cover; }
   .faixa { min-block-size: clamp(24rem, 52vw, 38rem); background: var(--color-bg); }
   /* Cópia desfocada nas bordas de cima e de baixo, para a foto emendar no cinza escuro das seções vizinhas */
   .faixa-desfoque {
     filter: blur(22px) saturate(0.6); scale: 1.06;
-    mask-image: linear-gradient(180deg, #000 0%, transparent 28%, transparent 62%, #000 100%);
-    -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 28%, transparent 62%, #000 100%);
+    mask-image: linear-gradient(180deg, #000 0%, transparent 22%, transparent 86%, #000 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 22%, transparent 86%, #000 100%);
   }
   .faixa-veu {
     position: absolute; inset: 0;
     background:
-      linear-gradient(180deg, var(--color-bg) 0%, transparent 22%, transparent 64%, var(--color-bg) 100%),
-      oklch(14% 0.02 260 / 0.55);
+      linear-gradient(180deg, var(--color-bg) 0%, transparent 18%, transparent 84%, var(--color-bg) 100%),
+      oklch(14% 0.02 260 / 0.35);
   }
   .faixa-frase {
     position: relative; max-inline-size: 24ch; margin-inline: auto; padding-block: var(--space-12); text-align: center; text-wrap: balance;
     font: italic 400 clamp(1.8rem, 1.2rem + 2.4vw, 3.4rem) / 1.08 var(--font-serif); color: oklch(97% 0.01 255);
+    align-self: start; padding-block: clamp(4rem, 7vw, 6.5rem) var(--space-6);
+  }
+  @media (width < 48rem) {
+    .faixa { min-block-size: 34rem; }
+    .faixa-foto { object-position: center 85%; }
+    .faixa-frase { padding-block-start: var(--space-12); font-size: 1.6rem; }
   }
 
   /* Perguntas */

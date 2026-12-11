@@ -1,6 +1,11 @@
 /** Textos da página inicial. Frases curtas, do jeito que um professor falaria. */
 import type { Bloco } from '@/api/sala'
 import { fotosHome } from './capas'
+import { desenhosHome } from './desenhos'
+
+/** 'desenho' usa as ilustrações em cores sólidas; 'foto' volta para as fotos do Cloudinary. */
+const ESTILO_IMAGENS: 'desenho' | 'foto' = 'desenho'
+const img = ESTILO_IMAGENS === 'desenho' ? desenhosHome : fotosHome
 
 export const home = {
   hero: {
@@ -9,8 +14,8 @@ export const home = {
     lead: 'Crie a turma, passe o código e lance aula, tarefa ou prova. Sem PDF perdido no grupo e sem planilha de nota.',
     primary: { label: 'Criar minha turma', to: '/cadastro' },
     secondary: { label: 'Tenho um código', to: '/turmas?entrar=1' },
-    image: fotosHome.hero.src,
-    imageAlt: fotosHome.hero.alt,
+    image: img.hero.src,
+    imageAlt: img.hero.alt,
   },
   marquee: ['GR9-V9V', 'Prova 1 · 40 min', 'Lista de exercícios', 'v-for ou v-if?', 'Entregue às 23:58', 'Nota liberada', 'Aula 3 · Rotas', 'npm run dev'],
 
@@ -43,11 +48,11 @@ export const home = {
       { icone: 'refresh' as const, titulo: 'Cada um recebe uma ordem', texto: 'Embaralhe as questões e o colega do lado não ajuda muito.' },
       { icone: 'clock' as const, titulo: 'A nota sai quando você quiser', texto: 'Logo depois de enviar, depois do prazo ou só quando você liberar.' },
     ],
-    foto: fotosHome.prova,
+    foto: img.prova,
   },
 
   turma: {
-    foto: fotosHome.turma,
+    foto: img.turma,
     frase: 'Nasceu num curso técnico de Informática para Internet, de professor para professor.',
   },
 
