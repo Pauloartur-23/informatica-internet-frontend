@@ -81,9 +81,9 @@ onUnmounted(() => ctx?.revert())
   <section ref="root" class="hero" :data-align="align" :data-has-image="!!image" :data-ilustracao="ilustracao || undefined" aria-label="Início">
     <div v-if="image" class="hero-media" aria-hidden="true">
       <img :src="image" :alt="imageAlt" fetchpriority="high" />
-      <img v-if="!ilustracao" :src="image" alt="" class="hero-desfoque" />
+      <img :src="image" alt="" class="hero-desfoque" />
     </div>
-    <div v-if="image && !ilustracao" class="hero-veu" aria-hidden="true" />
+    <div v-if="image" class="hero-veu" aria-hidden="true" />
     <template v-if="!image">
       <div class="hero-grid" aria-hidden="true" />
       <span v-for="c in ['tl', 'tr', 'bl', 'br']" :key="c" class="mark" :data-corner="c" aria-hidden="true" />
@@ -245,11 +245,28 @@ onUnmounted(() => ctx?.revert())
     filter: drop-shadow(0 30px 60px oklch(10% 0.05 260 / 0.45));
   }
   .hero[data-ilustracao]::after { block-size: 12%; }
+  /* Painel cinza desfocado na esquerda: cobre só a borda do desenho, sem cortar */
+  .hero[data-ilustracao] { --veu: oklch(19% 0.025 265); }
+  .hero[data-ilustracao] .hero-media .hero-desfoque {
+    filter: blur(10px) saturate(0.8); scale: 1;
+    mask-image: linear-gradient(90deg, #000 0%, #000 8%, transparent 20%);
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 8%, transparent 20%);
+  }
+  .hero[data-ilustracao] .hero-veu {
+    background: linear-gradient(90deg,
+      var(--veu) 0%,
+      var(--veu) 44%,
+      color-mix(in srgb, var(--veu) 70%, transparent) 49%,
+      color-mix(in srgb, var(--veu) 25%, transparent) 54%,
+      transparent 59%);
+  }
+  @media (width >= 64rem) { .hero[data-ilustracao] .hero-content { padding-inline-start: 0; } }
   @media (width < 64rem) {
     .hero[data-ilustracao] { align-items: end; }
     .hero[data-ilustracao] .hero-media { inset: var(--header-h) 0 auto 0; inline-size: 100%; block-size: 42%; }
     .hero[data-ilustracao] .hero-media img { padding: var(--space-4); }
     .hero[data-ilustracao] .hero-content { padding-block-start: 44vh; }
+    .hero[data-ilustracao] .hero-veu, .hero[data-ilustracao] .hero-media .hero-desfoque { display: none; }
   }
 }
 </style>
