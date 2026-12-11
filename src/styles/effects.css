@@ -1,0 +1,87 @@
+/* Efeitos globais: criados por JS ou que cobrem a página inteira */
+@layer components {
+  /* Cortina de página (motion.pageTransition = 'curtain'): acento por baixo, escuro por cima */
+  .curtain {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-curtain);
+    display: grid;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .curtain-a, .curtain-b { grid-area: 1 / 1; }
+  .curtain-a { background: var(--color-curtain-a); }
+  .curtain-b {
+    display: grid;
+    place-items: center;
+    padding: var(--gutter);
+    background: var(--color-curtain-b);
+    color: var(--paper-100);
+  }
+  .curtain-name {
+    display: flex;
+    overflow: clip;
+    max-inline-size: none;
+    padding-block: 0.08em;
+    font: 700 var(--text-3xl) / 0.9 var(--font-display);
+    letter-spacing: var(--tracking-display);
+    white-space: nowrap;
+  }
+  .curtain-name span { display: inline-block; }
+
+  /* Bloco de cor que revela títulos linha a linha (data-reveal="block") */
+  .line-block {
+    position: absolute;
+    inset: 0 -0.05em;
+    z-index: 1;
+    background: var(--color-accent);
+    transform-origin: right center;
+    pointer-events: none;
+  }
+
+  /* Reveal em CSS puro (engine 'css' ou fallback): sobe 28px e aparece. Urban Burger */
+  .reveal-css { opacity: 0; }
+  .reveal-css.is-visible { animation: reveal-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  @keyframes reveal-up {
+    from { opacity: 0; transform: translateY(28px); }
+    to { opacity: 1; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal-css, .reveal-css.is-visible { opacity: 1; animation: none; }
+  }
+
+  /* Troca de rota em fade (motion.pageTransition = 'fade'). Urban Burger */
+  .page-fade-enter-active, .page-fade-leave-active { transition: opacity 0.25s ease, transform 0.25s ease; }
+  .page-fade-enter-from { opacity: 0; transform: translateY(12px); }
+  .page-fade-leave-to { opacity: 0; }
+
+  /* Grão sutil por cima de tudo */
+  .grain {
+    position: fixed;
+    inset: -50%;
+    z-index: var(--z-header);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+    opacity: 0.06;
+    pointer-events: none;
+    animation: grain 0.9s steps(4) infinite;
+  }
+  @keyframes grain {
+    0% { translate: 0 0; }
+    25% { translate: -4% 3%; }
+    50% { translate: 3% -5%; }
+    75% { translate: -2% -3%; }
+    100% { translate: 4% 2%; }
+  }
+
+  /* Barra de progresso da leitura */
+  .progress-bar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: calc(var(--z-header) + 1);
+    block-size: 2px;
+    background: var(--color-accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    pointer-events: none;
+  }
+}

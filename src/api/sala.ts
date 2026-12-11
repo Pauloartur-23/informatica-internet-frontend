@@ -1,0 +1,154 @@
+/** Tipos e chamadas da API da sala de aula (turmas, mural, atividades, entregas). */
+import { http, query } from './http'
+
+export type Papel = 'professor' | 'aluno'
+export type TipoAtividade = 'material' | 'tarefa' | 'prova'
+export type StatusAtividade = 'rascunho' | 'publicada' | 'arquivada'
+export type QuandoResultado = 'imediato' | 'apos_prazo' | 'manual'
+export type StatusEntrega = 'em_andamento' | 'enviada' | 'devolvida'
+
+export interface Usuario { id: number; email: string; name: string | null }
+
+export interface Turma {
+  id: number
+  nome: string
+  descricao: string
+  materia: string
+  capa: string
+  cor: string
+  codigo: string
+  aceita_novos: boolean
+  arquivada: boolean
+  dono: number
+  dono_nome: string | null
+  papel: Papel | null
+  total_alunos: number
+  criado_em: string
+  atualizado_em: string
+}
+export type TurmaInput = Partial<Pick<Turma, 'nome' | 'descricao' | 'materia' | 'capa' | 'cor' | 'aceita_novos' | 'arquivada'>>
+
+export interface Matricula { id: number; usuario: Usuario; papel: Papel; criado_em: string }
+export interface Aviso { id: number; turma: number; autor: number | null; autor_nome: string | null; texto: string; fixado: boolean; criado_em: string }
+
+export interface Bloco { id?: number; tipo: string; ordem?: number; dados: Record<string, unknown> }
+
+export interface Atividade {
+  id: number
+  turma: number
+  turma_nome: string
+  autor: number | null
+  autor_nome: string | null
+  tipo: TipoAtividade
+  titulo: string
+  descricao: string
+  capa: string
+  topico: string
+  dificuldade: string
+  tempo_estimado: string
+  tags: string[]
+  status: StatusAtividade
+  fixada: boolean
+  publicar_em: string | null
+  prazo: string | null
+  pontos: string | null
+  tempo_limite: number | null
+  tentativas: number
+  embaralhar: boolean
+  mostrar_resultado: QuandoResultado
+  resultado_liberado: boolean
+  total_questoes: number
+  criado_em: string
+  atualizado_em: string
+  blocos: Bloco[]
+}
+export type AtividadeInput = Partial<Omit<Atividade, 'id' | 'turma_nome' | 'autor' | 'autor_nome' | 'total_questoes' | 'criado_em' | 'atualizado_em' | 'resultado_liberado'>>
+
+export interface Entrega {
+  id: number
+  atividade: number
+  aluno?: Usuario
+  tentativa: number
+  status: StatusEntrega
+  respostas: Record<string, unknown>
+  texto: string
+  links: string[]
+  nota: string | null
+  nota_automatica: string | null
+  correcao: Record<string, { acertou: boolean | null; pontos: string | null }> | null
+  comentario: string | null
+  resultado_visivel?: boolean
+  iniciada_em: string
+  enviada_em: string | null
+  termina_em: string | null
+  atrasada: boolean
+  atualizado_em: string
+}
+
+interface Pagina<T> { page: number; page_size: number; total_pages: number; results: T[] }
+
+export const turmasApi = {
+  listar: (arquivadas = false) => http.get<Turma[]>(`/api/turmas/${query({ arquivadas: arquivadas || undefined })}`),
+  obter: (id: number) => http.get<Turma>(`/api/turmas/${id}/`),
+  criar: (dados: TurmaInput) => http.post<Turma>('/api/turmas/', dados),
+  atualizar: (id: number, dados: TurmaInput) => http.patch<Turma>(`/api/turmas/${id}/`, dados),
+  apagar: (id: number) => http.del(`/api/turmas/${id}/`),
+  entrar: (codigo: string) => http.post<Turma>('/api/turmas/entrar/', { codigo }),
+  sair: (id: number) => http.post<void>(`/api/turmas/${id}/sair/`),
+  novoCodigo: (id: number) => http.post<Turma>(`/api/turmas/${id}/novo-codigo/`),
+  pessoas: (id: number) => http.get<Matricula[]>(`/api/turmas/${id}/pessoas/`),
+  gerenciarPessoa: (id: number, usuario: number, acao: 'remover' | Papel) =>
+    http.post<Matricula | undefined>(`/api/turmas/${id}/pessoas/${usuario}/`, { acao }),
+  avisos: (id: number) => http.get<Aviso[]>(`/api/turmas/${id}/avisos/`),
+  publicarAviso: (id: number, texto: string) => http.post<Aviso>(`/api/turmas/${id}/avisos/`, { texto }),
+}
+
+export const avisosApi = {
+  atualizar: (id: number, dados: Partial<Pick<Aviso, 'texto' | 'fixado'>>) => http.patch<Aviso>(`/api/avisos/${id}/`, dados),
+  apagar: (id: number) => http.del(`/api/avisos/${id}/`),
+}
+
+export const atividadesApi = {
+  async listar(filtros: { turma?: number; tipo?: TipoAtividade; status?: StatusAtividade } = {}) {
+    const pagina = await http.get<Pagina<Atividade>>(`/api/atividades/${query({ ...filtros, page_size: 100 })}`)
+    return pagina.results
+  },
+  obter: (id: number) => http.get<Atividade>(`/api/atividades/${id}/`),
+  criar: (dados: AtividadeInput) => http.post<Atividade>('/api/atividades/', dados),
+  atualizar: (id: number, dados: AtividadeInput) => http.patch<Atividade>(`/api/atividades/${id}/`, dados),
+  apagar: (id: number) => http.del(`/api/atividades/${id}/`),
+  duplicar: (id: number, turma?: number) => http.post<Atividade>(`/api/atividades/${id}/duplicar/`, turma ? { turma } : {}),
+  iniciar: (id: number) => http.post<Entrega>(`/api/atividades/${id}/iniciar/`),
+  minhasEntregas: (id: number) => http.get<Entrega[]>(`/api/atividades/${id}/minhas-entregas/`),
+  entregas: (id: number) => http.get<Entrega[]>(`/api/atividades/${id}/entregas/`),
+  liberarResultado: (id: number, liberado = true) =>
+    http.post<{ resultado_liberado: boolean }>(`/api/atividades/${id}/liberar-resultado/`, { liberado }),
+}
+
+export const entregasApi = {
+  obter: (id: number) => http.get<Entrega>(`/api/entregas/${id}/`),
+  salvar: (id: number, dados: Partial<Pick<Entrega, 'respostas' | 'texto' | 'links'>>) => http.patch<Entrega>(`/api/entregas/${id}/`, dados),
+  enviar: (id: number, dados: Partial<Pick<Entrega, 'respostas' | 'texto' | 'links'>> = {}) =>
+    http.post<Entrega>(`/api/entregas/${id}/enviar/`, dados),
+  corrigir: (id: number, dados: { nota?: string | number | null; comentario?: string; correcao?: Entrega['correcao'] }) =>
+    http.post<Entrega>(`/api/entregas/${id}/corrigir/`, dados),
+}
+
+export interface ResultadoBusca {
+  turmas: Turma[]
+  atividades: Pick<Atividade, 'id' | 'titulo' | 'descricao' | 'tipo' | 'prazo' | 'turma' | 'turma_nome'>[]
+}
+export const buscar = (q: string) => http.get<ResultadoBusca>(`/api/busca/${query({ q })}`)
+
+export interface Arquivo { id: number; atividade: number | null; entrega: number | null; nome: string; tipo_arquivo: string; tamanho: number; criado_em: string; url: string | null }
+export const arquivosApi = {
+  enviar(arquivo: File, destino: { atividade?: number; entrega?: number } = {}) {
+    const form = new FormData()
+    form.append('arquivo', arquivo)
+    if (destino.atividade) form.append('atividade', String(destino.atividade))
+    if (destino.entrega) form.append('entrega', String(destino.entrega))
+    return http.post<Arquivo>('/api/arquivos/', form)
+  },
+  listar: (filtro: { atividade?: number; entrega?: number }) => http.get<Arquivo[]>(`/api/arquivos/${query(filtro)}`),
+  apagar: (id: number) => http.del(`/api/arquivos/${id}/`),
+}

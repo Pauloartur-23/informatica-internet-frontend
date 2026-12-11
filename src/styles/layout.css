@@ -1,0 +1,8 @@
+@layer layout {
+  .container { inline-size: min(100% - 2 * var(--gutter), var(--container)); margin-inline: auto; }
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gutter); }
+  .section { position: relative; padding-block: var(--space-section); }
+  .section--alt { background: var(--color-surface); }
+  .stack { display: flex; flex-direction: column; gap: var(--stack-gap, var(--space-4)); }
+  .page { padding-block-start: calc(var(--header-h) + var(--space-16)); min-block-size: 100dvh; }
+}

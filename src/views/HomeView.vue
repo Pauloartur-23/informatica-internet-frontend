@@ -1,221 +1,157 @@
-<script setup>
-import { computed } from 'vue'
-import AppListCard from '../components/ui/AppListCard.vue'
-import AppButton from '../components/ui/AppButton.vue'
-import { anos, getAtividades } from '../data/disciplinas.js'
+<script setup lang="ts">
+/**
+ * Página inicial: topo com foto e véu cinza, faixa corrida, "do código à nota" (passos com a janela
+ * do app que troca ao rolar), provas, faixa de foto e perguntas. O convite final fica no rodapé.
+ */
+import HeroSection from '@/components/sections/HeroSection.vue'
+import ComoFunciona from '@/components/sections/ComoFunciona.vue'
+import SectionHeading from '@/components/ui/SectionHeading.vue'
+import MarqueeStrip from '@/components/ui/MarqueeStrip.vue'
+import AppIcon from '@/components/kit/AppIcon.vue'
+import { home } from '@/data/content'
+import { useAuthStore } from '@/stores/auth'
 
-const anosList = computed(() =>
-  Object.entries(anos).map(([id, ano]) => {
-    let totalAtiv = 0
-    for (const disc of ano.disciplinas) {
-      totalAtiv += getAtividades(disc.id).length
-    }
-    return { id, ...ano, totalAtiv }
-  }),
-)
-
-const stats = computed(() => {
-  const disciplinas = anosList.value.reduce((sum, a) => sum + a.disciplinas.length, 0)
-  const atividades = anosList.value.reduce((sum, a) => sum + a.totalAtiv, 0)
-  return { anos: anosList.value.length, disciplinas, atividades }
-})
+defineProps<{ ready: boolean }>()
+const auth = useAuthStore()
 </script>
 
 <template>
-  <div class="homeView">
-    <div class="homeContent">
-      <div class="homeHeader" v-reveal>
-        <span class="homeKicker">Material do curso · IFC Campus Araquari</span>
-        <h1 class="homeTitle">Escolha o seu ano</h1>
-        <p class="homeDesc">Listas, provas e projetos do curso, organizados por ano.</p>
+  <div class="home">
+    <HeroSection
+      :ready="ready"
+      v-bind="home.hero"
+      :primary="auth.isLoggedIn ? { label: 'Ir para minhas turmas', to: '/turmas' } : home.hero.primary"
+      scroll-to="#como-funciona"
+    />
+    <MarqueeStrip :items="home.marquee" />
 
-        <div class="homeRow">
-          <div v-if="stats.disciplinas" class="homeStats">
-            <span><strong>{{ stats.anos }}</strong> ano{{ stats.anos !== 1 ? 's' : '' }}</span>
-            <span class="statDot">·</span>
-            <span><strong>{{ stats.disciplinas }}</strong> disciplina{{ stats.disciplinas !== 1 ? 's' : '' }}</span>
-            <span class="statDot">·</span>
-            <span><strong>{{ stats.atividades }}</strong> atividade{{ stats.atividades !== 1 ? 's' : '' }}</span>
+    <ComoFunciona :passos="home.passos" />
+
+    <!-- Provas -->
+    <section id="provas" class="section">
+      <div class="container prova">
+        <figure class="prova-foto" data-fade>
+          <img :src="home.prova.foto.src" :alt="home.prova.foto.alt" :width="home.prova.foto.width" :height="home.prova.foto.height" loading="lazy" decoding="async" />
+          <div class="prova-cartao" aria-hidden="true">
+            <div class="prova-cartao-topo">
+              <b>Prova 1 · Componentes</b>
+              <span class="prova-relogio"><AppIcon name="clock" /> 38:12</span>
+            </div>
+            <span class="prova-barra"><span /></span>
+            <p class="prova-q">Qual diretiva repete elementos?</p>
+            <span class="prova-alt">A · v-if</span>
+            <span class="prova-alt" data-on>B · v-for</span>
+            <span class="prova-alt">C · v-model</span>
+            <p class="prova-cadeado"><AppIcon name="lock" /> O gabarito só aparece depois do resultado.</p>
           </div>
-          <div class="homeActions">
-            <AppButton to="/buscar">
-              <template #icon><i class="mdi mdi-magnify"></i></template>
-              Buscar atividades
-            </AppButton>
-            <AppButton to="/sobre">
-              <template #icon><i class="mdi mdi-information-outline"></i></template>
-              Sobre o projeto
-            </AppButton>
-          </div>
+        </figure>
+        <div class="prova-texto">
+          <SectionHeading title="Ninguém espia a" highlight="resposta" lead="Prova com tempo, ordem embaralhada e correção automática. E o gabarito nunca chega no navegador do aluno antes da hora." />
+          <ul class="pontos" role="list">
+            <li v-for="p in home.prova.pontos" :key="p.titulo" class="ponto" data-fade>
+              <span class="ponto-ico"><AppIcon :name="p.icone" /></span>
+              <strong>{{ p.titulo }}</strong>
+              <span class="muted">{{ p.texto }}</span>
+            </li>
+          </ul>
         </div>
       </div>
+    </section>
 
-      <div v-if="anosList.length" class="anosList">
-        <AppListCard
-          v-for="(item, idx) in anosList"
-          :key="item.id"
-          :to="`/ano/${item.id}`"
-          v-reveal.left="idx"
-        >
-          <template #leading>
-            <div class="anoNumber">{{ item.id }}º</div>
-          </template>
-          <h2 class="anoLabel">{{ item.label }}</h2>
-          <p v-if="item.desc" class="anoDesc">{{ item.desc }}</p>
-          <div class="anoMeta">
-            <span class="metaItem">
-              <i class="mdi mdi-bookshelf"></i>
-              {{ item.disciplinas.length }} disciplina{{ item.disciplinas.length > 1 ? 's' : '' }}
-            </span>
-            <span class="metaItem">
-              <i class="mdi mdi-file-document-outline"></i>
-              {{ item.totalAtiv }} atividade{{ item.totalAtiv > 1 ? 's' : '' }}
-            </span>
-          </div>
-        </AppListCard>
-      </div>
+    <!-- Faixa de foto -->
+    <section class="faixa" aria-label="De onde veio">
+      <img :src="home.turma.foto.src" :alt="home.turma.foto.alt" loading="lazy" decoding="async" class="faixa-foto" data-parallax="0.08" />
+      <img :src="home.turma.foto.src" alt="" loading="lazy" decoding="async" class="faixa-foto faixa-desfoque" aria-hidden="true" />
+      <div class="faixa-veu" />
+      <p class="container faixa-frase" data-fade>{{ home.turma.frase }}</p>
+    </section>
 
-      <div v-else class="emptyState animate-fade-in-up">
-        <div class="emptyStateIcon">
-          <i class="mdi mdi-school-outline"></i>
+    <!-- Perguntas -->
+    <section id="perguntas" class="section">
+      <div class="container faq">
+        <SectionHeading align="center" title="Perguntas de quem" highlight="ainda não usa" />
+        <div class="faq-lista">
+          <details v-for="q in home.perguntas" :key="q.p" class="faq-item">
+            <summary>{{ q.p }}<span class="faq-mais" aria-hidden="true" /></summary>
+            <p class="muted">{{ q.r }}</p>
+          </details>
         </div>
-        <h2>Nenhum ano cadastrado</h2>
-        <p>Ainda não há anos do curso configurados. Volte em breve.</p>
       </div>
-    </div>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.homeView {
-  position: relative;
-  min-height: calc(100vh - var(--header-h));
-}
+@layer components {
+  /* Provas */
+  .prova { display: grid; gap: var(--space-12); align-items: center; }
+  .prova-foto { position: relative; margin: 0; padding-block-end: var(--space-12); }
+  .prova-foto img { inline-size: 88%; block-size: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius-lg); filter: saturate(0.85); background: var(--color-surface-2); }
+  .prova-cartao {
+    position: absolute; inset: auto 0 0 auto; display: grid; gap: var(--space-2); inline-size: min(78%, 22rem);
+    padding: var(--space-4); border: var(--line); border-radius: var(--radius-md); background: var(--color-surface);
+    box-shadow: 0 30px 60px -25px oklch(0% 0 0 / 0.6); font-size: var(--text-sm);
+  }
+  .prova-cartao-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .prova-relogio { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--color-accent-text); font: 600 var(--text-sm) / 1 var(--font-mono); }
+  .prova-relogio :deep(svg) { inline-size: 0.95rem; }
+  .prova-barra { display: block; block-size: 3px; border-radius: 2px; background: var(--color-surface-2); overflow: hidden; }
+  .prova-barra span { display: block; inline-size: 18%; block-size: 100%; background: var(--color-accent); }
+  .prova-q { margin-block: var(--space-2) var(--space-1); font-weight: 700; }
+  .prova-alt { padding: 0.5rem var(--space-3); border: var(--line); border-radius: var(--radius-sm); background: var(--color-bg); }
+  .prova-alt[data-on] { border-color: var(--color-accent); background: color-mix(in oklch, var(--color-accent) 14%, var(--color-bg)); }
+  .prova-cadeado { display: flex; align-items: center; gap: var(--space-2); margin-block-start: var(--space-2); color: var(--color-text-muted); font-size: var(--text-xs); }
+  .prova-cadeado :deep(svg) { inline-size: 0.9rem; color: var(--color-accent-text); }
+  .prova-texto { display: grid; gap: var(--space-8); }
+  .pontos { display: grid; gap: var(--space-3); }
+  .ponto { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-4); padding: var(--space-4); border: var(--line); border-radius: var(--radius-md); background: var(--color-surface); }
+  .ponto-ico { grid-row: span 2; display: grid; place-items: center; inline-size: 2.4rem; aspect-ratio: 1; border-radius: var(--radius-sm); background: color-mix(in oklch, var(--color-accent) 16%, transparent); color: var(--color-accent-text); }
+  .ponto strong { font: 700 var(--text-md) / 1.25 var(--font-display); letter-spacing: -0.02em; }
+  .ponto .muted { font-size: var(--text-sm); }
+  @media (width >= 48rem) { .pontos { grid-template-columns: 1fr 1fr; } .ponto { grid-template-columns: 1fr; } .ponto-ico { grid-row: auto; margin-block-end: var(--space-2); } }
+  @media (width >= 64rem) { .prova { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-16); } }
 
-.homeContent {
-  position: relative;
-  z-index: 1;
-  max-width: var(--max-w);
-  margin: 0 auto;
-  padding: var(--sp-8) var(--sp-6);
-}
-
-.homeHeader {
-  margin-bottom: var(--sp-10);
-}
-
-.homeKicker {
-  display: block;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  color: var(--color-navy-accent);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
-  margin-bottom: var(--sp-3);
-}
-
-.homeTitle {
-  font-size: var(--text-4xl);
-  font-weight: 800;
-  color: var(--color-text-1);
-  letter-spacing: var(--tracking-tight);
-  margin-bottom: var(--sp-2);
-}
-
-.homeDesc {
-  font-size: var(--text-base);
-  color: var(--color-text-4);
-  line-height: var(--leading-relaxed);
-  max-width: 480px;
-}
-
-.homeRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--sp-4);
-  margin-top: var(--sp-6);
-  padding-top: var(--sp-5);
-  border-top: 1px solid var(--color-border-1);
-}
-
-.homeStats {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  font-size: var(--text-sm);
-  color: var(--color-text-4);
-}
-
-.homeStats strong {
-  color: var(--color-text-1);
-  font-weight: 700;
-}
-
-.statDot {
-  color: var(--color-text-5);
-}
-
-.homeActions {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  flex-wrap: wrap;
-}
-
-.anosList {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-3);
-}
-
-.anoNumber {
-  width: 52px;
-  height: 52px;
-  border-radius: var(--radius-md);
-  background: var(--color-navy-accent);
-  color: var(--color-text-on-accent);
-  font-size: var(--text-lg);
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.anoLabel {
-  font-size: var(--text-md);
-  font-weight: 700;
-  color: var(--color-text-1);
-  margin-bottom: var(--sp-1);
-}
-
-.anoDesc {
-  font-size: var(--text-sm);
-  color: var(--color-text-4);
-  line-height: var(--leading-normal);
-  margin-bottom: var(--sp-2);
-}
-
-.anoMeta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-1) var(--sp-4);
-}
-
-@media (max-width: 640px) {
-  .homeTitle {
-    font-size: var(--text-3xl);
+  /* Faixa de foto */
+  .faixa { position: relative; display: grid; place-items: center; min-block-size: clamp(20rem, 45vw, 32rem); overflow: clip; background: var(--color-surface-2); }
+  .faixa-foto { position: absolute; inset: -8% 0; inline-size: 100%; block-size: 116%; object-fit: cover; }
+  .faixa { min-block-size: clamp(24rem, 52vw, 38rem); background: var(--color-bg); }
+  /* Cópia desfocada nas bordas de cima e de baixo, para a foto emendar no cinza escuro das seções vizinhas */
+  .faixa-desfoque {
+    filter: blur(22px) saturate(0.6); scale: 1.06;
+    mask-image: linear-gradient(180deg, #000 0%, transparent 22%, transparent 86%, #000 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 22%, transparent 86%, #000 100%);
+  }
+  .faixa-veu {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(180deg, var(--color-bg) 0%, transparent 18%, transparent 84%, var(--color-bg) 100%),
+      oklch(14% 0.02 260 / 0.35);
+  }
+  .faixa-frase {
+    position: relative; max-inline-size: 24ch; margin-inline: auto; padding-block: var(--space-12); text-align: center; text-wrap: balance;
+    font: italic 400 clamp(1.8rem, 1.2rem + 2.4vw, 3.4rem) / 1.08 var(--font-serif); color: oklch(97% 0.01 255);
+    align-self: start; padding-block: clamp(4rem, 7vw, 6.5rem) var(--space-6);
+  }
+  @media (width < 48rem) {
+    .faixa { min-block-size: 34rem; }
+    .faixa-foto { object-position: center 85%; }
+    .faixa-frase { padding-block-start: var(--space-12); font-size: 1.6rem; }
   }
 
-  .homeRow {
-    flex-direction: column;
-    align-items: flex-start;
+  /* Perguntas */
+  .faq { display: grid; gap: var(--space-12); max-inline-size: 52rem; }
+  .faq-lista { display: grid; gap: var(--space-3); }
+  .faq-item { border: var(--line); border-radius: var(--radius-md); background: var(--color-surface); transition: border-color var(--dur-fast) var(--ease-ui); }
+  .faq-item[open] { border-color: color-mix(in oklch, var(--color-accent) 50%, var(--color-line)); }
+  .faq-item summary {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-5, 1.25rem) var(--space-6); cursor: pointer; list-style: none;
+    font: 700 var(--text-md) / 1.3 var(--font-display); letter-spacing: -0.01em;
   }
-
-  .anoDesc {
-    display: none;
-  }
+  .faq-item summary::-webkit-details-marker { display: none; }
+  .faq-mais { position: relative; flex: none; inline-size: 1rem; aspect-ratio: 1; }
+  .faq-mais::before, .faq-mais::after { content: ""; position: absolute; inset: 50% 0 auto; block-size: 2px; translate: 0 -50%; background: var(--color-accent); transition: rotate var(--dur-base) var(--ease-soft); }
+  .faq-mais::after { rotate: 90deg; }
+  .faq-item[open] .faq-mais::after { rotate: 0deg; }
+  .faq-item p { max-inline-size: var(--measure); padding: 0 var(--space-6) var(--space-6); }
 }
 </style>
