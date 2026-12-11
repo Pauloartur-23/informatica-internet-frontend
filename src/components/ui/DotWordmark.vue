@@ -1,52 +1,56 @@
 <script setup lang="ts">
 /**
- * Nome do site feito de pontinhos (canvas).
- * Parado, os pontos ficam embaralhados pela área. Com o mouse em cima, eles se desembaralham e
- * formam a palavra; perto do cursor, os pontos fogem um pouco e acendem em azul.
- * No celular (sem hover), a palavra se forma quando aparece na tela.
+ * Nome do site feito de pontinhos, num "quadro" (canvas).
+ * Parado: os pontos ficam espalhados pelo quadro inteiro, flutuando devagar, em cinza.
+ * Com o mouse em cima: cada ponto voa (uns mais rápidos, outros mais lentos) até formar a palavra,
+ * ganhando um degradê de azul; perto do cursor eles fogem e acendem, com um brilho em volta.
+ * No celular (sem hover), a palavra se forma quando o quadro aparece na tela e o toque faz o efeito.
  * Com "reduzir movimento", a palavra aparece pronta, sem animação.
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-const props = withDefaults(defineProps<{ text: string; gap?: number }>(), { gap: 7 })
+const props = withDefaults(defineProps<{ text: string; gap?: number }>(), { gap: 6 })
+const emit = defineEmits<{ formado: [boolean] }>()
 
 const caixa = ref<HTMLDivElement>()
 const tela = ref<HTMLCanvasElement>()
 
-interface Ponto { hx: number; hy: number; sx: number; sy: number; x: number; y: number; vx: number; vy: number; luz: number }
+interface Ponto { hx: number; hy: number; sx: number; sy: number; x: number; y: number; vx: number; vy: number; luz: number; vel: number; fase: number; t: number }
 let pontos: Ponto[] = []
 let ctx: CanvasRenderingContext2D | null = null
 let largura = 0
 let altura = 0
-let dpr = 1
+let palavraX0 = 0
+let palavraX1 = 1
 let raf = 0
 let montado = false
 let visivel = false
 let mouse = { x: -9999, y: -9999, dentro: false }
-let cores = { base: '#777', luz: '#6aa8ff' }
+let cores = { base: '#777', a: '#6aa8ff', b: '#3b6fe0' }
 const reduzido = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 const semHover = typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches
 let obsTamanho: ResizeObserver | undefined
 let obsVisivel: IntersectionObserver | undefined
+let obsTema: MutationObserver | undefined
 
 function lerCores() {
   const css = getComputedStyle(caixa.value!)
-  cores = { base: css.getPropertyValue('--dot-base').trim() || cores.base, luz: css.getPropertyValue('--dot-luz').trim() || cores.luz }
+  const v = (n: string, f: string) => css.getPropertyValue(n).trim() || f
+  cores = { base: v('--dot-base', cores.base), a: v('--dot-a', cores.a), b: v('--dot-b', cores.b) }
 }
 
 function montarPontos() {
   if (!caixa.value || !tela.value) return
-  dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
   largura = caixa.value.clientWidth
   const texto = props.text.toUpperCase()
   const familia = getComputedStyle(caixa.value).fontFamily || 'sans-serif'
 
-  // Acha o tamanho da fonte para a palavra ocupar a largura toda
+  // Tamanho da fonte para a palavra ocupar ~86% da largura; o quadro tem folga em volta
   const medidor = document.createElement('canvas').getContext('2d')!
   medidor.font = `800 100px ${familia}`
-  const m = medidor.measureText(texto)
-  const tamanho = Math.max(40, (largura / m.width) * 100 * 0.98)
-  altura = Math.round(tamanho * 0.86)
+  const tamanho = Math.max(40, (largura * 0.8 / medidor.measureText(texto).width) * 100)
+  altura = Math.round(tamanho * 1.12)
 
   tela.value.width = largura * dpr
   tela.value.height = altura * dpr
@@ -54,113 +58,161 @@ function montarPontos() {
   ctx = tela.value.getContext('2d')
   ctx?.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-  // Desenha a palavra fora da tela e lê os pixels em grade
   const off = document.createElement('canvas')
   off.width = largura
   off.height = altura
   const o = off.getContext('2d', { willReadFrequently: true })!
   o.font = `800 ${tamanho}px ${familia}`
   o.textBaseline = 'alphabetic'
-  o.fillStyle = '#000'
   const mt = o.measureText(texto)
-  const x0 = (largura - mt.width) / 2
-  const y0 = altura - (altura - (mt.actualBoundingBoxAscent - mt.actualBoundingBoxDescent)) / 2 - mt.actualBoundingBoxDescent
-  o.fillText(texto, x0, y0)
+  palavraX0 = (largura - mt.width) / 2
+  palavraX1 = palavraX0 + mt.width
+  const alturaLetra = mt.actualBoundingBoxAscent + mt.actualBoundingBoxDescent
+  const y0 = (altura + alturaLetra) / 2 - mt.actualBoundingBoxDescent
+  o.fillText(texto, palavraX0, y0)
   const dados = o.getImageData(0, 0, largura, altura).data
   const passo = props.gap
   const novos: Ponto[] = []
   for (let y = Math.floor(passo / 2); y < altura; y += passo) {
     for (let x = Math.floor(passo / 2); x < largura; x += passo) {
       if (dados[(y * largura + x) * 4 + 3]! > 140) {
-        // Embaralhado perto de casa: dá para adivinhar a palavra, mas ela só se forma com o mouse
-        const ang = Math.random() * Math.PI * 2
-        const dist = Math.random() * passo * 2.6
-        const sx = x + Math.cos(ang) * dist * 1.3
-        const sy = y + Math.sin(ang) * dist
+        // Espalhado pelo quadro inteiro
+        const sx = 8 + Math.random() * (largura - 16)
+        const sy = 8 + Math.random() * (altura - 16)
         const comeco = reduzido ? { x, y } : { x: sx, y: sy }
-        novos.push({ hx: x, hy: y, sx, sy, x: comeco.x, y: comeco.y, vx: 0, vy: 0, luz: 0 })
+        novos.push({ hx: x, hy: y, sx, sy, x: comeco.x, y: comeco.y, vx: 0, vy: 0, luz: 0, vel: 0.03 + Math.random() * 0.07, fase: Math.random() * Math.PI * 2, t: (x - palavraX0) / Math.max(1, mt.width) })
       }
     }
   }
   pontos = novos
   lerCores()
-  desenhar()
+  desenhar(performance.now())
 }
 
-function passo() {
+function passo(agora: number) {
   let mexendo = false
-  const raio = 90
+  const raio = 110
   for (const p of pontos) {
-    const alvoX = montado || reduzido ? p.hx : p.sx
-    const alvoY = montado || reduzido ? p.hy : p.sy
-    let ax = (alvoX - p.x) * (montado ? 0.075 : 0.02)
-    let ay = (alvoY - p.y) * (montado ? 0.075 : 0.02)
-    if (mouse.dentro && montado) {
+    let alvoX = p.hx
+    let alvoY = p.hy
+    if (!montado && !reduzido) {
+      // Flutuando: cada ponto dá voltinhas lentas em torno do lugar espalhado
+      alvoX = p.sx + Math.cos(agora / 1400 + p.fase) * 6
+      alvoY = p.sy + Math.sin(agora / 1700 + p.fase) * 5
+    }
+    const k = montado ? p.vel : 0.012
+    let ax = (alvoX - p.x) * k
+    let ay = (alvoY - p.y) * k
+    if (mouse.dentro) {
       const dx = p.x - mouse.x
       const dy = p.y - mouse.y
       const d2 = dx * dx + dy * dy
       if (d2 < raio * raio) {
         const d = Math.sqrt(d2) || 1
-        const forca = (1 - d / raio) * 2.2
+        const forca = (1 - d / raio) * (montado ? 2.4 : 0.8)
         ax += (dx / d) * forca
         ay += (dy / d) * forca
-        p.luz = 1
+        p.luz = Math.max(p.luz, 1 - d / raio)
       }
     }
-    p.vx = (p.vx + ax) * 0.82
-    p.vy = (p.vy + ay) * 0.82
+    p.vx = (p.vx + ax) * 0.8
+    p.vy = (p.vy + ay) * 0.8
     p.x += p.vx
     p.y += p.vy
-    p.luz *= 0.94
-    if (Math.abs(p.vx) + Math.abs(p.vy) > 0.02 || p.luz > 0.02) mexendo = true
+    p.luz *= 0.95
+    if (Math.abs(p.vx) + Math.abs(p.vy) > 0.03 || p.luz > 0.02) mexendo = true
   }
-  return mexendo
+  return mexendo || !montado
 }
 
-function desenhar() {
+function hexRgb(h: string) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(h.trim())
+  const n = m ? parseInt(m[1]!, 16) : 0x6aa8ff
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255] as const
+}
+function misturar(a: string, b: string, t: number) {
+  const A = hexRgb(a)
+  const B = hexRgb(b)
+  const c = A.map((v, i) => Math.round(v + (B[i]! - v) * t))
+  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`
+}
+
+function desenhar(agora: number) {
   if (!ctx) return
   ctx.clearRect(0, 0, largura, altura)
-  const r = Math.max(1.1, props.gap * 0.3)
-  ctx.fillStyle = cores.base
-  ctx.globalAlpha = montado || reduzido ? 0.9 : 0.55
-  ctx.beginPath()
-  for (const p of pontos) {
-    if (p.luz > 0.15) continue
-    ctx.moveTo(p.x + r, p.y)
-    ctx.arc(p.x, p.y, r, 0, Math.PI * 2)
+  const formado = montado || reduzido
+
+  // Brilho em volta do cursor
+  if (mouse.dentro && !reduzido) {
+    const g = ctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, 140)
+    g.addColorStop(0, 'rgba(106,168,255,0.16)')
+    g.addColorStop(1, 'rgba(106,168,255,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(mouse.x - 140, mouse.y - 140, 280, 280)
   }
-  ctx.fill()
-  ctx.fillStyle = cores.luz
-  for (const p of pontos) {
-    if (p.luz <= 0.15) continue
-    ctx.globalAlpha = Math.min(1, 0.4 + p.luz)
-    ctx.beginPath()
-    ctx.arc(p.x, p.y, r * (1 + p.luz * 0.35), 0, Math.PI * 2)
-    ctx.fill()
+
+  const r = Math.max(1, props.gap * 0.28)
+  if (!formado) {
+    ctx.fillStyle = cores.base
+    for (const p of pontos) {
+      ctx.globalAlpha = 0.35 + 0.25 * Math.sin(agora / 900 + p.fase) ** 2 + p.luz * 0.4
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, r * (1 + p.luz * 0.5), 0, Math.PI * 2)
+      ctx.fill()
+    }
+  } else {
+    // Degradê de azul da esquerda para a direita da palavra, desenhado em 6 faixas
+    const faixas = 6
+    for (let f = 0; f < faixas; f++) {
+      ctx.fillStyle = misturar(cores.a, cores.b, f / (faixas - 1))
+      ctx.globalAlpha = 0.95
+      ctx.beginPath()
+      for (const p of pontos) {
+        const faixa = Math.min(faixas - 1, Math.max(0, Math.floor(p.t * faixas)))
+        if (faixa !== f || p.luz > 0.2) continue
+        ctx.moveTo(p.x + r, p.y)
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2)
+      }
+      ctx.fill()
+    }
+    ctx.fillStyle = '#ffffff'
+    for (const p of pontos) {
+      if (p.luz <= 0.2) continue
+      ctx.globalAlpha = Math.min(1, 0.5 + p.luz)
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, r * (1 + p.luz * 0.6), 0, Math.PI * 2)
+      ctx.fill()
+    }
   }
   ctx.globalAlpha = 1
 }
 
-function loop() {
+function loop(agora: number) {
   raf = 0
-  const mexendo = passo()
-  desenhar()
+  const mexendo = passo(agora)
+  desenhar(agora)
   if (mexendo && visivel) raf = requestAnimationFrame(loop)
 }
 function acordar() {
   if (reduzido || raf || !visivel) return
   raf = requestAnimationFrame(loop)
 }
+function formar(sim: boolean) {
+  if (montado === sim) return
+  montado = sim
+  emit('formado', sim)
+  acordar()
+}
 
 function onMove(e: PointerEvent) {
   const r = tela.value!.getBoundingClientRect()
   mouse = { x: e.clientX - r.left, y: e.clientY - r.top, dentro: true }
-  montado = true
+  formar(true)
   acordar()
 }
 function onLeave() {
   mouse.dentro = false
-  if (!semHover) montado = false
+  if (!semHover) formar(false)
   acordar()
 }
 
@@ -173,20 +225,20 @@ onMounted(async () => {
   obsTamanho.observe(caixa.value!)
   obsVisivel = new IntersectionObserver(([e]) => {
     visivel = !!e?.isIntersecting
-    if (visivel && semHover) montado = true
+    if (visivel && semHover) formar(true)
     if (visivel) acordar()
-  }, { threshold: 0.3 })
+  }, { threshold: 0.35 })
   obsVisivel.observe(caixa.value!)
-  // Troca de tema muda as cores
-  const tema = new MutationObserver(() => { lerCores(); desenhar() })
-  tema.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-  onBeforeUnmount(() => tema.disconnect())
+  obsTema = new MutationObserver(() => { lerCores(); desenhar(performance.now()) })
+  obsTema.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+  if (reduzido) emit('formado', true)
 })
 watch(() => props.text, () => montarPontos())
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf)
   obsTamanho?.disconnect()
   obsVisivel?.disconnect()
+  obsTema?.disconnect()
 })
 </script>
 
@@ -199,8 +251,9 @@ onBeforeUnmount(() => {
 <style scoped>
 @layer components {
   .dot-wordmark {
-    --dot-base: var(--color-text-muted);
-    --dot-luz: var(--color-accent);
+    --dot-base: #8a93a3;
+    --dot-a: #9cc8ff;
+    --dot-b: #3d63e8;
     font-family: var(--font-display);
     inline-size: 100%;
     touch-action: pan-y;

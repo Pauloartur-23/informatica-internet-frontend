@@ -15,21 +15,10 @@ export const home = {
   marquee: ['GR9-V9V', 'Prova 1 · 40 min', 'Lista de exercícios', 'v-for ou v-if?', 'Entregue às 23:58', 'Nota liberada', 'Aula 3 · Rotas', 'npm run dev'],
 
   passos: [
-    {
-      n: '1',
-      titulo: 'Crie a turma',
-      texto: 'Nome, cor e capa. Você vira o professor dela na hora e ganha um código.',
-    },
-    {
-      n: '2',
-      titulo: 'Passe o código',
-      texto: 'No quadro, no grupo ou pelo link. O aluno cria a conta e digita o código. Só isso.',
-    },
-    {
-      n: '3',
-      titulo: 'Lance e acompanhe',
-      texto: 'O mural mostra os avisos e o que vence primeiro. Você vê quem entregou e quem ainda falta.',
-    },
+    { n: '1', titulo: 'Crie a turma', texto: 'Nome, matéria e uma cor. Você vira o professor na hora e a turma ganha um código de seis letras.' },
+    { n: '2', titulo: 'Passe o código', texto: 'Escreva no quadro ou mande o link no grupo. O aluno cria a conta, digita o código e já está dentro.' },
+    { n: '3', titulo: 'Lance a atividade', texto: 'Aula, tarefa ou prova, com prazo. O mural avisa a turma e deixa no topo o que vence primeiro.' },
+    { n: '4', titulo: 'Corrija e libere a nota', texto: 'As objetivas se corrigem sozinhas. Você revisa as discursivas e libera as notas quando quiser.' },
   ],
 
   publicos: [
@@ -49,10 +38,10 @@ export const home = {
 
   prova: {
     pontos: [
-      { titulo: 'A resposta certa fica no servidor', texto: 'Nem escondida no código da página. Abrir o inspecionar do navegador não adianta.' },
-      { titulo: 'As questões só aparecem quando começa', texto: 'Antes, o aluno vê só as regras. O relógio corre a partir do clique.' },
-      { titulo: 'Cada um recebe uma ordem', texto: 'Embaralhe as questões e o colega do lado não ajuda muito.' },
-      { titulo: 'A nota sai quando você quiser', texto: 'Logo depois de enviar, depois do prazo ou só quando você liberar.' },
+      { icone: 'lock' as const, titulo: 'A resposta certa fica no servidor', texto: 'Nem escondida no código da página. Abrir o inspecionar do navegador não adianta.' },
+      { icone: 'eye' as const, titulo: 'As questões só aparecem quando começa', texto: 'Antes, o aluno vê só as regras. O relógio corre a partir do clique.' },
+      { icone: 'refresh' as const, titulo: 'Cada um recebe uma ordem', texto: 'Embaralhe as questões e o colega do lado não ajuda muito.' },
+      { icone: 'clock' as const, titulo: 'A nota sai quando você quiser', texto: 'Logo depois de enviar, depois do prazo ou só quando você liberar.' },
     ],
     foto: fotosHome.prova,
   },

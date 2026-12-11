@@ -9,10 +9,12 @@ import { useAuthStore } from '@/stores/auth'
 import AppIcon from '@/components/kit/AppIcon.vue'
 import DotWordmark from '@/components/ui/DotWordmark.vue'
 import { scrollToTop } from '@/motion/useMotion'
+import { ref } from 'vue'
 
 const auth = useAuthStore()
 const year = new Date().getFullYear()
 const codigo = ['G', 'R', '9', '-', 'V', '9', 'V']
+const formado = ref(false)
 </script>
 
 <template>
@@ -56,8 +58,16 @@ const codigo = ['G', 'R', '9', '-', 'V', '9', 'V']
         </button>
       </div>
 
-      <div class="big">
-        <DotWordmark :text="site.name" />
+      <div class="quadro" :data-formado="formado || undefined">
+        <div class="quadro-topo" aria-hidden="true">
+          <span class="giz">Aula 01</span>
+          <span class="giz">{{ new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }) }}</span>
+        </div>
+        <DotWordmark :text="site.name" class="quadro-nome" @formado="formado = $event" />
+        <p class="quadro-dica" aria-hidden="true">
+          <span class="dica-parado">Passe o mouse ou toque no quadro</span>
+          <span class="dica-formado">Turma reunida.</span>
+        </p>
       </div>
 
       <div class="bottom">
@@ -164,7 +174,39 @@ const codigo = ['G', 'R', '9', '-', 'V', '9', 'V']
     .topo { justify-self: end; }
   }
 
-  .big { margin-block: calc(var(--space-8) * -1) calc(var(--space-6) * -1); }
+  /* Quadro escuro com o nome em pontos */
+  .quadro {
+    position: relative; overflow: hidden; isolation: isolate;
+    display: grid; gap: var(--space-2);
+    padding: var(--space-6) clamp(var(--space-4), 3vw, var(--space-12)) var(--space-6);
+    border-radius: var(--radius-lg);
+    background:
+      radial-gradient(120% 90% at 50% 0%, oklch(30% 0.03 258), transparent 70%),
+      oklch(17% 0.012 258);
+    box-shadow: inset 0 0 0 1px oklch(100% 0 0 / 0.06), 0 40px 80px -40px oklch(10% 0.03 260 / 0.6);
+    color: oklch(85% 0.01 255);
+  }
+  .quadro::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.5;
+    background-image:
+      linear-gradient(oklch(100% 0 0 / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, oklch(100% 0 0 / 0.035) 1px, transparent 1px);
+    background-size: 2.5rem 2.5rem;
+    mask-image: radial-gradient(80% 80% at 50% 50%, #000, transparent);
+  }
+  .quadro::after {
+    content: ""; position: absolute; inset: auto 8% 0; block-size: 6px; z-index: -1;
+    border-radius: 3px 3px 0 0; background: oklch(28% 0.01 258);
+  }
+  .quadro-topo { display: flex; justify-content: space-between; }
+  .giz { color: oklch(68% 0.02 255); font: 500 var(--text-xs) / 1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; }
+  .quadro-nome { margin-block: calc(var(--space-2) * -1); }
+  .quadro-dica { position: relative; justify-self: stretch; block-size: 1.2em; text-align: center; font: 500 var(--text-sm) / 1.2 var(--font-mono); }
+  .quadro-dica > span { position: absolute; inset: 0; transition: opacity var(--dur-base) var(--ease-soft), translate var(--dur-base) var(--ease-soft); }
+  .dica-parado { color: oklch(68% 0.02 255); }
+  .dica-formado { color: oklch(80% 0.12 250); opacity: 0; translate: 0 6px; }
+  .quadro[data-formado] .dica-parado { opacity: 0; translate: 0 -6px; }
+  .quadro[data-formado] .dica-formado { opacity: 1; translate: 0 0; }
   .bottom {
     display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-8);
     padding-block-start: var(--space-6); border-block-start: var(--line);
