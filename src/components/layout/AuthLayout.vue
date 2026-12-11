@@ -37,7 +37,8 @@ watch(target, (next, prev) => {
   <div class="auth" :data-side="side" :data-trocando="anim ? '' : undefined">
     <aside class="auth-visual" :data-anim="anim" aria-hidden="true" @animationend="anim = ''">
       <div class="visual-inner">
-        <div class="visual-text">
+        <Transition name="texto" mode="out-in">
+        <div :key="route.path" class="visual-text">
           <p class="visual-kicker">{{ visual.kicker }}</p>
           <p class="visual-title">{{ visual.title }}</p>
           <ul v-if="visual.pontos" class="visual-pontos">
@@ -47,6 +48,7 @@ watch(target, (next, prev) => {
             </li>
           </ul>
         </div>
+        </Transition>
         <div class="visual-palco">
           <Transition name="desenho" mode="out-in">
             <img :key="desenho.src" class="visual-desenho" :src="desenho.src" :width="desenho.width" :height="desenho.height" alt="" decoding="async" />
@@ -114,7 +116,7 @@ watch(target, (next, prev) => {
     .visual-palco { min-block-size: 0; }
     .visual-desenho { inline-size: min(100%, 34rem); max-block-size: 100%; }
 
-    .auth-panel { position: absolute; inset: 0; padding: calc(var(--header-h) + var(--space-8)) var(--gutter) var(--space-12); }
+    .auth-panel { position: absolute; inset: 0; padding: calc(var(--header-h) + var(--space-2)) var(--gutter) var(--space-6); }
     .auth-content { inline-size: min(calc(var(--form) - 2 * var(--gutter)), 27rem); }
     .auth[data-side="left"] .auth-content { margin-inline: calc((var(--form) - min(calc(var(--form) - 2 * var(--gutter)), 27rem)) / 2) 0; }
     .auth[data-side="right"] .auth-content { margin-inline: calc(100% - var(--form) + (var(--form) - min(calc(var(--form) - 2 * var(--gutter)), 27rem)) / 2) 0; }
@@ -136,7 +138,7 @@ watch(target, (next, prev) => {
   }
 
   /* Seletor Entrar | Criar conta */
-  .auth-abas { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-block-end: var(--space-8); border-block-end: 1px solid var(--color-line); }
+  .auth-abas { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-block-end: var(--space-5, 1.25rem); border-block-end: 1px solid var(--color-line); }
   .auth-aba { padding: var(--space-3) 0; text-align: center; font: 600 var(--text-base) / 1.2 var(--font-display); color: var(--color-text-muted); text-decoration: none; transition: color var(--dur-fast) var(--ease-ui); }
   .auth-aba[aria-current="page"] { color: var(--color-text); }
   @media (hover: hover) { .auth-aba:hover { color: var(--color-text); } }
@@ -145,6 +147,10 @@ watch(target, (next, prev) => {
   .auth-abas { transition: opacity 0.3s ease 0.2s; }
   @media (width >= 64rem) { .auth[data-trocando] .auth-abas { opacity: 0; transition: opacity 0.15s ease; } }
 
+  .texto-enter-active { transition: opacity 0.35s ease, translate 0.45s var(--ease-soft); }
+  .texto-leave-active { transition: opacity 0.18s ease, translate 0.18s ease; }
+  .texto-enter-from { opacity: 0; translate: 24px 0; }
+  .texto-leave-to { opacity: 0; translate: -16px 0; }
   .desenho-enter-active { transition: opacity 0.4s ease, scale 0.6s var(--ease-soft); }
   .desenho-leave-active { transition: opacity 0.2s ease; }
   .desenho-enter-from { opacity: 0; scale: 0.94; }
@@ -152,7 +158,7 @@ watch(target, (next, prev) => {
 
   /* Formulário: sai rápido, entra depois que o azul recuou */
   .auth-swap-leave-active { transition: opacity 0.2s ease, translate 0.2s ease; }
-  .auth-swap-enter-active { transition: opacity 0.35s ease 0.3s, translate 0.45s var(--ease-soft) 0.3s; }
+  .auth-swap-enter-active { transition: opacity 0.3s ease, translate 0.4s var(--ease-soft); }
   .auth-swap-enter-from { opacity: 0; translate: 0 14px; }
   .auth-swap-leave-to { opacity: 0; translate: 0 -10px; }
 

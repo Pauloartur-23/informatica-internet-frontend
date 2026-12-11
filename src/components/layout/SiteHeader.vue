@@ -125,7 +125,6 @@ onUnmounted(() => {
       <RouterLink v-if="auth.isLoggedIn" to="/perfil" class="account" :aria-label="`Meu perfil (${auth.user?.name})`">
         <span class="avatar" aria-hidden="true">{{ auth.initials }}</span>
       </RouterLink>
-      <RouterLink v-else to="/entrar" class="nav-link account-link">Entrar</RouterLink>
 
       <button
         ref="toggle"

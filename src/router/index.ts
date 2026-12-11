@@ -40,7 +40,7 @@ export const router = createRouter({
         },
         {
           path: '/cadastro', name: 'cadastro', component: () => import('@/views/auth/CadastroView.vue'),
-          meta: { title: 'Criar conta', guestOnly: true, authSide: 'right', authVisual: { kicker: 'Leva um minuto', title: 'Primeiro dia de aula', foto: 'auth-cadastro', pontos: ['De graça para professor e aluno', 'Crie a turma e passe o código', 'Não precisa de e-mail da escola'] } },
+          meta: { title: 'Criar conta', guestOnly: true, authSide: 'left', authVisual: { kicker: 'Leva um minuto', title: 'Primeiro dia de aula', foto: 'auth-cadastro', pontos: ['De graça para professor e aluno', 'Crie a turma e passe o código', 'Não precisa de e-mail da escola'] } },
         },
         {
           path: '/esqueci-senha', name: 'esqueci-senha', component: () => import('@/views/auth/EsqueciSenhaView.vue'),

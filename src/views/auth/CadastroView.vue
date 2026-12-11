@@ -18,7 +18,7 @@ const router = useRouter()
 const toast = useToast()
 const google = useEntrarComGoogle()
 
-const form = reactive({ name: '', email: '', password: '', confirm: '' })
+const form = reactive({ name: '', email: '', password: '' })
 const terms = ref(false)
 const errors = ref<Partial<Record<keyof typeof form | 'terms', string>>>({})
 const general = ref('')
@@ -31,7 +31,6 @@ async function submit() {
     name: v.required(form.name, 'O nome'),
     email: v.email(form.email),
     password: v.password(form.password),
-    confirm: v.confirm(form.confirm, form.password),
     terms: terms.value ? '' : 'Aceite os Termos de uso e a Política de privacidade para continuar.',
   })
   errors.value = check.errors
@@ -53,36 +52,30 @@ async function submit() {
 
 <template>
   <div class="auth-page">
-    <SectionHeading as="h1" size="md" reveal="none" title="Crie sua conta" lead="É de graça e leva um minuto. Depois é só criar a turma ou digitar um código." />
-
-    <div class="auth-form">
-      <FormAlert v-if="google.erro.value" tone="error">{{ google.erro.value }}</FormAlert>
-      <GoogleButton :carregando="google.carregando.value" @credencial="google.comCredencial" @erro="google.falhou" />
-      <p class="auth-aviso">Ao continuar com o Google, você aceita os <RouterLink to="/termos" target="_blank" class="auth-link">Termos de uso</RouterLink> e a <RouterLink to="/privacidade" target="_blank" class="auth-link">Política de privacidade</RouterLink>.</p>
-      <p class="auth-ou">ou com e-mail</p>
-    </div>
+    <SectionHeading as="h1" size="md" reveal="none" title="Crie sua conta" lead="É de graça. Depois é só criar a turma ou digitar um código." />
 
     <form class="auth-form" novalidate @submit.prevent="submit">
       <FormAlert v-if="general" tone="error">{{ general }}</FormAlert>
       <FormField v-model="form.name" label="Nome completo" autocomplete="name" required :error="errors.name" />
       <FormField v-model="form.email" label="E-mail" type="email" autocomplete="email" inputmode="email" required :error="errors.email" />
-      <FormField v-model="form.password" label="Senha" type="password" autocomplete="new-password" required hint="8 ou mais caracteres, com letras e números." :error="errors.password">
+      <FormField v-model="form.password" label="Senha" type="password" autocomplete="new-password" required :error="errors.password">
         <PasswordMeter :value="pwd" />
       </FormField>
-      <FormField v-model="form.confirm" label="Repita a senha" type="password" autocomplete="new-password" required :error="errors.confirm" />
+
+      <p class="auth-ou">ou</p>
+      <FormAlert v-if="google.erro.value" tone="error">{{ google.erro.value }}</FormAlert>
+      <GoogleButton :carregando="google.carregando.value" @credencial="google.comCredencial" @erro="google.falhou" />
 
       <div class="check" :data-invalid="!!errors.terms">
         <input id="terms" v-model="terms" type="checkbox" :aria-invalid="!!errors.terms" :aria-describedby="errors.terms ? 'terms-err' : undefined" />
         <label for="terms">
           Li e aceito os <RouterLink to="/termos" target="_blank" class="auth-link">Termos de uso</RouterLink> e a
           <RouterLink to="/privacidade" target="_blank" class="auth-link">Política de privacidade</RouterLink>.
-          Meu nome e e-mail aparecem para as turmas em que eu entrar.
         </label>
         <p v-if="errors.terms" id="terms-err" class="check-error" role="alert">{{ errors.terms }}</p>
       </div>
 
       <SubmitButton label="Criar conta" :loading="loading" />
     </form>
-
   </div>
 </template>

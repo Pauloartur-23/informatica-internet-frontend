@@ -43,23 +43,20 @@ async function submit() {
 
 <template>
   <div class="auth-page">
-    <SectionHeading as="h1" size="md" reveal="none" title="Entre na sua sala" lead="Use o e-mail da sua conta ou continue com o Google." />
-
-    <div class="auth-form">
-      <FormAlert v-if="google.erro.value" tone="error">{{ google.erro.value }}</FormAlert>
-      <GoogleButton :carregando="google.carregando.value" @credencial="google.comCredencial" @erro="google.falhou" />
-      <p class="auth-aviso">Ao continuar com o Google, você aceita os <RouterLink to="/termos" target="_blank" class="auth-link">Termos de uso</RouterLink> e a <RouterLink to="/privacidade" target="_blank" class="auth-link">Política de privacidade</RouterLink>.</p>
-      <p class="auth-ou">ou com e-mail</p>
-    </div>
+    <SectionHeading as="h1" size="md" reveal="none" title="Entre na sua sala" lead="Use o e-mail da sua conta ou o Google." />
 
     <form class="auth-form" novalidate @submit.prevent="submit">
       <FormAlert v-if="general" tone="error">{{ general }}</FormAlert>
       <FormField v-model="form.email" label="E-mail" type="email" autocomplete="email" inputmode="email" required :error="errors.email" />
       <FormField v-model="form.password" label="Senha" type="password" autocomplete="current-password" required :error="errors.password" />
       <RouterLink :to="{ path: '/esqueci-senha', query: form.email ? { email: form.email } : {} }" class="auth-link small">Esqueci minha senha</RouterLink>
+
+      <p class="auth-ou">ou</p>
+      <FormAlert v-if="google.erro.value" tone="error">{{ google.erro.value }}</FormAlert>
+      <GoogleButton :carregando="google.carregando.value" @credencial="google.comCredencial" @erro="google.falhou" />
+      <p class="auth-aviso">Ao entrar, você concorda com os <RouterLink to="/termos" target="_blank" class="auth-link">Termos de uso</RouterLink> e a <RouterLink to="/privacidade" target="_blank" class="auth-link">Política de privacidade</RouterLink>.</p>
+
       <SubmitButton label="Entrar" :loading="loading" />
     </form>
-
-
   </div>
 </template>
