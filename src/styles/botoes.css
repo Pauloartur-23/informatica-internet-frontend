@@ -55,7 +55,7 @@
   @media (hover: hover) {
     .volume:not([disabled]):hover { translate: 0 -2px; filter: brightness(1.06); box-shadow: var(--vol-sombra-hover); }
     .volume:not(.volume--cheio):not(.volume--linha):not([disabled]):hover { border-color: var(--color-text-muted); }
-    .volume.volume--linha.volume--linha:not([disabled]):hover { color: var(--color-on-accent); border-color: transparent; }
+    .volume.volume--linha.volume--linha:not([disabled]):hover { color: var(--color-on-accent); }
     .volume--linha:not([disabled]):hover::before { opacity: 1; }
     .volume:not([disabled]):hover::after { translate: 110% 0; transition: translate 0.75s var(--ease-soft); }
     .volume:not([disabled]):hover [data-seta] { translate: 4px 0; }

@@ -86,6 +86,7 @@ onBeforeUnmount(() => observador?.disconnect())
 @layer components {
   .google { position: relative; display: grid; inline-size: 100%; }
   .google-face {
+    position: relative; isolation: isolate; overflow: hidden;
     grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3);
     min-block-size: 3.25rem; border: var(--line); border-radius: var(--radius-md); background: var(--color-bg);
     font: 600 var(--text-md) / 1 var(--font-text);
@@ -93,10 +94,17 @@ onBeforeUnmount(() => observador?.disconnect())
     box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.06), 0 8px 20px -12px oklch(0% 0 0 / 0.8);
     transition: border-color var(--dur-fast) var(--ease-ui), translate 0.35s cubic-bezier(0.34, 1.5, 0.5, 1), box-shadow 0.35s var(--ease-soft);
   }
+  /* Mesmo brilho da esquerda para a direita dos outros botões */
+  .google-face::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(105deg, transparent 35%, oklch(100% 0 0 / 0.14) 50%, transparent 65%);
+    translate: -110% 0;
+  }
   .google-face svg { transition: rotate 0.5s cubic-bezier(0.34, 1.5, 0.5, 1); }
   @media (hover: hover) {
     .google:hover .google-face { border-color: var(--color-text-muted); translate: 0 -2px; box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.08), 0 16px 28px -14px oklch(0% 0 0 / 0.9); }
     .google:hover .google-face svg { rotate: -12deg; }
+    .google:hover .google-face::after { translate: 110% 0; transition: translate 0.75s var(--ease-soft); }
   }
   .google:active .google-face { translate: 0 1px; }
   .google:focus-within .google-face { outline: 2px solid var(--color-focus); outline-offset: 2px; }
