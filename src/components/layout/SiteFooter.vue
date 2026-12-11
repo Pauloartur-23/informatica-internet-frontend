@@ -8,18 +8,28 @@ import { site } from '@/config/site'
 import { useAuthStore } from '@/stores/auth'
 import AppIcon from '@/components/kit/AppIcon.vue'
 import DotWordmark from '@/components/ui/DotWordmark.vue'
-import { scrollToTop } from '@/motion/useMotion'
+import { onMounted, onUnmounted, ref } from 'vue'
+import { abreNoScroll, gsap, prefersReducedMotion, scrollToTop } from '@/motion/useMotion'
 import { useCookies } from '@/composables/useCookies'
 
 const auth = useAuthStore()
 const year = new Date().getFullYear()
 const { reabrir } = useCookies()
+
+// A faixa azul do convite chega arredondada e se abre até a largura toda com o scroll
+const convite = ref<HTMLElement>()
+let ctx: gsap.Context | null = null
+onMounted(() => {
+  if (!convite.value || prefersReducedMotion() || site.motion.engine !== 'gsap') return
+  ctx = gsap.context(() => abreNoScroll(convite.value!))
+})
+onUnmounted(() => ctx?.revert())
 const codigo = ['G', 'R', '9', '-', 'V', '9', 'V']
 </script>
 
 <template>
   <footer class="footer">
-    <section class="convite" aria-labelledby="convite-titulo">
+    <section ref="convite" class="convite" aria-labelledby="convite-titulo">
       <div class="container convite-inner">
         <div class="convite-texto">
           <h2 id="convite-titulo" class="convite-titulo">A próxima aula começa com um código.</h2>

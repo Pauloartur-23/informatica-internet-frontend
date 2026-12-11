@@ -1,7 +1,8 @@
 /**
  * Motor de motion do template. Junta o que se repete nos sites:
  * - curva única "soft" (nk.studio) + curva de cortina (landonorris.com), como no portfólio
- * - reveals declarativos por atributo: data-reveal="lines|block|slow" e data-fade
+ * - reveals declarativos por atributo: data-reveal="lines|block|slow", data-fade,
+ *   data-stagger (filhos um a um), data-surge (imagem abre por uma elipse) e data-abre (faixa que se abre no scroll)
  * - fallback em CSS puro (IntersectionObserver + keyframe), como o v-reveal do Urban Burger
  * - Lenis + ScrollTrigger sincronizados
  * - cortina elíptica entre páginas
@@ -131,6 +132,41 @@ function fadeReveal(el: HTMLElement) {
   })
 }
 
+/** Filhos entram um a um, subindo (cards, listas de perguntas). */
+function staggerReveal(el: HTMLElement) {
+  return gsap.from(el.children, {
+    autoAlpha: 0,
+    y: 32,
+    scale: 0.97,
+    duration: 0.8,
+    ease: 'soft',
+    stagger: 0.08,
+    clearProps: 'transform',
+    scrollTrigger: { trigger: el, start: 'top 85%', once: true },
+  })
+}
+
+/** R5b (landonorris.com): a imagem abre por uma elipse de baixo para cima e assenta no lugar. */
+function surgeReveal(el: HTMLElement) {
+  return gsap.fromTo(
+    el,
+    { clipPath: 'ellipse(120% 0% at 50% 100%)', y: 48 },
+    {
+      clipPath: 'ellipse(120% 140% at 50% 100%)', y: 0, duration: 1.2, ease: 'curtain', clearProps: 'clipPath,transform',
+      scrollTrigger: { trigger: el, start: 'top 85%', once: true },
+    },
+  )
+}
+
+/** R12: faixa que chega como um cartão arredondado e se abre até a largura toda conforme a página rola. */
+export function abreNoScroll(el: HTMLElement) {
+  return gsap.fromTo(
+    el,
+    { clipPath: 'inset(4% 2% round 2rem)' },
+    { clipPath: 'inset(0% 0% round 0rem)', ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 30%', scrub: 0.6 } },
+  )
+}
+
 /** Engine 'css': adiciona .reveal-css e solta a animação quando entra na tela (uma vez). */
 function cssReveals(scope: ParentNode) {
   const els = scope.querySelectorAll<HTMLElement>('[data-reveal], [data-fade]')
@@ -184,6 +220,9 @@ export function initReveals(scope: ParentNode = document) {
       else linesReveal(el, kind === 'slow')
     })
     scope.querySelectorAll<HTMLElement>('[data-fade]').forEach(fadeReveal)
+    scope.querySelectorAll<HTMLElement>('[data-stagger]').forEach(staggerReveal)
+    scope.querySelectorAll<HTMLElement>('[data-surge]').forEach(surgeReveal)
+    scope.querySelectorAll<HTMLElement>('[data-abre]').forEach(abreNoScroll)
   })
   revertCurrent = () => ctx.revert()
   ScrollTrigger.refresh()

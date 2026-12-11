@@ -32,7 +32,7 @@ const auth = useAuthStore()
     <!-- Provas -->
     <section id="provas" class="section">
       <div class="container prova">
-        <figure class="prova-foto" data-fade>
+        <figure class="prova-foto" data-surge>
           <img :src="home.prova.foto.src" :alt="home.prova.foto.alt" :width="home.prova.foto.width" :height="home.prova.foto.height" loading="lazy" decoding="async" />
           <div class="prova-cartao" aria-hidden="true">
             <div class="prova-cartao-topo">
@@ -49,8 +49,8 @@ const auth = useAuthStore()
         </figure>
         <div class="prova-texto">
           <SectionHeading title="Ninguém espia a resposta" lead="Prova com tempo, ordem embaralhada e correção automática. E o gabarito nunca chega no navegador do aluno antes da hora." />
-          <ul class="pontos" role="list">
-            <li v-for="p in home.prova.pontos" :key="p.titulo" class="ponto" data-fade>
+          <ul class="pontos" role="list" data-stagger>
+            <li v-for="p in home.prova.pontos" :key="p.titulo" class="ponto">
               <span class="ponto-ico"><AppIcon :name="p.icone" /></span>
               <strong>{{ p.titulo }}</strong>
               <span class="muted">{{ p.texto }}</span>
@@ -61,8 +61,8 @@ const auth = useAuthStore()
     </section>
 
     <!-- De onde veio: faixa clara com a frase grande -->
-    <section class="faixa" aria-label="De onde veio">
-      <img :src="home.turma.foto.src" :alt="home.turma.foto.alt" loading="lazy" decoding="async" class="faixa-foto" data-parallax="0.08" />
+    <section class="faixa" aria-label="De onde veio" data-abre>
+      <img :src="home.turma.foto.src" :alt="home.turma.foto.alt" loading="lazy" decoding="async" class="faixa-foto" data-surge />
       <img :src="home.turma.foto.src" alt="" loading="lazy" decoding="async" class="faixa-foto faixa-desfoque" aria-hidden="true" />
       <div class="faixa-veu" />
       <figure class="container faixa-citacao" data-fade>
@@ -77,14 +77,14 @@ const auth = useAuthStore()
       <div class="container faq">
         <div class="faq-lado">
           <SectionHeading title="Perguntas de quem ainda não usa" lead="O que professores e alunos mais perguntam antes de criar a conta." />
-          <img v-if="home.duvida" :src="home.duvida.src" :alt="home.duvida.alt" :width="home.duvida.width" :height="home.duvida.height" loading="lazy" decoding="async" class="faq-ilustracao" />
-          <div class="faq-cartao">
+          <img v-if="home.duvida" :src="home.duvida.src" :alt="home.duvida.alt" :width="home.duvida.width" :height="home.duvida.height" loading="lazy" decoding="async" class="faq-ilustracao" data-surge />
+          <div class="faq-cartao" data-fade>
             <strong>Ainda tem dúvida?</strong>
             <p class="muted">Criar a conta leva um minuto e é de graça. Dá para testar tudo numa turma de mentira antes de chamar os alunos.</p>
             <RouterLink :to="auth.isLoggedIn ? '/turmas' : '/cadastro'" class="faq-botao">{{ auth.isLoggedIn ? 'Ir para minhas turmas' : 'Criar minha conta' }} <AppIcon name="arrowRight" /></RouterLink>
           </div>
         </div>
-        <div class="faq-lista">
+        <div class="faq-lista" data-stagger>
           <details v-for="q in home.perguntas" :key="q.p" class="faq-item">
             <summary>{{ q.p }}<span class="faq-mais" aria-hidden="true" /></summary>
             <p class="muted">{{ q.r }}</p>
@@ -122,6 +122,13 @@ const auth = useAuthStore()
   .ponto-ico { grid-row: span 2; display: grid; place-items: center; inline-size: 2.4rem; aspect-ratio: 1; border-radius: var(--radius-sm); background: color-mix(in oklch, var(--color-accent) 16%, transparent); color: var(--color-accent-text); }
   .ponto strong { font: 700 var(--text-md) / 1.25 var(--font-display); letter-spacing: -0.02em; }
   .ponto .muted { font-size: var(--text-sm); }
+  .ponto { transition: translate var(--dur-base) var(--ease-soft), border-color var(--dur-fast) var(--ease-ui), box-shadow var(--dur-base) var(--ease-soft); }
+  .ponto-ico { transition: rotate var(--dur-base) var(--ease-soft), scale var(--dur-base) var(--ease-soft), background-color var(--dur-fast) var(--ease-ui); }
+  @media (hover: hover) {
+    .ponto:hover { translate: 0 -4px; border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); box-shadow: 0 24px 40px -28px color-mix(in srgb, var(--color-accent) 60%, transparent); }
+    .ponto:hover .ponto-ico { rotate: -8deg; scale: 1.08; background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
+  }
+  @media (prefers-reduced-motion: reduce) { .ponto, .ponto-ico, .faq-item::details-content, .faq-item p { transition: none; } }
   @media (width >= 48rem) { .pontos { grid-template-columns: 1fr 1fr; } .ponto { grid-template-columns: 1fr; } .ponto-ico { grid-row: auto; margin-block-end: var(--space-2); } }
   @media (width >= 64rem) { .prova { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-16); } }
 
@@ -171,6 +178,19 @@ const auth = useAuthStore()
   .faq-mais::after { rotate: 90deg; }
   .faq-item[open] .faq-mais::after { rotate: 0deg; }
   .faq-item p { max-inline-size: var(--measure); padding: 0 var(--space-6) var(--space-6); }
+  /* Resposta abre deslizando (onde o navegador permite animar até "auto") */
+  .faq-item { interpolate-size: allow-keywords; }
+  .faq-item::details-content { block-size: 0; overflow: clip; transition: block-size var(--dur-base) var(--ease-soft), content-visibility var(--dur-base) allow-discrete; }
+  .faq-item[open]::details-content { block-size: auto; }
+  .faq-item p { opacity: 0; translate: 0 -6px; transition: opacity var(--dur-base) var(--ease-ui), translate var(--dur-base) var(--ease-soft); }
+  .faq-item[open] p { opacity: 1; translate: 0 0; }
+  .faq-item summary { transition: color var(--dur-fast) var(--ease-ui); }
+  @media (hover: hover) {
+    .faq-item:hover { border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-line)); }
+    .faq-item:hover summary { color: var(--color-accent-text); }
+    .faq-botao :deep(svg) { transition: translate var(--dur-fast) var(--ease-soft); }
+    .faq-botao:hover :deep(svg) { translate: 4px 0; }
+  }
 
   /* Desenhos flutuando devagar */
   @keyframes flutuar { 50% { translate: 0 -10px; } }

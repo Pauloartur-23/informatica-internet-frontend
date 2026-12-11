@@ -11,7 +11,7 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { site, type TitleAlign } from '@/config/site'
 import BaseButton from '@/components/ui/BaseButton.vue'
-import { gsap, prefersReducedMotion, scrollToTarget, SplitText } from '@/motion/useMotion'
+import { canHover, gsap, prefersReducedMotion, scrollToTarget, SplitText } from '@/motion/useMotion'
 
 interface Action { label: string; to?: string; href?: string }
 interface Props {
@@ -69,6 +69,22 @@ function playIntro() {
     const st = { trigger: el, start: 'top top', end: 'bottom top', scrub: true }
     // Só desloca a imagem (sem zoom), para ela voltar igual ao subir
     gsap.fromTo('.hero-media img', { yPercent: 0 }, { yPercent: 12, ease: 'none', immediateRender: false, scrollTrigger: st })
+
+    // Desenho acompanha o mouse de leve (o texto vai para o lado oposto): dá profundidade
+    if (props.ilustracao && canHover()) {
+      const media = el.querySelector<HTMLElement>('.hero-media')!
+      const conteudo = el.querySelector<HTMLElement>('.hero-content')!
+      const mx = gsap.quickTo(media, 'x', { duration: 1.2, ease: 'power3' })
+      const my = gsap.quickTo(media, 'y', { duration: 1.2, ease: 'power3' })
+      const cx = gsap.quickTo(conteudo, 'x', { duration: 1.4, ease: 'power3' })
+      const mover = (e: PointerEvent) => {
+        const px = e.clientX / innerWidth - 0.5
+        const py = e.clientY / innerHeight - 0.5
+        mx(px * 28); my(py * 18); cx(px * -10)
+      }
+      el.addEventListener('pointermove', mover)
+      el.addEventListener('pointerleave', () => { mx(0); my(0); cx(0) })
+    }
     gsap.to('.hero-content', { yPercent: -18, autoAlpha: 0.2, ease: 'none', scrollTrigger: st })
   }, el)
 }
