@@ -4,13 +4,11 @@ import { fotosHome } from './capas'
 
 export const home = {
   hero: {
-    status: 'Turma nova em um minuto',
     title: 'A sala de aula',
     highlight: 'do seu jeito.',
-    lead: 'Você cria a turma, passa um código de seis letras e lança aula, tarefa ou prova. Sem PDF perdido no grupo, sem planilha de nota.',
+    lead: 'Crie a turma, passe o código e lance aula, tarefa ou prova. Sem PDF perdido no grupo e sem planilha de nota.',
     primary: { label: 'Criar minha turma', to: '/cadastro' },
     secondary: { label: 'Tenho um código', to: '/turmas?entrar=1' },
-    perks: ['Grátis', 'Funciona no celular', 'Gabarito protegido'],
     image: fotosHome.hero.src,
     imageAlt: fotosHome.hero.alt,
   },

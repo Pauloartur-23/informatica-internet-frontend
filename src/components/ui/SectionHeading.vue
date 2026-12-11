@@ -45,8 +45,10 @@ const props = withDefaults(defineProps<Props>(), {
   size: 'lg',
 })
 
+// Os rótulos pequenos acima do título ("// Como funciona") saíram do site: o título já diz o assunto.
 const eyebrowText = computed(() => {
-  if (!props.eyebrow) return ''
+  if (!props.eyebrow || !props.eyebrowStyle) return ''
+  return ''
   if (props.eyebrowStyle === 'code') return `// ${props.index ? `${props.index} — ` : ''}${props.eyebrow}`
   return props.eyebrow
 })

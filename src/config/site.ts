@@ -18,12 +18,12 @@ export const site = {
   /** Menu principal do site público (header e menu do celular). */
   nav: [
     { label: 'Como funciona', to: '/#como-funciona' },
-    { label: 'Tipos de atividade', to: '/#atividades' },
+    { label: 'Perguntas', to: '/#perguntas' },
     { label: 'Provas', to: '/#provas' },
   ],
   /** Rodapé: colunas de links. */
   footer: [
-    { title: 'Sala', links: [{ label: 'Como funciona', to: '/#como-funciona' }, { label: 'Tipos de atividade', to: '/#atividades' }, { label: 'Provas', to: '/#provas' }] },
+    { title: 'Sala', links: [{ label: 'Como funciona', to: '/#como-funciona' }, { label: 'Perguntas', to: '/#perguntas' }, { label: 'Provas', to: '/#provas' }] },
     { title: 'Conta', links: [{ label: 'Entrar', to: '/entrar' }, { label: 'Criar conta', to: '/cadastro' }, { label: 'Minhas turmas', to: '/turmas' }] },
   ],
   cta: { label: 'Criar conta', to: '/cadastro' },

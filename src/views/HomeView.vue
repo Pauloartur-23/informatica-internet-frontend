@@ -1,25 +1,17 @@
 <script setup lang="ts">
 /**
- * Página inicial. Em vez de cards genéricos, mostra o produto de verdade: prévias das telas
- * (código da turma, entrar, mural), as atividades de exemplo montadas com os mesmos blocos do app,
- * fotos de quem usa e as perguntas que todo professor faz.
+ * Página inicial: topo dividido (painel grafite + foto), faixa corrida, os três passos com a tela
+ * de verdade ao lado, para quem é, provas, a faixa de foto e as perguntas. O convite final fica no rodapé.
  */
-import { computed, ref } from 'vue'
 import HeroSection from '@/components/sections/HeroSection.vue'
-import CtaBand from '@/components/sections/CtaBand.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
 import MarqueeStrip from '@/components/ui/MarqueeStrip.vue'
 import AppIcon from '@/components/kit/AppIcon.vue'
-import BlocoView from '@/components/blocos/BlocoView.vue'
-import { exemplos, home } from '@/data/content'
+import { home } from '@/data/content'
 import { useAuthStore } from '@/stores/auth'
 
 defineProps<{ ready: boolean }>()
 const auth = useAuthStore()
-
-const tipo = ref<(typeof exemplos)[number]['id']>('material')
-const exemplo = computed(() => exemplos.find((e) => e.id === tipo.value)!)
-const respostas = ref<Record<string, unknown>>({})
 </script>
 
 <template>
@@ -92,42 +84,6 @@ const respostas = ref<Record<string, unknown>>({})
       </div>
     </section>
 
-    <!-- Tipos de atividade: exemplo de verdade, montado com os blocos do app -->
-    <section id="atividades" class="section">
-      <div class="container tipos">
-        <div class="tipos-cabeca">
-          <SectionHeading eyebrow="Tipos de atividade" reveal="block">
-            <template #title>Aula, tarefa e prova, <mark>montadas em blocos</mark></template>
-            <template #lead>Texto, código, vídeo, galeria, passo a passo e questões. Escolha um tipo e veja como o aluno recebe.</template>
-          </SectionHeading>
-          <div class="tipos-chips" role="tablist" aria-label="Exemplos de atividade">
-            <button
-              v-for="e in exemplos" :key="e.id" type="button" role="tab" class="tipo-chip"
-              :aria-selected="tipo === e.id" :aria-controls="`exemplo-${e.id}`" @click="tipo = e.id"
-            >
-              <AppIcon :name="e.id === 'prova' ? 'checkSquare' : e.id === 'tarefa' ? 'edit' : 'book'" /> {{ e.nome }}
-            </button>
-          </div>
-          <p class="label muted tipos-nota">21 tipos de bloco · 4 tipos de questão</p>
-        </div>
-
-        <div :id="`exemplo-${exemplo.id}`" class="janela" role="tabpanel" data-fade>
-          <div class="janela-barra" aria-hidden="true"><i /><i /><i /><span class="label muted">sala / 3º B / atividades</span></div>
-          <Transition name="troca" mode="out-in">
-            <div :key="exemplo.id" class="janela-corpo">
-              <div v-if="exemplo.id === 'prova'" class="mini-relogio"><span class="label">Tempo</span><strong class="num">38:12</strong><span class="mini-barra"><span /></span></div>
-              <p class="label accent">{{ exemplo.nome }} · {{ exemplo.meta }}</p>
-              <h3 class="janela-titulo">{{ exemplo.titulo }}</h3>
-              <BlocoView
-                v-for="(b, i) in exemplo.blocos" :key="b.id" v-model:resposta="respostas[String(b.id)]" :bloco="b"
-                :numero="b.tipo === 'question' ? i + 1 : undefined" respondendo
-              />
-            </div>
-          </Transition>
-        </div>
-      </div>
-    </section>
-
     <!-- Provas -->
     <section id="provas" class="section section--alt">
       <div class="container prova">
@@ -159,7 +115,7 @@ const respostas = ref<Record<string, unknown>>({})
     </section>
 
     <!-- Perguntas -->
-    <section class="section">
+    <section id="perguntas" class="section">
       <div class="container faq">
         <SectionHeading eyebrow="Perguntas" title="O que todo professor" highlight="pergunta" />
         <div class="faq-lista">
@@ -171,12 +127,6 @@ const respostas = ref<Record<string, unknown>>({})
       </div>
     </section>
 
-    <CtaBand
-      title="Sua próxima turma começa"
-      highlight="hoje."
-      :label="auth.isLoggedIn ? 'Ir para minhas turmas' : 'Criar conta grátis'"
-      :to="auth.isLoggedIn ? '/turmas' : '/cadastro'"
-    />
   </div>
 </template>
 
@@ -187,12 +137,14 @@ const respostas = ref<Record<string, unknown>>({})
   .passos { display: grid; gap: var(--space-6); counter-reset: none; }
   .passo { display: grid; gap: var(--space-6); align-items: center; padding-block: var(--space-8); border-block-start: var(--line); }
   .passo-texto { display: grid; gap: var(--space-3); align-content: start; }
-  .passo-n { font: italic 400 clamp(3rem, 2rem + 3vw, 5rem) / 0.8 var(--font-serif); color: var(--color-accent-text); }
+  .passo-n {
+    display: grid; place-items: center; inline-size: 2.25rem; aspect-ratio: 1; border: 1px solid var(--color-accent); border-radius: 50%;
+    color: var(--color-accent-text); font: 700 var(--text-sm) / 1 var(--font-display);
+  }
   .passo-titulo { font-size: var(--text-xl); letter-spacing: -0.035em; line-height: 1; }
   .tela {
     position: relative; display: grid; padding: var(--space-6); border: var(--line); border-radius: var(--radius-lg);
-    background: radial-gradient(120% 120% at 100% 0%, color-mix(in oklch, var(--color-accent) 14%, transparent), transparent 55%), var(--color-surface);
-    box-shadow: 0 30px 60px -30px oklch(0% 0 0 / 0.6);
+    background: var(--color-surface);
   }
   .tela-turma { display: grid; grid-template-columns: auto 1fr; gap: var(--space-4); align-items: center; }
   .mini-capa {
@@ -237,30 +189,6 @@ const respostas = ref<Record<string, unknown>>({})
   @media (width >= 48rem) {
     .publicos { grid-template-columns: 1fr 1fr; gap: var(--space-12); }
     .publico:nth-child(2) { margin-block-start: var(--space-24); }
-  }
-
-  /* Tipos de atividade */
-  .tipos { display: grid; gap: var(--space-12); align-items: start; }
-  .tipos-cabeca { display: grid; gap: var(--space-6); align-content: start; }
-  .tipos-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-  .tipo-chip { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: 2.75rem; padding: 0 var(--space-4); border: var(--line); border-radius: var(--radius-full); font-weight: 600; transition: background-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui); }
-  .tipo-chip[aria-selected="true"] { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
-  .janela { border: var(--line); border-radius: var(--radius-lg); overflow: hidden; background: var(--color-bg); box-shadow: 0 40px 80px -40px oklch(0% 0 0 / 0.7); }
-  .janela-barra { display: flex; align-items: center; gap: 6px; padding: var(--space-3) var(--space-4); border-block-end: var(--line); background: var(--color-surface); }
-  .janela-barra i { inline-size: 10px; aspect-ratio: 1; border-radius: 50%; background: var(--color-surface-2); }
-  .janela-barra .label { margin-inline-start: var(--space-3); }
-  .janela-corpo { display: grid; gap: var(--space-4); padding: var(--space-6); min-block-size: 24rem; align-content: start; }
-  .janela-titulo { font-size: var(--text-lg); letter-spacing: -0.03em; }
-  .mini-relogio { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4); border: var(--line); border-radius: var(--radius-full); }
-  .mini-relogio strong { font: 600 var(--text-md) / 1 var(--font-mono); }
-  .mini-barra { block-size: 4px; border-radius: 2px; background: var(--color-surface-2); overflow: hidden; }
-  .mini-barra span { display: block; inline-size: 5%; block-size: 100%; background: var(--color-accent); }
-  .troca-enter-active, .troca-leave-active { transition: opacity 0.25s ease, translate 0.35s var(--ease-soft); }
-  .troca-enter-from { opacity: 0; translate: 0 10px; }
-  .troca-leave-to { opacity: 0; translate: 0 -6px; }
-  @media (width >= 64rem) {
-    .tipos { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-16); }
-    .tipos-cabeca { position: sticky; inset-block-start: calc(var(--header-h) + var(--space-8)); }
   }
 
   /* Provas */
