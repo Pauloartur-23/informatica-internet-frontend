@@ -53,7 +53,7 @@ async function submit() {
 
 <template>
   <div class="auth-page">
-    <SectionHeading as="h1" size="md" reveal="none" eyebrow="Cadastro" title="Crie sua conta" lead="É de graça e leva um minuto. Depois é só criar a turma ou digitar um código." />
+    <SectionHeading as="h1" size="md" reveal="none" title="Crie sua conta" lead="É de graça e leva um minuto. Depois é só criar a turma ou digitar um código." />
 
     <div class="auth-form">
       <FormAlert v-if="google.erro.value" tone="error">{{ google.erro.value }}</FormAlert>
@@ -84,6 +84,5 @@ async function submit() {
       <SubmitButton label="Criar conta" :loading="loading" />
     </form>
 
-    <p class="auth-switch">Já tem conta? <RouterLink :to="{ path: '/entrar', query: route.query }" class="auth-link">Entrar</RouterLink></p>
   </div>
 </template>

@@ -14,7 +14,7 @@ declare module 'vue-router' {
     /** Telas de acesso: de que lado fica o painel do formulário. */
     authSide?: 'left' | 'right'
     /** Telas de acesso: texto grande do lado visual. */
-    authVisual?: { kicker: string; title: string; foto?: string; nota?: { label: string; titulo: string; texto: string } }
+    authVisual?: { kicker: string; title: string; foto?: string; pontos?: string[] }
     /** Moldura: site (padrão), app (painel com sidebar) ou bare (tela cheia). */
     layout?: 'site' | 'app' | 'bare'
   }
@@ -36,11 +36,11 @@ export const router = createRouter({
         { path: '', redirect: '/entrar' },
         {
           path: '/entrar', name: 'entrar', component: () => import('@/views/auth/EntrarView.vue'),
-          meta: { title: 'Entrar', guestOnly: true, authSide: 'left', authVisual: { kicker: 'De volta à sala', title: 'Bom te ver de novo', foto: 'auth-entrar', nota: { label: 'Hoje, 19h', titulo: 'Prova 1 · Componentes', texto: '40 minutos, uma tentativa. O gabarito só aparece depois.' } } },
+          meta: { title: 'Entrar', guestOnly: true, authSide: 'left', authVisual: { kicker: 'De volta à sala', title: 'Bom te ver de novo', foto: 'auth-entrar', pontos: ['Suas turmas e atividades em um lugar só', 'Provas e notas assim que o professor liberar', 'Funciona igual no celular'] } },
         },
         {
           path: '/cadastro', name: 'cadastro', component: () => import('@/views/auth/CadastroView.vue'),
-          meta: { title: 'Criar conta', guestOnly: true, authSide: 'right', authVisual: { kicker: 'Leva um minuto', title: 'Primeiro dia de aula', foto: 'auth-cadastro', nota: { label: 'Código da turma', titulo: 'GR9-V9V', texto: 'Crie sua turma e passe o código. Ou entre na turma de alguém.' } } },
+          meta: { title: 'Criar conta', guestOnly: true, authSide: 'right', authVisual: { kicker: 'Leva um minuto', title: 'Primeiro dia de aula', foto: 'auth-cadastro', pontos: ['De graça para professor e aluno', 'Crie a turma e passe o código', 'Não precisa de e-mail da escola'] } },
         },
         {
           path: '/esqueci-senha', name: 'esqueci-senha', component: () => import('@/views/auth/EsqueciSenhaView.vue'),
