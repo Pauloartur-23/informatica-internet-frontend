@@ -117,14 +117,16 @@ const codigo = ['G', 'R', '9', '-', 'V', '9', 'V']
     --vol-brilho: oklch(100% 0 0 / 0.18);
     border: 1px solid transparent; color: oklch(96% 0.01 255);
   }
+  /* Simples: transparente com borda escura; no hover se enche com a tinta */
   .btn--linha {
-    --vol-fundo: linear-gradient(180deg, oklch(100% 0 0 / 0.28), oklch(100% 0 0 / 0.08));
-    --vol-sombra: inset 0 1px 0 oklch(100% 0 0 / 0.45), 0 8px 18px -12px oklch(15% 0.1 264 / 0.6);
-    --vol-sombra-hover: inset 0 1px 0 oklch(100% 0 0 / 0.5), 0 16px 26px -14px oklch(15% 0.1 264 / 0.75);
-    --vol-brilho: oklch(100% 0 0 / 0.4);
+    --vol-fundo: transparent;
+    --vol-sombra: none;
+    --vol-sombra-hover: inset 0 1px 0 oklch(100% 0 0 / 0.18), 0 18px 30px -12px oklch(15% 0.1 264 / 0.9);
+    --vol-brilho: oklch(100% 0 0 / 0.18);
     border: 1.5px solid var(--tinta); color: var(--tinta);
+    transition: translate 0.35s cubic-bezier(0.34, 1.5, 0.5, 1), box-shadow 0.35s var(--ease-soft), background-color 0.3s var(--ease-soft), color 0.3s var(--ease-soft);
   }
-  @media (hover: hover) { .btn--linha.volume:hover { border-color: var(--tinta); } }
+  @media (hover: hover) { .btn--linha.volume:hover { border-color: var(--tinta); background: var(--tinta); color: oklch(96% 0.01 255); } }
 
   .convite-codigo {
     display: grid; gap: var(--space-3); align-content: center; justify-self: stretch;

@@ -62,7 +62,7 @@ onUnmounted(() => cleanup())
     :is="tag"
     ref="el"
     class="btn volume"
-    :class="{ 'volume--cheio': variant === 'solid' }"
+    :class="{ 'volume--cheio': variant === 'solid', 'volume--linha': variant === 'outline' }"
     :data-variant="variant"
     v-bind="linkAttrs"
     :target="external ? '_blank' : undefined"
@@ -92,8 +92,7 @@ onUnmounted(() => cleanup())
   .btn-icon { display: grid; place-items: center; inline-size: 1.1rem; aspect-ratio: 1; }
   .btn-icon svg { inline-size: 100%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
-  /* outline: superfície escura com borda, texto no acento */
-  .btn[data-variant="outline"] { color: var(--color-accent-text); }
+  /* outline: transparente com borda azul (volume--linha) */
 
   /* pill: pílula com a seta num círculo do acento */
   .btn[data-variant="pill"] {

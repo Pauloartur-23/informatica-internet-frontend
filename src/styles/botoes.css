@@ -1,7 +1,8 @@
 /*
  * Botões com volume: o mesmo visual e o mesmo hover dos botões de Entrar e Criar conta.
  * Cada botão põe a classe .volume e escolhe o tom: .volume--cheio (acento), .volume--escuro (superfície
- * com borda), .volume--perigo. O hover é igual em todos: sobe um pouco, um brilho atravessa e a seta
+ * com borda), .volume--linha (transparente com borda e texto azul, que se enche de azul no hover),
+ * .volume--perigo. O hover é igual em todos: sobe um pouco, um brilho atravessa e a seta
  * (qualquer filho com [data-seta]) anda para a direita. Ao clicar, afunda.
  */
 @layer components {
@@ -31,6 +32,21 @@
     border-color: transparent;
     color: var(--color-on-accent);
   }
+  /* Simples: transparente com borda azul; no hover vira o botão cheio */
+  .volume--linha {
+    --vol-fundo: transparent;
+    --vol-sombra: none;
+    --vol-sombra-hover: inset 0 1px 0 oklch(100% 0 0 / 0.35), inset 0 -2px 0 oklch(30% 0.15 264 / 0.35), 0 18px 34px -12px color-mix(in srgb, var(--color-accent) 95%, transparent);
+    --vol-brilho: oklch(100% 0 0 / 0.35);
+    color: var(--color-accent-text);
+  }
+  /* Especificidade maior para vencer a borda que cada componente define */
+  .volume.volume--linha.volume--linha { border: 1.5px solid var(--color-accent); }
+  .volume--linha::before {
+    content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 82%, white), color-mix(in srgb, var(--color-accent) 86%, oklch(35% 0.2 264)));
+    opacity: 0; transition: opacity 0.3s var(--ease-soft);
+  }
   .volume--perigo {
     --vol-sombra-hover: inset 0 1px 0 oklch(100% 0 0 / 0.09), 0 16px 28px -14px color-mix(in srgb, var(--color-danger) 70%, transparent);
   }
@@ -38,12 +54,15 @@
   .volume:active:not([disabled]) { scale: 0.97; translate: 0 1px; }
   @media (hover: hover) {
     .volume:not([disabled]):hover { translate: 0 -2px; filter: brightness(1.06); box-shadow: var(--vol-sombra-hover); }
-    .volume:not(.volume--cheio):not([disabled]):hover { border-color: var(--color-text-muted); }
+    .volume:not(.volume--cheio):not(.volume--linha):not([disabled]):hover { border-color: var(--color-text-muted); }
+    .volume.volume--linha.volume--linha:not([disabled]):hover { color: var(--color-on-accent); border-color: transparent; }
+    .volume--linha:not([disabled]):hover::before { opacity: 1; }
     .volume:not([disabled]):hover::after { translate: 110% 0; transition: translate 0.75s var(--ease-soft); }
     .volume:not([disabled]):hover [data-seta] { translate: 4px 0; }
   }
   @media (prefers-reduced-motion: reduce) {
     .volume, .volume [data-seta] { transition: none; }
     .volume::after { display: none; }
+    .volume--linha::before { transition: none; }
   }
 }

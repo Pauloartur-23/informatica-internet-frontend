@@ -27,8 +27,8 @@ async function copiar(o: 'codigo' | 'link') {
     <p class="label muted">Código da turma</p>
     <p class="code" translate="no">{{ codigo }}</p>
     <div class="acts">
-      <button type="button" class="act volume" @click="copiar('codigo')"><AppIcon :name="copiado === 'codigo' ? 'check' : 'copy'" /> Copiar código</button>
-      <button type="button" class="act volume" @click="copiar('link')"><AppIcon :name="copiado === 'link' ? 'check' : 'link'" /> Copiar convite</button>
+      <button type="button" class="act volume volume--linha" @click="copiar('codigo')"><AppIcon :name="copiado === 'codigo' ? 'check' : 'copy'" /> Copiar código</button>
+      <button type="button" class="act volume volume--linha" @click="copiar('link')"><AppIcon :name="copiado === 'link' ? 'check' : 'link'" /> Copiar convite</button>
     </div>
   </div>
 </template>
@@ -50,6 +50,6 @@ async function copiar(o: 'codigo' | 'link') {
   .code { font: 600 clamp(2rem, 1.4rem + 2.6vw, 3.25rem) / 1 var(--font-mono); letter-spacing: 0.08em; color: var(--color-accent-text); }
   .ticket[data-compact] .code { font-size: var(--text-xl); }
   .acts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); padding-block-start: var(--space-3); border-block-start: var(--line); }
-  .act { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: 2.75rem; padding: 0 var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-md); color: var(--color-text); font-size: var(--text-sm); font-weight: 600; }
+  .act { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: 2.75rem; padding: 0 var(--space-4); border-radius: var(--radius-md); font-size: var(--text-sm); font-weight: 600; }
 }
 </style>

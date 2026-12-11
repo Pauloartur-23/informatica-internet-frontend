@@ -24,7 +24,7 @@ const { aberto, escolha, aceitarTodos, soNecessarios } = useCookies()
         </p>
       </div>
       <div class="cookies-acoes">
-        <button type="button" class="cookies-btn cookies-btn--linha volume" @click="soNecessarios">Só os necessários</button>
+        <button type="button" class="cookies-btn cookies-btn--linha volume volume--linha" @click="soNecessarios">Só os necessários</button>
         <button type="button" class="cookies-btn volume volume--cheio" @click="aceitarTodos">Aceitar todos</button>
       </div>
       <p v-if="escolha" class="cookies-atual">Sua escolha atual: {{ escolha === 'todos' ? 'todos os cookies' : 'só os necessários' }}.</p>
@@ -54,7 +54,6 @@ const { aberto, escolha, aceitarTodos, soNecessarios } = useCookies()
     min-block-size: 2.75rem; padding: 0 var(--space-6); border: 1px solid transparent; border-radius: var(--radius-md);
     font: 700 var(--text-sm) / 1 var(--font-text); cursor: pointer;
   }
-  .cookies-btn--linha { color: var(--color-text); border-color: var(--color-line); }
   .cookies-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
   .cookies-atual { grid-column: 1 / -1; color: var(--color-text-muted); font-size: var(--text-xs); text-align: end; }
   @media (width < 30rem) {
