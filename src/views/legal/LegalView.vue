@@ -44,7 +44,7 @@ const { reabrir } = useCookies()
           <ul v-if="s.itens" role="list">
             <li v-for="it in s.itens" :key="it">{{ it }}</li>
           </ul>
-          <button v-if="s.id === 'cookies'" type="button" class="legal-botao" @click="reabrir">Mudar minha escolha de cookies</button>
+          <button v-if="s.id === 'cookies'" type="button" class="legal-botao volume" @click="reabrir">Mudar minha escolha de cookies</button>
         </section>
       </div>
     </div>
@@ -77,7 +77,7 @@ const { reabrir } = useCookies()
   .legal-secao ul { display: grid; gap: var(--space-2); padding: 0; margin: 0; list-style: none; }
   .legal-secao li { position: relative; padding-inline-start: var(--space-6); }
   .legal-secao li::before { content: ""; position: absolute; inset: 0.7em auto auto 0.35rem; inline-size: 0.45rem; aspect-ratio: 1; border-radius: 50%; background: var(--color-accent); }
-  .legal-botao { justify-self: start; padding: 0.65rem var(--space-4); border: 1px solid var(--color-accent); border-radius: var(--radius-sm); background: transparent; color: var(--color-accent-text); font-weight: 700; font-size: var(--text-sm); cursor: pointer; }
+  .legal-botao { justify-self: start; padding: 0.7rem var(--space-5, 1.25rem); border: 1px solid var(--color-line); border-radius: var(--radius-md); color: var(--color-accent-text); font-weight: 700; font-size: var(--text-sm); cursor: pointer; }
 
   @media (width >= 64rem) {
     .legal-grid { grid-template-columns: 16rem minmax(0, 1fr); column-gap: var(--space-16); }

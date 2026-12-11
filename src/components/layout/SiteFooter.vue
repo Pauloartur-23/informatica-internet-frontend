@@ -35,10 +35,10 @@ const codigo = ['G', 'R', '9', '-', 'V', '9', 'V']
           <h2 id="convite-titulo" class="convite-titulo">A próxima aula começa com um código.</h2>
           <p class="convite-lead">Crie a turma agora e passe o código no quadro. Em um minuto os alunos já estão dentro.</p>
           <div class="convite-acoes">
-            <RouterLink v-if="auth.isLoggedIn" to="/turmas" class="btn btn--cheio">Ir para minhas turmas <AppIcon name="arrowRight" /></RouterLink>
+            <RouterLink v-if="auth.isLoggedIn" to="/turmas" class="btn btn--cheio volume">Ir para minhas turmas <AppIcon name="arrowRight" data-seta /></RouterLink>
             <template v-else>
-              <RouterLink to="/cadastro" class="btn btn--cheio">Criar minha turma <AppIcon name="arrowRight" /></RouterLink>
-              <RouterLink to="/turmas?entrar=1" class="btn btn--linha">Tenho um código</RouterLink>
+              <RouterLink to="/cadastro" class="btn btn--cheio volume">Criar minha turma <AppIcon name="arrowRight" data-seta /></RouterLink>
+              <RouterLink to="/turmas?entrar=1" class="btn btn--linha volume">Tenho um código</RouterLink>
             </template>
           </div>
         </div>
@@ -108,14 +108,23 @@ const codigo = ['G', 'R', '9', '-', 'V', '9', 'V']
   .btn {
     display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: 3rem; padding: 0 var(--space-6);
     border-radius: var(--radius-md); font-weight: 700; font-size: var(--text-sm); text-decoration: none;
-    transition: translate var(--dur-base) var(--ease-soft), background-color var(--dur-fast) var(--ease-ui);
   }
-  .btn--cheio { background: var(--tinta); color: oklch(96% 0.01 255); }
-  .btn--linha { border: 1.5px solid var(--tinta); color: var(--tinta); }
-  @media (hover: hover) {
-    .btn:hover { translate: 0 -2px; }
-    .btn--linha:hover { background: oklch(16% 0.03 262 / 0.08); }
+  /* No azul: botão cheio em tinta escura e botão de linha translúcido, com o volume dos outros botões */
+  .btn--cheio {
+    --vol-fundo: linear-gradient(180deg, oklch(30% 0.05 262), var(--tinta));
+    --vol-sombra: inset 0 1px 0 oklch(100% 0 0 / 0.14), 0 10px 22px -10px oklch(15% 0.1 264 / 0.8);
+    --vol-sombra-hover: inset 0 1px 0 oklch(100% 0 0 / 0.18), 0 18px 30px -12px oklch(15% 0.1 264 / 0.9);
+    --vol-brilho: oklch(100% 0 0 / 0.18);
+    border: 1px solid transparent; color: oklch(96% 0.01 255);
   }
+  .btn--linha {
+    --vol-fundo: linear-gradient(180deg, oklch(100% 0 0 / 0.28), oklch(100% 0 0 / 0.08));
+    --vol-sombra: inset 0 1px 0 oklch(100% 0 0 / 0.45), 0 8px 18px -12px oklch(15% 0.1 264 / 0.6);
+    --vol-sombra-hover: inset 0 1px 0 oklch(100% 0 0 / 0.5), 0 16px 26px -14px oklch(15% 0.1 264 / 0.75);
+    --vol-brilho: oklch(100% 0 0 / 0.4);
+    border: 1.5px solid var(--tinta); color: var(--tinta);
+  }
+  @media (hover: hover) { .btn--linha.volume:hover { border-color: var(--tinta); } }
 
   .convite-codigo {
     display: grid; gap: var(--space-3); align-content: center; justify-self: stretch;
@@ -134,7 +143,7 @@ const codigo = ['G', 'R', '9', '-', 'V', '9', 'V']
   .tecla[data-hifen] { flex: 0.4; border-color: transparent; background: none; color: oklch(60% 0.03 255); }
   .codigo-entrar {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-block-size: 2.75rem;
-    border-radius: var(--radius-sm); background: oklch(72% 0.18 250); color: var(--tinta); font-weight: 700; font-size: var(--text-sm);
+    border-radius: var(--radius-md); background: linear-gradient(180deg, oklch(78% 0.15 248), oklch(64% 0.2 258)); box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.35), inset 0 -2px 0 oklch(30% 0.15 264 / 0.35), 0 8px 18px -10px oklch(60% 0.2 258 / 0.8); color: var(--tinta); font-weight: 700; font-size: var(--text-sm);
   }
   @keyframes digita {
     0%, 4% { opacity: 0; translate: 0 6px; }

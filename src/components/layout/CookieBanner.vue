@@ -24,8 +24,8 @@ const { aberto, escolha, aceitarTodos, soNecessarios } = useCookies()
         </p>
       </div>
       <div class="cookies-acoes">
-        <button type="button" class="cookies-btn cookies-btn--linha" @click="soNecessarios">Só os necessários</button>
-        <button type="button" class="cookies-btn" @click="aceitarTodos">Aceitar todos</button>
+        <button type="button" class="cookies-btn cookies-btn--linha volume" @click="soNecessarios">Só os necessários</button>
+        <button type="button" class="cookies-btn volume volume--cheio" @click="aceitarTodos">Aceitar todos</button>
       </div>
       <p v-if="escolha" class="cookies-atual">Sua escolha atual: {{ escolha === 'todos' ? 'todos os cookies' : 'só os necessários' }}.</p>
     </section>
@@ -51,15 +51,10 @@ const { aberto, escolha, aceitarTodos, soNecessarios } = useCookies()
   .cookies-texto a { color: var(--color-accent-text); text-decoration: underline; text-underline-offset: 2px; }
   .cookies-acoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
   .cookies-btn {
-    min-block-size: 2.75rem; padding: 0 var(--space-6); border: 1px solid var(--color-accent); border-radius: var(--radius-sm);
-    background: var(--color-accent); color: var(--color-on-accent); font: 700 var(--text-sm) / 1 var(--font-text); cursor: pointer;
-    transition: background-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui);
+    min-block-size: 2.75rem; padding: 0 var(--space-6); border: 1px solid transparent; border-radius: var(--radius-md);
+    font: 700 var(--text-sm) / 1 var(--font-text); cursor: pointer;
   }
-  .cookies-btn--linha { background: transparent; color: var(--color-text); border-color: var(--color-line); }
-  @media (hover: hover) {
-    .cookies-btn:hover { background: var(--color-accent-hover); }
-    .cookies-btn--linha:hover { background: var(--color-surface-2); }
-  }
+  .cookies-btn--linha { color: var(--color-text); border-color: var(--color-line); }
   .cookies-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
   .cookies-atual { grid-column: 1 / -1; color: var(--color-text-muted); font-size: var(--text-xs); text-align: end; }
   @media (width < 30rem) {

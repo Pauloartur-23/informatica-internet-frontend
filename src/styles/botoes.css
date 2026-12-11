@@ -1,0 +1,49 @@
+/*
+ * Botões com volume: o mesmo visual e o mesmo hover dos botões de Entrar e Criar conta.
+ * Cada botão põe a classe .volume e escolhe o tom: .volume--cheio (acento), .volume--escuro (superfície
+ * com borda), .volume--perigo. O hover é igual em todos: sobe um pouco, um brilho atravessa e a seta
+ * (qualquer filho com [data-seta]) anda para a direita. Ao clicar, afunda.
+ */
+@layer components {
+  .volume {
+    --vol-fundo: linear-gradient(180deg, var(--color-surface-2), var(--color-bg));
+    --vol-sombra: inset 0 1px 0 oklch(100% 0 0 / 0.07), 0 8px 20px -12px oklch(0% 0 0 / 0.8);
+    --vol-sombra-hover: inset 0 1px 0 oklch(100% 0 0 / 0.09), 0 16px 28px -14px oklch(0% 0 0 / 0.9);
+    --vol-brilho: oklch(100% 0 0 / 0.14);
+    position: relative; isolation: isolate; overflow: hidden;
+    background: var(--vol-fundo);
+    box-shadow: var(--vol-sombra);
+    transition: translate 0.35s cubic-bezier(0.34, 1.5, 0.5, 1), box-shadow 0.35s var(--ease-soft), scale 0.15s var(--ease-ui),
+      filter 0.2s ease, border-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui);
+  }
+  .volume::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(105deg, transparent 35%, var(--vol-brilho) 50%, transparent 65%);
+    translate: -110% 0;
+  }
+  .volume [data-seta] { transition: translate 0.35s cubic-bezier(0.34, 1.5, 0.5, 1); }
+
+  .volume--cheio {
+    --vol-fundo: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 82%, white), color-mix(in srgb, var(--color-accent) 86%, oklch(35% 0.2 264)));
+    --vol-sombra: inset 0 1px 0 oklch(100% 0 0 / 0.35), inset 0 -2px 0 oklch(30% 0.15 264 / 0.35), 0 10px 24px -10px color-mix(in srgb, var(--color-accent) 80%, transparent);
+    --vol-sombra-hover: inset 0 1px 0 oklch(100% 0 0 / 0.4), inset 0 -2px 0 oklch(30% 0.15 264 / 0.35), 0 18px 34px -12px color-mix(in srgb, var(--color-accent) 95%, transparent);
+    --vol-brilho: oklch(100% 0 0 / 0.35);
+    border-color: transparent;
+    color: var(--color-on-accent);
+  }
+  .volume--perigo {
+    --vol-sombra-hover: inset 0 1px 0 oklch(100% 0 0 / 0.09), 0 16px 28px -14px color-mix(in srgb, var(--color-danger) 70%, transparent);
+  }
+
+  .volume:active:not([disabled]) { scale: 0.97; translate: 0 1px; }
+  @media (hover: hover) {
+    .volume:not([disabled]):hover { translate: 0 -2px; filter: brightness(1.06); box-shadow: var(--vol-sombra-hover); }
+    .volume:not(.volume--cheio):not([disabled]):hover { border-color: var(--color-text-muted); }
+    .volume:not([disabled]):hover::after { translate: 110% 0; transition: translate 0.75s var(--ease-soft); }
+    .volume:not([disabled]):hover [data-seta] { translate: 4px 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .volume, .volume [data-seta] { transition: none; }
+    .volume::after { display: none; }
+  }
+}

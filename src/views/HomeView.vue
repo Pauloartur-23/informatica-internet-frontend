@@ -81,7 +81,7 @@ const auth = useAuthStore()
           <div class="faq-cartao" data-fade>
             <strong>Ainda tem dúvida?</strong>
             <p class="muted">Criar a conta leva um minuto e é de graça. Dá para testar tudo numa turma de mentira antes de chamar os alunos.</p>
-            <RouterLink :to="auth.isLoggedIn ? '/turmas' : '/cadastro'" class="faq-botao">{{ auth.isLoggedIn ? 'Ir para minhas turmas' : 'Criar minha conta' }} <AppIcon name="arrowRight" /></RouterLink>
+            <RouterLink :to="auth.isLoggedIn ? '/turmas' : '/cadastro'" class="faq-botao volume volume--cheio">{{ auth.isLoggedIn ? 'Ir para minhas turmas' : 'Criar minha conta' }} <AppIcon name="arrowRight" data-seta /></RouterLink>
           </div>
         </div>
         <div class="faq-lista" data-stagger>
@@ -158,9 +158,8 @@ const auth = useAuthStore()
   .faq-ilustracao { inline-size: min(100%, 24rem); block-size: auto; justify-self: center; filter: drop-shadow(0 24px 40px oklch(10% 0.05 260 / 0.45)); animation: flutuar 7s ease-in-out infinite; }
   .faq-cartao { display: grid; gap: var(--space-3); justify-items: start; inline-size: 100%; padding: var(--space-6); border: 1px solid color-mix(in srgb, var(--color-accent) 35%, var(--color-line)); border-radius: var(--radius-lg); background: linear-gradient(150deg, color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)), var(--color-surface)); }
   .faq-cartao strong { font: 700 var(--text-lg) / 1.15 var(--font-display); letter-spacing: -0.02em; }
-  .faq-botao { display: inline-flex; align-items: center; gap: var(--space-2); margin-block-start: var(--space-2); padding: 0.7rem var(--space-5, 1.25rem); border-radius: var(--radius-sm); background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; font-size: var(--text-sm); text-decoration: none; transition: background-color var(--dur-fast) var(--ease-ui); }
+  .faq-botao { display: inline-flex; align-items: center; gap: var(--space-2); margin-block-start: var(--space-2); padding: 0.7rem var(--space-5, 1.25rem); border-radius: var(--radius-md); font-weight: 700; font-size: var(--text-sm); text-decoration: none; }
   .faq-botao :deep(svg) { inline-size: 1rem; }
-  @media (hover: hover) { .faq-botao:hover { background: var(--color-accent-hover); } }
   .faq-lista { display: grid; gap: var(--space-3); }
   @media (width >= 64rem) {
     .faq { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-16); }
@@ -188,8 +187,6 @@ const auth = useAuthStore()
   @media (hover: hover) {
     .faq-item:hover { border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-line)); }
     .faq-item:hover summary { color: var(--color-accent-text); }
-    .faq-botao :deep(svg) { transition: translate var(--dur-fast) var(--ease-soft); }
-    .faq-botao:hover :deep(svg) { translate: 4px 0; }
   }
 
   /* Desenhos flutuando devagar */

@@ -292,10 +292,10 @@ const rapidos: TipoBloco[] = ['question', 'text', 'image', 'code', 'alert']
 
           <div v-if="!previa" class="rapidos">
             <span class="label muted">Adicionar</span>
-            <button v-for="t in rapidos" :key="t" type="button" class="rapido" @click="inserir(t, blocos.length)">
+            <button v-for="t in rapidos" :key="t" type="button" class="rapido volume" @click="inserir(t, blocos.length)">
               <AppIcon :name="infoBloco(t).icone" /> {{ infoBloco(t).nome }}
             </button>
-            <button type="button" class="rapido" @click="abrirPaleta(blocos.length)"><AppIcon name="grid" /> Todos os blocos</button>
+            <button type="button" class="rapido volume" @click="abrirPaleta(blocos.length)"><AppIcon name="grid" /> Todos os blocos</button>
           </div>
         </main>
 

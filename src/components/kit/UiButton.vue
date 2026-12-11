@@ -35,6 +35,7 @@ const attrs = computed(() => (props.to ? { to: props.to } : props.href ? { href:
     :is="tag"
     v-bind="attrs"
     class="ui-btn"
+    :class="variant === 'ghost' ? undefined : ['volume', { 'volume--cheio': variant === 'primary', 'volume--perigo': variant === 'danger' }]"
     :data-variant="variant"
     :data-size="size"
     :data-icon-only="iconOnly || undefined"
@@ -47,7 +48,7 @@ const attrs = computed(() => (props.to ? { to: props.to } : props.href ? { href:
     <span v-if="loading" class="spinner" aria-hidden="true" />
     <AppIcon v-else-if="icon" :name="icon" />
     <span v-if="!iconOnly" class="text">{{ label }}</span>
-    <AppIcon v-if="iconRight && !iconOnly" :name="iconRight" />
+    <AppIcon v-if="iconRight && !iconOnly" :name="iconRight" data-seta />
   </component>
 </template>
 
@@ -64,23 +65,20 @@ const attrs = computed(() => (props.to ? { to: props.to } : props.href ? { href:
     border-radius: var(--radius-sm);
     font: 600 var(--text-sm) / 1 var(--font-text);
     white-space: nowrap;
-    transition: background-color var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui), scale var(--dur-fast) var(--ease-ui);
   }
-  .ui-btn:active:not([disabled]) { scale: 0.97; }
+  .ui-btn[data-variant="ghost"] { transition: background-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui), scale var(--dur-fast) var(--ease-ui); }
+  .ui-btn[data-variant="ghost"]:active:not([disabled]) { scale: 0.97; }
   .ui-btn[data-size="sm"] { min-block-size: calc(var(--control-h) - 0.5rem); padding: 0 var(--space-3); font-size: var(--text-xs); }
   .ui-btn[data-icon-only] { padding: 0; aspect-ratio: 1; min-inline-size: var(--control-h); }
   .ui-btn[data-size="sm"][data-icon-only] { min-inline-size: calc(var(--control-h) - 0.5rem); }
   .ui-btn[data-block] { inline-size: 100%; }
-  .ui-btn[data-variant="primary"] { background: var(--color-accent); color: var(--color-on-accent); }
-  .ui-btn[data-variant="secondary"] { border-color: var(--color-line); background: var(--color-surface); }
+  .ui-btn[data-variant="secondary"] { border-color: var(--color-line); }
   .ui-btn[data-variant="ghost"] { color: var(--color-text-muted); }
   .ui-btn[data-variant="danger"] { border-color: color-mix(in oklch, var(--color-danger) 50%, transparent); color: var(--color-danger); }
   .ui-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
   @media (hover: hover) {
-    .ui-btn[data-variant="primary"]:hover:not([disabled]) { background: var(--color-accent-hover); }
-    .ui-btn[data-variant="secondary"]:hover:not([disabled]) { border-color: var(--color-text-muted); }
     .ui-btn[data-variant="ghost"]:hover:not([disabled]) { background: var(--color-surface); color: var(--color-text); }
-    .ui-btn[data-variant="danger"]:hover:not([disabled]) { background: var(--color-danger); color: var(--color-on-accent); }
+    .ui-btn[data-variant="danger"]:hover:not([disabled]) { border-color: var(--color-danger); }
   }
   .spinner {
     inline-size: 1em;

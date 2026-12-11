@@ -5,11 +5,10 @@
  *  - outline: borda de acento ("Como funciona", "Editar rotina")
  *  - pill:    pílula com seta em círculo, preenchimento no hover e magnetismo (portfólio)
  * Com `to` vira RouterLink, com `href` vira <a>, sem nada vira <button>.
- * Todas as variantes usam o RollText (letras rolam na diagonal no hover).
+ * Todas têm volume e o mesmo hover dos botões de Entrar e Criar conta (classe .volume, em styles/botoes.css).
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import RollText from '@/components/ui/RollText.vue'
 import { canHover, gsap, prefersReducedMotion } from '@/motion/useMotion'
 
 interface Props {
@@ -62,17 +61,16 @@ onUnmounted(() => cleanup())
   <component
     :is="tag"
     ref="el"
-    class="btn"
+    class="btn volume"
+    :class="{ 'volume--cheio': variant === 'solid' }"
     :data-variant="variant"
     v-bind="linkAttrs"
     :target="external ? '_blank' : undefined"
     :rel="external ? 'noopener noreferrer' : undefined"
     @click="emit('click', $event)"
   >
-    <span class="btn-fill" aria-hidden="true" />
-    <span class="btn-label"><RollText :text="label" /></span>
-    <span v-if="variant !== 'outline'" class="btn-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><path d="M5 12h14m0 0-6-6m6 6-6 6" /></svg>
+    <span class="btn-label">{{ label }}</span>
+    <span v-if="variant !== 'outline'" class="btn-icon" aria-hidden="true" data-seta>
       <svg viewBox="0 0 24 24"><path d="M5 12h14m0 0-6-6m6 6-6 6" /></svg>
     </span>
   </component>
@@ -81,89 +79,36 @@ onUnmounted(() => cleanup())
 <style scoped>
 @layer components {
   .btn {
-    position: relative;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: var(--space-3);
     min-block-size: 3rem;
     padding: var(--space-3) var(--space-6);
-    overflow: clip;
-    border: 1.5px solid var(--color-accent);
+    border: 1px solid var(--color-line);
     border-radius: var(--radius-md);
     font: 700 var(--text-sm) / 1 var(--font-text);
-    isolation: isolate;
-    transition: color var(--dur-base) var(--ease-curtain), border-color var(--dur-base) var(--ease-curtain), scale 150ms var(--ease-ui);
   }
-  .btn:active { scale: 0.97; }
+  .btn-icon { display: grid; place-items: center; inline-size: 1.1rem; aspect-ratio: 1; }
+  .btn-icon svg { inline-size: 100%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
-  /* Preenchimento elíptico que sobe de baixo (R4, landonorris.com) */
-  .btn-fill {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: var(--color-text);
-    clip-path: ellipse(120% 0% at 50% 100%);
-    transition: clip-path var(--dur-slow) var(--ease-curtain);
-  }
-
-  .btn-icon { position: relative; display: grid; overflow: clip; inline-size: 1.1rem; aspect-ratio: 1; }
-  .btn-icon svg {
-    grid-area: 1 / 1;
-    inline-size: 100%;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    transition: translate var(--dur-slow) var(--ease-soft);
-  }
-  .btn-icon svg + svg { translate: -160% 0; }
-
-  /* solid */
-  .btn[data-variant="solid"] { background: var(--color-accent); color: var(--color-on-accent); }
-  /* outline */
+  /* outline: superfície escura com borda, texto no acento */
   .btn[data-variant="outline"] { color: var(--color-accent-text); }
-  .btn[data-variant="outline"] .btn-fill { background: var(--color-accent); }
 
-  /* pill (portfólio) */
+  /* pill: pílula com a seta num círculo do acento */
   .btn[data-variant="pill"] {
     gap: var(--space-6);
     padding: 0.4rem 0.4rem 0.4rem var(--space-8);
-    border: var(--line);
     border-radius: var(--radius-full);
-    font-weight: 500;
+    font-weight: 600;
     font-size: var(--text-md);
   }
-  .btn[data-variant="pill"] .btn-fill {
-    background: var(--color-accent);
-    clip-path: none;
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform var(--dur-slow) var(--ease-curtain);
-  }
   .btn[data-variant="pill"] .btn-icon {
-    place-items: center;
-    inline-size: 3rem;
-    border-radius: var(--radius-full);
-    background: var(--color-accent);
+    inline-size: 3rem; border-radius: var(--radius-full);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 82%, white), var(--color-accent));
     color: var(--color-on-accent);
-    transition: background-color var(--dur-slow) var(--ease-curtain), color var(--dur-slow) var(--ease-curtain);
+    box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.35);
   }
-  .btn[data-variant="pill"] .btn-icon svg { inline-size: 1.2rem; place-self: center; }
-  .btn[data-variant="pill"] .btn-icon svg + svg { translate: -260% 0; }
-
-  @media (hover: hover) {
-    .btn[data-variant="solid"]:hover { color: var(--color-bg); }
-    .btn[data-variant="outline"]:hover { color: var(--color-on-accent); }
-    .btn:is([data-variant="solid"], [data-variant="outline"]):hover .btn-fill { clip-path: ellipse(120% 120% at 50% 100%); }
-    .btn:hover .btn-icon svg:first-child { translate: 160% 0; }
-    .btn:hover .btn-icon svg + svg { translate: 0 0; }
-
-    .btn[data-variant="pill"]:hover { color: var(--color-on-accent); border-color: var(--color-accent); }
-    .btn[data-variant="pill"]:hover .btn-fill { transform: scaleX(1); }
-    .btn[data-variant="pill"]:hover .btn-icon { background: var(--color-on-accent); color: var(--color-accent); }
-    .btn[data-variant="pill"]:hover .btn-icon svg:first-child { translate: 260% 0; }
-  }
-  .btn:focus-visible .btn-fill { clip-path: ellipse(120% 120% at 50% 100%); transform: scaleX(1); }
-  .btn[data-variant="solid"]:focus-visible { color: var(--color-bg); }
-  .btn:is([data-variant="outline"], [data-variant="pill"]):focus-visible { color: var(--color-on-accent); }
+  .btn[data-variant="pill"] .btn-icon svg { inline-size: 1.2rem; }
 }
 </style>
