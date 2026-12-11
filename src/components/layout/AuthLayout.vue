@@ -113,8 +113,8 @@ watch(target, (next, prev) => {
     .auth[data-side="right"] .visual-inner { margin-inline-start: calc(var(--gutter) * 0.5); }
     .visual-title { max-inline-size: 13ch; font-size: clamp(3rem, 1.4rem + 3.6vw, 5.4rem); line-height: 0.9; }
     .visual-pontos { display: grid; }
-    .visual-palco { min-block-size: 0; }
-    .visual-desenho { inline-size: min(100%, 34rem); max-block-size: 100%; }
+    .visual-palco { position: relative; min-block-size: 0; }
+    .visual-desenho { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; max-block-size: none; object-fit: contain; object-position: center bottom; }
 
     .auth-panel { position: absolute; inset: 0; padding: calc(var(--header-h) + var(--space-2)) var(--gutter) var(--space-6); }
     .auth-content { inline-size: min(calc(var(--form) - 2 * var(--gutter)), 27rem); }

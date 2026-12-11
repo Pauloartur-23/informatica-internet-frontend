@@ -8,6 +8,8 @@ import turma from '@/assets/desenhos/turma.svg'
 import ilHero from '@/assets/ilustracoes/hero.webp'
 import ilProva from '@/assets/ilustracoes/prova.webp'
 import ilTurma from '@/assets/ilustracoes/turma.webp'
+import ilAuthEntrar from '@/assets/ilustracoes/auth-entrar.webp'
+import ilAuthCadastro from '@/assets/ilustracoes/auth-cadastro.webp'
 
 export const desenhosHome = {
   hero: { src: salaTopo, width: 1600, height: 1000, alt: 'Desenho de uma professora escrevendo código no quadro, com um aluno assistindo.' },
@@ -29,6 +31,6 @@ export const ilustracoesHome = {
  * Enquanto os desenhos próprios de "entrar" e "criar conta" não chegam, usam os da home.
  */
 export const ilustracoesAuth: Record<string, { src: string; width: number; height: number }> = {
-  'auth-entrar': { src: ilHero, width: 1536, height: 1024 },
-  'auth-cadastro': { src: ilTurma, width: 1672, height: 664 },
+  'auth-entrar': { src: ilAuthEntrar, width: 1120, height: 1400 },
+  'auth-cadastro': { src: ilAuthCadastro, width: 1120, height: 1400 },
 }
