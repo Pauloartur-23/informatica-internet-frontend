@@ -88,9 +88,17 @@ onBeforeUnmount(() => observador?.disconnect())
   .google-face {
     grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3);
     min-block-size: 3.25rem; border: var(--line); border-radius: var(--radius-md); background: var(--color-bg);
-    font: 600 var(--text-md) / 1 var(--font-text); transition: border-color var(--dur-fast) var(--ease-ui), background-color var(--dur-fast) var(--ease-ui);
+    font: 600 var(--text-md) / 1 var(--font-text);
+    background: linear-gradient(180deg, var(--color-surface-2), var(--color-bg));
+    box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.06), 0 8px 20px -12px oklch(0% 0 0 / 0.8);
+    transition: border-color var(--dur-fast) var(--ease-ui), translate 0.35s cubic-bezier(0.34, 1.5, 0.5, 1), box-shadow 0.35s var(--ease-soft);
   }
-  .google:hover .google-face { border-color: var(--color-text-muted); background: var(--color-surface-2); }
+  .google-face svg { transition: rotate 0.5s cubic-bezier(0.34, 1.5, 0.5, 1); }
+  @media (hover: hover) {
+    .google:hover .google-face { border-color: var(--color-text-muted); translate: 0 -2px; box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.08), 0 16px 28px -14px oklch(0% 0 0 / 0.9); }
+    .google:hover .google-face svg { rotate: -12deg; }
+  }
+  .google:active .google-face { translate: 0 1px; }
   .google:focus-within .google-face { outline: 2px solid var(--color-focus); outline-offset: 2px; }
   .google[data-off] .google-face { opacity: 0.6; }
   /* O botão real, invisível, ocupa a mesma área e recebe o clique */

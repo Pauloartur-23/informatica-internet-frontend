@@ -14,7 +14,7 @@ declare module 'vue-router' {
     /** Telas de acesso: de que lado fica o painel do formulário. */
     authSide?: 'left' | 'right'
     /** Telas de acesso: texto grande do lado visual. */
-    authVisual?: { kicker: string; title: string; foto?: string; pontos?: string[] }
+    authVisual?: { kicker: string; title: string; foto?: string; pontos?: { n: string; titulo: string; texto: string }[] }
     /** Moldura: site (padrão), app (painel com sidebar) ou bare (tela cheia). */
     layout?: 'site' | 'app' | 'bare'
   }
@@ -36,11 +36,11 @@ export const router = createRouter({
         { path: '', redirect: '/entrar' },
         {
           path: '/entrar', name: 'entrar', component: () => import('@/views/auth/EntrarView.vue'),
-          meta: { title: 'Entrar', guestOnly: true, authSide: 'left', authVisual: { kicker: 'De volta à sala', title: 'Bom te ver de novo', foto: 'auth-entrar', pontos: ['Suas turmas e atividades em um lugar só', 'Provas e notas assim que o professor liberar', 'Funciona igual no celular'] } },
+          meta: { title: 'Entrar', guestOnly: true, authSide: 'left', authVisual: { kicker: 'De volta à sala', title: 'Tudo te esperando lá dentro.', foto: 'auth-entrar', pontos: [{ n: '01', titulo: 'Turmas', texto: 'Atividades e avisos num lugar só' }, { n: '02', titulo: 'Provas', texto: 'Com hora para abrir e fechar' }, { n: '03', titulo: 'Notas', texto: 'Assim que o professor liberar' }] } },
         },
         {
           path: '/cadastro', name: 'cadastro', component: () => import('@/views/auth/CadastroView.vue'),
-          meta: { title: 'Criar conta', guestOnly: true, authSide: 'left', authVisual: { kicker: 'Leva um minuto', title: 'Primeiro dia de aula', foto: 'auth-cadastro', pontos: ['De graça para professor e aluno', 'Crie a turma e passe o código', 'Não precisa de e-mail da escola'] } },
+          meta: { title: 'Criar conta', guestOnly: true, authSide: 'left', authVisual: { kicker: 'Leva um minuto', title: 'Três passos até a sua turma.', foto: 'auth-cadastro', pontos: [{ n: '01', titulo: 'Crie a conta', texto: 'De graça, com e-mail ou Google' }, { n: '02', titulo: 'Monte a turma', texto: 'Dê um nome e pronto' }, { n: '03', titulo: 'Passe o código', texto: 'Os alunos entram na hora' }] } },
         },
         {
           path: '/esqueci-senha', name: 'esqueci-senha', component: () => import('@/views/auth/EsqueciSenhaView.vue'),
