@@ -177,7 +177,7 @@ onUnmounted(() => ctx?.revert())
 
   .hero-content { display: grid; justify-items: start; gap: var(--space-6); }
   /* À esquerda, mas puxado para o meio */
-  @media (width >= 64rem) { .hero-content { padding-inline-start: clamp(var(--space-8), 7vw, 9rem); } }
+  @media (width >= 64rem) { .hero-content { padding-inline-start: clamp(var(--space-4), 3vw, 4rem); } }
   .hero[data-align="center"] .hero-content { justify-items: center; text-align: center; }
 
   .hero-status {

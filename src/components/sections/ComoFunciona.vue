@@ -7,8 +7,9 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import TelaPasso from './TelaPasso.vue'
 import SectionHeading from '@/components/ui/SectionHeading.vue'
+import AppIcon from '@/components/kit/AppIcon.vue'
 
-defineProps<{ passos: { n: string; titulo: string; texto: string }[] }>()
+defineProps<{ passos: { n: string; titulo: string; texto: string; detalhes?: string[] }[] }>()
 
 const ativo = ref(0)
 const itens = ref<HTMLElement[]>([])
@@ -43,6 +44,9 @@ const enderecos = ['sala / nova turma', 'sala / entrar', 'sala / 3º B / mural',
             <div class="passo-texto">
               <h3 class="passo-titulo">{{ p.titulo }}</h3>
               <p class="passo-desc">{{ p.texto }}</p>
+              <ul v-if="p.detalhes" class="passo-detalhes" role="list">
+                <li v-for="d in p.detalhes" :key="d"><AppIcon name="check" />{{ d }}</li>
+              </ul>
             </div>
             <div class="janela janela--celular" aria-hidden="true">
               <div class="janela-corpo"><TelaPasso :i="i" /></div>
@@ -85,6 +89,9 @@ const enderecos = ['sala / nova turma', 'sala / entrar', 'sala / 3º B / mural',
   .passo-texto { display: grid; gap: var(--space-2); align-content: start; padding-block-start: 0.35rem; }
   .passo-titulo { font-size: var(--text-xl); letter-spacing: -0.035em; line-height: 1.05; transition: color var(--dur-base) var(--ease-ui); }
   .passo-desc { max-inline-size: 40ch; color: var(--color-text-muted); }
+  .passo-detalhes { display: grid; gap: var(--space-2); margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+  .passo-detalhes li { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text); }
+  .passo-detalhes :deep(svg) { flex: none; inline-size: 1rem; color: var(--color-accent-text); }
   .janela--celular { grid-column: 1 / -1; }
 
   /* Janela do app */
@@ -171,8 +178,10 @@ const enderecos = ['sala / nova turma', 'sala / entrar', 'sala / 3º B / mural',
     .como-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-16); }
     .passo { min-block-size: 62vh; align-content: center; padding-block: 0; }
     .passo:not(:last-child)::before { inset: calc(50% + 1.25rem) auto calc(-50% + 1.25rem) calc(1.25rem - 0.5px); }
-    .passo-titulo, .passo-desc { opacity: 0.4; transition: opacity var(--dur-base) var(--ease-ui); }
-    .passo[data-ativo] .passo-titulo, .passo[data-ativo] .passo-desc { opacity: 1; }
+    .passo-titulo, .passo-desc, .passo-detalhes { opacity: 0.4; transition: opacity var(--dur-base) var(--ease-ui); }
+    .passo[data-ativo] .passo-titulo, .passo[data-ativo] .passo-desc, .passo[data-ativo] .passo-detalhes { opacity: 1; }
+    .passo-detalhes li { translate: -6px 0; transition: translate var(--dur-slow) var(--ease-soft); }
+    .passo[data-ativo] .passo-detalhes li { translate: 0 0; }
     .passo[data-ativo] .passo-n { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); scale: 1.08; }
     .passo-titulo { font-size: clamp(1.6rem, 1rem + 1.5vw, 2.4rem); }
     .janela--celular { display: none; }

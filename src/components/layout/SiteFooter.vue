@@ -9,18 +9,16 @@ import { useAuthStore } from '@/stores/auth'
 import AppIcon from '@/components/kit/AppIcon.vue'
 import DotWordmark from '@/components/ui/DotWordmark.vue'
 import { scrollToTop } from '@/motion/useMotion'
-import { ref } from 'vue'
 
 const auth = useAuthStore()
 const year = new Date().getFullYear()
 const codigo = ['G', 'R', '9', '-', 'V', '9', 'V']
-const formado = ref(false)
 </script>
 
 <template>
   <footer class="footer">
-    <div class="container inner">
-      <section class="convite" aria-labelledby="convite-titulo">
+    <section class="convite" aria-labelledby="convite-titulo">
+      <div class="container convite-inner">
         <div class="convite-texto">
           <h2 id="convite-titulo" class="convite-titulo">A próxima aula começa com <em class="serif">um código.</em></h2>
           <p class="convite-lead">Crie a turma agora e passe o código no quadro. Em um minuto os alunos já estão dentro.</p>
@@ -39,38 +37,28 @@ const formado = ref(false)
           </span>
           <span class="codigo-entrar">Entrar na turma <AppIcon name="arrowRight" /></span>
         </div>
-      </section>
-
-      <div class="meio">
-        <div class="marca-col">
-          <p class="brand"><span class="sinal serif" aria-hidden="true">§</span>{{ site.name }}</p>
-          <p class="muted">{{ site.tagline }}.</p>
-          <p class="muted origem">Nasceu num curso técnico de Informática para Internet, de professor para professor.</p>
-        </div>
-        <nav v-for="col in site.footer" :key="col.title" class="col" :aria-label="col.title">
-          <p class="col-titulo">{{ col.title }}</p>
-          <ul role="list">
-            <li v-for="link in col.links" :key="link.to"><RouterLink :to="link.to" class="col-link">{{ link.label }}</RouterLink></li>
-          </ul>
-        </nav>
-        <button type="button" class="topo" @click="scrollToTop()">
-          <AppIcon name="arrowRight" class="topo-ico" /> Voltar ao topo
-        </button>
       </div>
+    </section>
 
-      <div class="quadro" :data-formado="formado || undefined">
-        <div class="quadro-topo" aria-hidden="true">
-          <span class="giz">Aula 01</span>
-          <span class="giz">{{ new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }) }}</span>
-        </div>
-        <DotWordmark :text="site.name" class="quadro-nome" @formado="formado = $event" />
-        <p class="quadro-dica" aria-hidden="true">
-          <span class="dica-parado">Passe o mouse ou toque no quadro</span>
-          <span class="dica-formado">Turma reunida.</span>
-        </p>
+    <div class="container meio">
+      <div class="marca-col">
+        <p class="brand"><span class="sinal serif" aria-hidden="true">§</span>{{ site.name }}</p>
+        <p class="muted">{{ site.tagline }}.</p>
       </div>
+      <nav v-for="col in site.footer" :key="col.title" class="col" :aria-label="col.title">
+        <p class="col-titulo">{{ col.title }}</p>
+        <ul role="list">
+          <li v-for="link in col.links" :key="link.to"><RouterLink :to="link.to" class="col-link">{{ link.label }}</RouterLink></li>
+        </ul>
+      </nav>
+      <button type="button" class="topo" @click="scrollToTop()">
+        <AppIcon name="arrowRight" class="topo-ico" /> Voltar ao topo
+      </button>
+    </div>
 
-      <div class="bottom">
+    <div class="quadro">
+      <DotWordmark :text="site.name" />
+      <div class="container bottom">
         <span>© {{ year }} {{ site.name }}</span>
         <span>Feito para professores e alunos</span>
       </div>
@@ -80,15 +68,13 @@ const formado = ref(false)
 
 <style scoped>
 @layer components {
-  .footer { padding-block: var(--space-16) var(--space-6); border-block-start: var(--line); }
-  .inner { display: grid; gap: var(--space-16); }
+  .footer { display: grid; background: var(--color-bg); }
 
   /* Convite azul */
   .convite {
     --tinta: oklch(16% 0.03 262);
-    position: relative; display: grid; gap: var(--space-8); overflow: hidden; isolation: isolate;
-    padding: clamp(1.75rem, 1rem + 3vw, 3.5rem);
-    border-radius: var(--radius-lg);
+    position: relative; overflow: hidden; isolation: isolate;
+    padding-block: clamp(4rem, 2rem + 8vw, 9rem);
     background: linear-gradient(135deg, oklch(74% 0.14 252), oklch(62% 0.17 262));
     color: var(--tinta);
   }
@@ -97,10 +83,11 @@ const formado = ref(false)
     background: repeating-linear-gradient(180deg, transparent 0 2.1rem, oklch(100% 0 0 / 0.35) 2.1rem calc(2.1rem + 1px));
     mask-image: linear-gradient(90deg, transparent 30%, #000);
   }
+  .convite-inner { display: grid; gap: var(--space-12); align-items: center; }
   .convite-texto { display: grid; gap: var(--space-4); justify-items: start; align-content: center; }
-  .convite-titulo { max-inline-size: 16ch; font-size: clamp(2rem, 1.2rem + 2.8vw, 3.6rem); line-height: 0.98; letter-spacing: -0.045em; text-wrap: balance; }
+  .convite-titulo { max-inline-size: 14ch; font-size: clamp(2.6rem, 1.2rem + 5vw, 6.4rem); line-height: 0.98; letter-spacing: -0.045em; text-wrap: balance; }
   .convite-titulo em { font-weight: 400; letter-spacing: -0.02em; }
-  .convite-lead { max-inline-size: 38ch; color: oklch(22% 0.04 262); font-size: var(--text-md); }
+  .convite-lead { max-inline-size: 40ch; color: oklch(22% 0.04 262); font-size: var(--text-lg); }
   .convite-acoes { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-block-start: var(--space-2); }
   .btn {
     display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: 3rem; padding: 0 var(--space-6);
@@ -140,11 +127,11 @@ const formado = ref(false)
   }
   @media (width >= 56rem) {
     .convite-codigo { rotate: -1.5deg; }
-    .convite { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--space-12); }
+    .convite-inner { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--space-16); }
   }
 
   /* Links */
-  .meio { display: grid; gap: var(--space-8); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .meio { display: grid; gap: var(--space-8); padding-block: var(--space-16); grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .marca-col { grid-column: 1 / -1; display: grid; gap: var(--space-3); align-content: start; max-inline-size: 30rem; }
   .brand { display: flex; align-items: baseline; gap: var(--space-2); font: 800 var(--text-lg) / 1 var(--font-display); letter-spacing: -0.03em; }
   .sinal { color: var(--color-accent); font-style: italic; font-weight: 400; }
@@ -174,42 +161,12 @@ const formado = ref(false)
     .topo { justify-self: end; }
   }
 
-  /* Quadro escuro com o nome em pontos */
-  .quadro {
-    position: relative; overflow: hidden; isolation: isolate;
-    display: grid; gap: var(--space-2);
-    padding: var(--space-6) clamp(var(--space-4), 3vw, var(--space-12)) var(--space-6);
-    border-radius: var(--radius-lg);
-    background:
-      radial-gradient(120% 90% at 50% 0%, oklch(30% 0.03 258), transparent 70%),
-      oklch(17% 0.012 258);
-    box-shadow: inset 0 0 0 1px oklch(100% 0 0 / 0.06), 0 40px 80px -40px oklch(10% 0.03 260 / 0.6);
-    color: oklch(85% 0.01 255);
-  }
-  .quadro::before {
-    content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.5;
-    background-image:
-      linear-gradient(oklch(100% 0 0 / 0.035) 1px, transparent 1px),
-      linear-gradient(90deg, oklch(100% 0 0 / 0.035) 1px, transparent 1px);
-    background-size: 2.5rem 2.5rem;
-    mask-image: radial-gradient(80% 80% at 50% 50%, #000, transparent);
-  }
-  .quadro::after {
-    content: ""; position: absolute; inset: auto 8% 0; block-size: 6px; z-index: -1;
-    border-radius: 3px 3px 0 0; background: oklch(28% 0.01 258);
-  }
-  .quadro-topo { display: flex; justify-content: space-between; }
-  .giz { color: oklch(68% 0.02 255); font: 500 var(--text-xs) / 1 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; }
-  .quadro-nome { margin-block: calc(var(--space-2) * -1); }
-  .quadro-dica { position: relative; justify-self: stretch; block-size: 1.2em; text-align: center; font: 500 var(--text-sm) / 1.2 var(--font-mono); }
-  .quadro-dica > span { position: absolute; inset: 0; transition: opacity var(--dur-base) var(--ease-soft), translate var(--dur-base) var(--ease-soft); }
-  .dica-parado { color: oklch(68% 0.02 255); }
-  .dica-formado { color: oklch(80% 0.12 250); opacity: 0; translate: 0 6px; }
-  .quadro[data-formado] .dica-parado { opacity: 0; translate: 0 -6px; }
-  .quadro[data-formado] .dica-formado { opacity: 1; translate: 0 0; }
+  /* Quadro com o nome em pontos: largura inteira, só cinza escuro e os pontos */
+  .quadro { display: grid; gap: var(--space-8); padding-block: var(--space-12) var(--space-6); background: oklch(17% 0.006 260); }
+
   .bottom {
     display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-8);
-    padding-block-start: var(--space-6); border-block-start: var(--line);
+    padding-block-start: var(--space-6);
     color: var(--color-text-muted); font-size: var(--text-sm);
   }
 

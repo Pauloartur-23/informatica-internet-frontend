@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Página inicial: topo com foto e véu cinza, faixa corrida, "do código à nota" (passos com a janela
- * do app que troca ao rolar), para quem é, provas, faixa de foto e perguntas. O convite final fica no rodapé.
+ * do app que troca ao rolar), provas, faixa de foto e perguntas. O convite final fica no rodapé.
  */
 import HeroSection from '@/components/sections/HeroSection.vue'
 import ComoFunciona from '@/components/sections/ComoFunciona.vue'
@@ -26,27 +26,6 @@ const auth = useAuthStore()
     <MarqueeStrip :items="home.marquee" />
 
     <ComoFunciona :passos="home.passos" />
-
-    <!-- Para quem -->
-    <section class="section section--alt">
-      <div class="container publicos-wrap">
-        <SectionHeading align="center" title="Feito para os dois lados da" highlight="sala" />
-        <div class="publicos">
-          <article v-for="p in home.publicos" :key="p.quem" class="publico" data-fade>
-            <figure class="publico-foto">
-              <img :src="p.foto.src" :alt="p.foto.alt" loading="lazy" decoding="async" />
-              <figcaption class="publico-capa">
-                <span class="publico-quem">{{ p.quem }}</span>
-                <h3 class="publico-titulo">{{ p.titulo }}</h3>
-              </figcaption>
-            </figure>
-            <ul role="list" class="publico-itens">
-              <li v-for="item in p.itens" :key="item"><span class="publico-check"><AppIcon name="check" /></span>{{ item }}</li>
-            </ul>
-          </article>
-        </div>
-      </div>
-    </section>
 
     <!-- Provas -->
     <section id="provas" class="section">
@@ -82,6 +61,7 @@ const auth = useAuthStore()
     <!-- Faixa de foto -->
     <section class="faixa" aria-label="De onde veio">
       <img :src="home.turma.foto.src" :alt="home.turma.foto.alt" loading="lazy" decoding="async" class="faixa-foto" data-parallax="0.08" />
+      <img :src="home.turma.foto.src" alt="" loading="lazy" decoding="async" class="faixa-foto faixa-desfoque" aria-hidden="true" />
       <div class="faixa-veu" />
       <p class="container faixa-frase" data-fade>{{ home.turma.frase }}</p>
     </section>
@@ -103,27 +83,6 @@ const auth = useAuthStore()
 
 <style scoped>
 @layer components {
-  /* Para quem */
-  .publicos-wrap { display: grid; gap: var(--space-12); }
-  .publicos { display: grid; gap: var(--space-8); }
-  .publico { display: grid; gap: var(--space-6); align-content: start; }
-  .publico-foto { position: relative; margin: 0; overflow: hidden; border-radius: var(--radius-lg); background: var(--color-surface-2); }
-  .publico-foto img { inline-size: 100%; aspect-ratio: 4 / 3; object-fit: cover; filter: saturate(0.85); transition: scale 1.2s var(--ease-soft); }
-  .publico-foto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, oklch(12% 0.01 260 / 0.9), transparent 60%); }
-  @media (hover: hover) { .publico:hover .publico-foto img { scale: 1.04; } }
-  .publico-capa { position: absolute; inset: auto 0 0; z-index: 1; display: grid; gap: var(--space-2); padding: var(--space-6); color: oklch(97% 0.005 85); }
-  .publico-quem { inline-size: fit-content; padding: 0.3rem 0.75rem; border-radius: var(--radius-full); background: oklch(100% 0 0 / 0.14); backdrop-filter: blur(8px); font-size: var(--text-xs); font-weight: 700; }
-  .publico-titulo { max-inline-size: 20ch; font-size: clamp(1.5rem, 1rem + 1.4vw, 2.2rem); letter-spacing: -0.035em; line-height: 1.02; }
-  .publico-itens { display: grid; gap: var(--space-3); padding-inline: var(--space-2); }
-  .publico-itens li { display: flex; align-items: center; gap: var(--space-3); }
-  .publico-check { display: grid; place-items: center; flex: none; inline-size: 1.6rem; aspect-ratio: 1; border-radius: 50%; background: color-mix(in oklch, var(--color-accent) 18%, transparent); color: var(--color-accent-text); }
-  .publico-check :deep(svg) { inline-size: 0.9rem; }
-  @media (width >= 48rem) {
-    .publicos { grid-template-columns: 1fr 1fr; gap: var(--space-8); }
-    .publico-itens { grid-template-columns: 1fr 1fr; gap: var(--space-3) var(--space-6); }
-    .publico-itens li { align-items: flex-start; font-size: var(--text-sm); }
-  }
-
   /* Provas */
   .prova { display: grid; gap: var(--space-12); align-items: center; }
   .prova-foto { position: relative; margin: 0; padding-block-end: var(--space-12); }
@@ -155,7 +114,19 @@ const auth = useAuthStore()
   /* Faixa de foto */
   .faixa { position: relative; display: grid; place-items: center; min-block-size: clamp(20rem, 45vw, 32rem); overflow: clip; background: var(--color-surface-2); }
   .faixa-foto { position: absolute; inset: -8% 0; inline-size: 100%; block-size: 116%; object-fit: cover; filter: saturate(0.75); }
-  .faixa-veu { position: absolute; inset: 0; background: oklch(14% 0.02 260 / 0.62); }
+  .faixa { min-block-size: clamp(24rem, 52vw, 38rem); background: var(--color-bg); }
+  /* Cópia desfocada nas bordas de cima e de baixo, para a foto emendar no cinza escuro das seções vizinhas */
+  .faixa-desfoque {
+    filter: blur(22px) saturate(0.6); scale: 1.06;
+    mask-image: linear-gradient(180deg, #000 0%, transparent 28%, transparent 62%, #000 100%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 28%, transparent 62%, #000 100%);
+  }
+  .faixa-veu {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(180deg, var(--color-bg) 0%, transparent 22%, transparent 64%, var(--color-bg) 100%),
+      oklch(14% 0.02 260 / 0.55);
+  }
   .faixa-frase {
     position: relative; max-inline-size: 24ch; margin-inline: auto; padding-block: var(--space-12); text-align: center; text-wrap: balance;
     font: italic 400 clamp(1.8rem, 1.2rem + 2.4vw, 3.4rem) / 1.08 var(--font-serif); color: oklch(97% 0.01 255);

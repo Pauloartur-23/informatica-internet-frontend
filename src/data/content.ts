@@ -15,10 +15,10 @@ export const home = {
   marquee: ['GR9-V9V', 'Prova 1 · 40 min', 'Lista de exercícios', 'v-for ou v-if?', 'Entregue às 23:58', 'Nota liberada', 'Aula 3 · Rotas', 'npm run dev'],
 
   passos: [
-    { n: '1', titulo: 'Crie a turma', texto: 'Nome, matéria e uma cor. Você vira o professor na hora e a turma ganha um código de seis letras.' },
-    { n: '2', titulo: 'Passe o código', texto: 'Escreva no quadro ou mande o link no grupo. O aluno cria a conta, digita o código e já está dentro.' },
-    { n: '3', titulo: 'Lance a atividade', texto: 'Aula, tarefa ou prova, com prazo. O mural avisa a turma e deixa no topo o que vence primeiro.' },
-    { n: '4', titulo: 'Corrija e libere a nota', texto: 'As objetivas se corrigem sozinhas. Você revisa as discursivas e libera as notas quando quiser.' },
+    { n: '1', titulo: 'Crie a turma', texto: 'Nome, matéria e uma cor. Você vira o professor na hora e a turma ganha um código de seis letras.', detalhes: ['Leva menos de um minuto', 'Capa com a cor da matéria', 'Pode chamar outro professor'] },
+    { n: '2', titulo: 'Passe o código', texto: 'Escreva no quadro ou mande o link no grupo. O aluno cria a conta, digita o código e já está dentro.', detalhes: ['Não precisa de e-mail da escola', 'Link direto para o grupo', 'Troque o código quando quiser'] },
+    { n: '3', titulo: 'Lance a atividade', texto: 'Aula, tarefa ou prova, com prazo. O mural avisa a turma e deixa no topo o que vence primeiro.', detalhes: ['Texto, código, vídeo e imagem', 'Rascunho até você publicar', 'Prazo com aviso no mural'] },
+    { n: '4', titulo: 'Corrija e libere a nota', texto: 'As objetivas se corrigem sozinhas. Você revisa as discursivas e libera as notas quando quiser.', detalhes: ['Objetivas corrigidas na hora', 'Comentário em cada entrega', 'Nota liberada de uma vez'] },
   ],
 
   publicos: [

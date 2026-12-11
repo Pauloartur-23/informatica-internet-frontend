@@ -49,7 +49,7 @@ function montarPontos() {
   // Tamanho da fonte para a palavra ocupar ~86% da largura; o quadro tem folga em volta
   const medidor = document.createElement('canvas').getContext('2d')!
   medidor.font = `800 100px ${familia}`
-  const tamanho = Math.max(40, (largura * 0.8 / medidor.measureText(texto).width) * 100)
+  const tamanho = Math.max(40, (Math.min(largura * 0.76, 1300) / medidor.measureText(texto).width) * 100)
   altura = Math.round(tamanho * 1.12)
 
   tela.value.width = largura * dpr
