@@ -13,7 +13,25 @@ defineProps<{ passos: { n: string; titulo: string; texto: string; detalhes?: str
 
 const ativo = ref(0)
 const itens = ref<HTMLElement[]>([])
+const lista = ref<HTMLElement>()
 let obs: IntersectionObserver | undefined
+
+// Linha que liga os números: vai do 1º ao último círculo e se enche de azul conforme a página rola
+const linha = ref({ topo: 0, alt: 0, cheio: 0 })
+let quadro = 0
+function medirLinha() {
+  quadro = 0
+  const ol = lista.value
+  const nums = ol?.querySelectorAll<HTMLElement>('.passo-n')
+  if (!ol || !nums?.length) return
+  const base = ol.getBoundingClientRect().top
+  const centro = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2 - base }
+  const topo = centro(nums[0]!)
+  const alt = centro(nums[nums.length - 1]!) - topo
+  const meio = innerHeight * 0.55 - base - topo
+  linha.value = { topo, alt, cheio: Math.min(1, Math.max(0, meio / Math.max(1, alt))) }
+}
+const agendar = () => { if (!quadro) quadro = requestAnimationFrame(medirLinha) }
 
 onMounted(() => {
   obs = new IntersectionObserver(
@@ -23,8 +41,16 @@ onMounted(() => {
     { rootMargin: '-45% 0px -45% 0px' },
   )
   itens.value.forEach((el) => obs!.observe(el))
+  medirLinha()
+  addEventListener('scroll', agendar, { passive: true })
+  addEventListener('resize', agendar)
 })
-onBeforeUnmount(() => obs?.disconnect())
+onBeforeUnmount(() => {
+  obs?.disconnect()
+  cancelAnimationFrame(quadro)
+  removeEventListener('scroll', agendar)
+  removeEventListener('resize', agendar)
+})
 
 const enderecos = ['sala / nova turma', 'sala / entrar', 'sala / 3º B / mural', 'sala / 3º B / prova 1 / entregas']
 </script>
@@ -35,12 +61,13 @@ const enderecos = ['sala / nova turma', 'sala / entrar', 'sala / 3º B / mural',
       <SectionHeading align="center" title="Do código da turma à" highlight="nota" lead="Quatro passos, do primeiro dia de aula ao boletim." />
 
       <div class="como-grid">
-        <ol class="passos" role="list">
+        <ol ref="lista" class="passos" role="list" :style="{ '--linha-topo': `${linha.topo}px`, '--linha-alt': `${linha.alt}px`, '--linha-cheio': linha.cheio }">
+          <li class="linha" aria-hidden="true"><span /></li>
           <li
             v-for="(p, i) in passos" :key="p.n" ref="itens" :data-i="i" class="passo"
             :data-ativo="ativo === i || undefined" :aria-current="ativo === i ? 'step' : undefined"
           >
-            <span class="passo-n" aria-hidden="true">{{ p.n }}</span>
+            <span class="passo-n" aria-hidden="true" :data-passou="i < ativo || undefined">{{ p.n }}</span>
             <div class="passo-texto">
               <h3 class="passo-titulo">{{ p.titulo }}</h3>
               <p class="passo-desc">{{ p.texto }}</p>
@@ -82,10 +109,10 @@ const enderecos = ['sala / nova turma', 'sala / entrar', 'sala / 3º B / mural',
     border: 1px solid var(--color-line); background: var(--color-bg); color: var(--color-text-muted);
     font: 700 var(--text-sm) / 1 var(--font-display); transition: all var(--dur-base) var(--ease-soft);
   }
-  .passo:not(:last-child)::before {
-    content: ""; position: absolute; inset: calc(var(--space-6) + 2.5rem) auto calc(var(--space-6) * -1 + 0px) calc(1.25rem - 0.5px);
-    inline-size: 1px; background: var(--color-line);
-  }
+  /* Linha contínua do 1º ao último número; o azul enche conforme a rolagem */
+  .linha { position: absolute; inset-inline-start: calc(1.25rem - 1px); inset-block-start: var(--linha-topo); block-size: var(--linha-alt); inline-size: 2px; border-radius: 1px; background: var(--color-line); pointer-events: none; }
+  .linha span { display: block; inline-size: 100%; block-size: 100%; border-radius: inherit; background: linear-gradient(180deg, var(--signal-400, var(--color-accent)), var(--color-accent)); box-shadow: 0 0 12px color-mix(in srgb, var(--color-accent) 60%, transparent); transform-origin: top; scale: 1 var(--linha-cheio); }
+  .passo-n { z-index: 1; }
   .passo-texto { display: grid; gap: var(--space-2); align-content: start; padding-block-start: 0.35rem; }
   .passo-titulo { font-size: var(--text-xl); letter-spacing: -0.035em; line-height: 1.05; transition: color var(--dur-base) var(--ease-ui); }
   .passo-desc { max-inline-size: 40ch; color: var(--color-text-muted); }
@@ -176,16 +203,17 @@ const enderecos = ['sala / nova turma', 'sala / entrar', 'sala / 3º B / mural',
   /* Computador: passos com rolagem + janela presa */
   @media (width >= 64rem) {
     .como-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-16); }
-    .passo { min-block-size: 62vh; align-content: center; padding-block: 0; }
-    .passo:not(:last-child)::before { inset: calc(50% + 1.25rem) auto calc(-50% + 1.25rem) calc(1.25rem - 0.5px); }
+    .passo { min-block-size: 50vh; align-content: center; padding-block: 0; }
+    .passo:last-of-type { min-block-size: 40vh; }
     .passo-titulo, .passo-desc, .passo-detalhes { opacity: 0.4; transition: opacity var(--dur-base) var(--ease-ui); }
     .passo[data-ativo] .passo-titulo, .passo[data-ativo] .passo-desc, .passo[data-ativo] .passo-detalhes { opacity: 1; }
     .passo-detalhes li { translate: -6px 0; transition: translate var(--dur-slow) var(--ease-soft); }
     .passo[data-ativo] .passo-detalhes li { translate: 0 0; }
+    .passo-n[data-passou] { border-color: var(--color-accent); color: var(--color-accent-text); }
     .passo[data-ativo] .passo-n { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); scale: 1.08; }
     .passo-titulo { font-size: clamp(1.6rem, 1rem + 1.5vw, 2.4rem); }
     .janela--celular { display: none; }
-    .palco { position: sticky; inset-block-start: calc(50vh - 15rem); display: grid; gap: var(--space-4); align-self: start; margin-block: 16vh; }
+    .palco { position: sticky; inset-block-start: calc(50vh - 15rem); display: grid; gap: var(--space-4); align-self: start; margin-block: 8vh; }
     .palco .janela { box-shadow: 0 40px 80px -40px oklch(0% 0 0 / 0.65); }
     .pontos { display: flex; justify-content: center; gap: var(--space-2); }
     .pontos i { inline-size: 6px; block-size: 6px; border-radius: 3px; background: var(--color-surface-2); transition: inline-size var(--dur-base) var(--ease-soft), background-color var(--dur-fast) var(--ease-ui); }

@@ -101,6 +101,8 @@ export const router = createRouter({
     { path: '/500', name: '500', component: () => import('@/views/system/ServerErrorView.vue'), meta: { title: 'Erro no servidor', layout: 'bare' } },
     { path: '/offline', name: 'offline', component: () => import('@/views/system/OfflineView.vue'), meta: { title: 'Sem conexão', layout: 'bare' } },
 
+    { path: '/termos', name: 'termos', component: () => import('@/views/legal/LegalView.vue'), meta: { title: 'Termos de uso' } },
+    { path: '/privacidade', name: 'privacidade', component: () => import('@/views/legal/LegalView.vue'), meta: { title: 'Política de privacidade' } },
     { path: '/:pathMatch(.*)*', name: 'nao-encontrado', component: () => import('@/views/NotFoundView.vue'), meta: { title: 'Não encontrado' } },
   ],
   // O App cuida do scroll (topo na troca de página, âncora quando tem #)

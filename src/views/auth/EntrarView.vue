@@ -48,6 +48,7 @@ async function submit() {
     <div class="auth-form">
       <FormAlert v-if="google.erro.value" tone="error">{{ google.erro.value }}</FormAlert>
       <GoogleButton :carregando="google.carregando.value" @credencial="google.comCredencial" @erro="google.falhou" />
+      <p class="auth-aviso">Ao continuar com o Google, você aceita os <RouterLink to="/termos" target="_blank" class="auth-link">Termos de uso</RouterLink> e a <RouterLink to="/privacidade" target="_blank" class="auth-link">Política de privacidade</RouterLink>.</p>
       <p class="auth-ou">ou com e-mail</p>
     </div>
 

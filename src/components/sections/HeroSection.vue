@@ -244,7 +244,10 @@ onUnmounted(() => ctx?.revert())
     inset: 0; object-fit: contain; object-position: center;
     padding: var(--space-8) var(--space-8) var(--space-16) 0;
     filter: drop-shadow(0 30px 60px oklch(10% 0.05 260 / 0.45));
+    animation: hero-flutuar 7s ease-in-out 1.6s infinite;
   }
+  @keyframes hero-flutuar { 50% { translate: 0 -12px; } }
+  @media (prefers-reduced-motion: reduce) { .hero[data-ilustracao] .hero-media img { animation: none; } }
   .hero[data-ilustracao]::after { block-size: 12%; }
   /* Degradê da cor cinza até o transparente, passando só pela borda do desenho */
   .hero[data-ilustracao] { --veu: oklch(19% 0.025 265); }
@@ -259,9 +262,11 @@ onUnmounted(() => ctx?.revert())
   @media (width >= 64rem) { .hero[data-ilustracao] .hero-content { padding-inline-start: 0; } }
   @media (width < 64rem) {
     .hero[data-ilustracao] { align-items: end; }
-    .hero[data-ilustracao] .hero-media { inset: var(--header-h) 0 auto 0; inline-size: 100%; block-size: 42%; }
+    .hero[data-ilustracao] .hero-media { inset: var(--header-h) 0 auto 0; inline-size: 100%; block-size: 34%; }
     .hero[data-ilustracao] .hero-media img { padding: var(--space-4); }
-    .hero[data-ilustracao] .hero-content { padding-block-start: 44vh; }
+    .hero[data-ilustracao] .hero-content { padding-block-start: 36vh; }
+    .hero[data-ilustracao] { padding-block-end: var(--space-12); }
+    .hero[data-ilustracao] .hero-cue { display: none; }
     .hero[data-ilustracao] .hero-veu { display: none; }
   }
 }

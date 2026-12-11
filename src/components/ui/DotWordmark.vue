@@ -1,10 +1,9 @@
 <script setup lang="ts">
 /**
  * Nome do site feito de pontinhos, num "quadro" (canvas).
- * Parado: os pontos ficam espalhados pelo quadro inteiro, flutuando devagar, em cinza.
- * Com o mouse em cima: cada ponto voa (uns mais rápidos, outros mais lentos) até formar a palavra,
- * ganhando um degradê de azul; perto do cursor eles fogem e acendem, com um brilho em volta.
- * No celular (sem hover), a palavra se forma quando o quadro aparece na tela e o toque faz o efeito.
+ * Quando o quadro aparece na tela, os pontos espalhados voam até formar a palavra, que fica em cinza.
+ * Com o mouse em cima: a palavra ganha um degradê de azul e, perto do cursor, os pontos fogem e acendem,
+ * com um brilho em volta. No celular (sem hover), o toque faz o mesmo efeito.
  * Com "reduzir movimento", a palavra aparece pronta, sem animação.
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -25,6 +24,7 @@ let palavraX1 = 1
 let raf = 0
 let montado = false
 let visivel = false
+let aceso = false
 let mouse = { x: -9999, y: -9999, dentro: false }
 let cores = { base: '#777', a: '#6aa8ff', b: '#3b6fe0' }
 const reduzido = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -155,10 +155,10 @@ function desenhar(agora: number) {
   }
 
   const r = Math.max(1, props.gap * 0.28)
-  if (!formado) {
+  if (!formado || !aceso) {
     ctx.fillStyle = cores.base
     for (const p of pontos) {
-      ctx.globalAlpha = 0.35 + 0.25 * Math.sin(agora / 900 + p.fase) ** 2 + p.luz * 0.4
+      ctx.globalAlpha = formado ? 0.6 + p.luz * 0.4 : 0.35 + 0.25 * Math.sin(agora / 900 + p.fase) ** 2 + p.luz * 0.4
       ctx.beginPath()
       ctx.arc(p.x, p.y, r * (1 + p.luz * 0.5), 0, Math.PI * 2)
       ctx.fill()
@@ -203,7 +203,13 @@ function acordar() {
 function formar(sim: boolean) {
   if (montado === sim) return
   montado = sim
+  acordar()
+}
+function acender(sim: boolean) {
+  if (aceso === sim) return
+  aceso = sim
   emit('formado', sim)
+  desenhar(performance.now())
   acordar()
 }
 
@@ -211,11 +217,12 @@ function onMove(e: PointerEvent) {
   const r = tela.value!.getBoundingClientRect()
   mouse = { x: e.clientX - r.left, y: e.clientY - r.top, dentro: true }
   formar(true)
+  acender(true)
   acordar()
 }
 function onLeave() {
   mouse.dentro = false
-  if (!semHover) formar(false)
+  if (!semHover) acender(false)
   acordar()
 }
 
@@ -228,7 +235,7 @@ onMounted(async () => {
   obsTamanho.observe(caixa.value!)
   obsVisivel = new IntersectionObserver(([e]) => {
     visivel = !!e?.isIntersecting
-    if (visivel && semHover) formar(true)
+    if (visivel) formar(true)
     if (visivel) acordar()
   }, { threshold: 0.35 })
   obsVisivel.observe(caixa.value!)

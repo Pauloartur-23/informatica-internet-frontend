@@ -9,9 +9,11 @@ import { useAuthStore } from '@/stores/auth'
 import AppIcon from '@/components/kit/AppIcon.vue'
 import DotWordmark from '@/components/ui/DotWordmark.vue'
 import { scrollToTop } from '@/motion/useMotion'
+import { useCookies } from '@/composables/useCookies'
 
 const auth = useAuthStore()
 const year = new Date().getFullYear()
+const { reabrir } = useCookies()
 const codigo = ['G', 'R', '9', '-', 'V', '9', 'V']
 </script>
 
@@ -20,7 +22,7 @@ const codigo = ['G', 'R', '9', '-', 'V', '9', 'V']
     <section class="convite" aria-labelledby="convite-titulo">
       <div class="container convite-inner">
         <div class="convite-texto">
-          <h2 id="convite-titulo" class="convite-titulo">A próxima aula começa com <em class="serif">um código.</em></h2>
+          <h2 id="convite-titulo" class="convite-titulo">A próxima aula começa com um código.</h2>
           <p class="convite-lead">Crie a turma agora e passe o código no quadro. Em um minuto os alunos já estão dentro.</p>
           <div class="convite-acoes">
             <RouterLink v-if="auth.isLoggedIn" to="/turmas" class="btn btn--cheio">Ir para minhas turmas <AppIcon name="arrowRight" /></RouterLink>
@@ -60,7 +62,11 @@ const codigo = ['G', 'R', '9', '-', 'V', '9', 'V']
       <DotWordmark :text="site.name" />
       <div class="container bottom">
         <span>© {{ year }} {{ site.name }}</span>
-        <span>Feito para professores e alunos</span>
+        <nav class="legal" aria-label="Termos e privacidade">
+          <RouterLink to="/termos">Termos de uso</RouterLink>
+          <RouterLink to="/privacidade">Privacidade</RouterLink>
+          <button type="button" @click="reabrir">Cookies</button>
+        </nav>
       </div>
     </div>
   </footer>
@@ -169,6 +175,10 @@ const codigo = ['G', 'R', '9', '-', 'V', '9', 'V']
     padding-block-start: var(--space-6);
     color: var(--color-text-muted); font-size: var(--text-sm);
   }
+
+  .legal { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); }
+  .legal a, .legal button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+  @media (hover: hover) { .legal a:hover, .legal button:hover { color: var(--color-accent-text); } }
 
   @media (prefers-reduced-motion: reduce) { .tecla { animation: none; } }
 }

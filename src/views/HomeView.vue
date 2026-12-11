@@ -9,6 +9,7 @@ import SectionHeading from '@/components/ui/SectionHeading.vue'
 import MarqueeStrip from '@/components/ui/MarqueeStrip.vue'
 import AppIcon from '@/components/kit/AppIcon.vue'
 import { home } from '@/data/content'
+import { RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 defineProps<{ ready: boolean }>()
@@ -47,7 +48,7 @@ const auth = useAuthStore()
           </div>
         </figure>
         <div class="prova-texto">
-          <SectionHeading title="Ninguém espia a" highlight="resposta" lead="Prova com tempo, ordem embaralhada e correção automática. E o gabarito nunca chega no navegador do aluno antes da hora." />
+          <SectionHeading title="Ninguém espia a resposta" lead="Prova com tempo, ordem embaralhada e correção automática. E o gabarito nunca chega no navegador do aluno antes da hora." />
           <ul class="pontos" role="list">
             <li v-for="p in home.prova.pontos" :key="p.titulo" class="ponto" data-fade>
               <span class="ponto-ico"><AppIcon :name="p.icone" /></span>
@@ -59,18 +60,30 @@ const auth = useAuthStore()
       </div>
     </section>
 
-    <!-- Faixa de foto -->
-    <section class="faixa" aria-label="De onde veio">
+    <!-- De onde veio: faixa clara com a frase grande -->
+    <section class="faixa" data-theme="light" aria-label="De onde veio">
       <img :src="home.turma.foto.src" :alt="home.turma.foto.alt" loading="lazy" decoding="async" class="faixa-foto" data-parallax="0.08" />
       <img :src="home.turma.foto.src" alt="" loading="lazy" decoding="async" class="faixa-foto faixa-desfoque" aria-hidden="true" />
       <div class="faixa-veu" />
-      <p class="container faixa-frase" data-fade>{{ home.turma.frase }}</p>
+      <figure class="container faixa-citacao" data-fade>
+        <span class="faixa-aspas" aria-hidden="true">“</span>
+        <blockquote class="faixa-frase">{{ home.turma.frase }}</blockquote>
+        <figcaption class="faixa-autor">{{ home.turma.origem }}</figcaption>
+      </figure>
     </section>
 
     <!-- Perguntas -->
     <section id="perguntas" class="section">
       <div class="container faq">
-        <SectionHeading align="center" title="Perguntas de quem" highlight="ainda não usa" />
+        <div class="faq-lado">
+          <SectionHeading title="Perguntas de quem ainda não usa" lead="O que professores e alunos mais perguntam antes de criar a conta." />
+          <img v-if="home.duvida" :src="home.duvida.src" :alt="home.duvida.alt" :width="home.duvida.width" :height="home.duvida.height" loading="lazy" decoding="async" class="faq-ilustracao" />
+          <div class="faq-cartao">
+            <strong>Ainda tem dúvida?</strong>
+            <p class="muted">Criar a conta leva um minuto e é de graça. Dá para testar tudo numa turma de mentira antes de chamar os alunos.</p>
+            <RouterLink :to="auth.isLoggedIn ? '/turmas' : '/cadastro'" class="faq-botao">{{ auth.isLoggedIn ? 'Ir para minhas turmas' : 'Criar minha conta' }} <AppIcon name="arrowRight" /></RouterLink>
+          </div>
+        </div>
         <div class="faq-lista">
           <details v-for="q in home.perguntas" :key="q.p" class="faq-item">
             <summary>{{ q.p }}<span class="faq-mais" aria-hidden="true" /></summary>
@@ -112,36 +125,40 @@ const auth = useAuthStore()
   @media (width >= 48rem) { .pontos { grid-template-columns: 1fr 1fr; } .ponto { grid-template-columns: 1fr; } .ponto-ico { grid-row: auto; margin-block-end: var(--space-2); } }
   @media (width >= 64rem) { .prova { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-16); } }
 
-  /* Faixa de foto */
-  .faixa { position: relative; display: grid; place-items: center; min-block-size: clamp(20rem, 45vw, 32rem); overflow: clip; background: var(--color-surface-2); }
+  /* Menos vão entre as seções da home */
+  .home :deep(.section) { padding-block: clamp(4rem, 2rem + 5vw, 7.5rem); }
+
+  /* Faixa clara (tema claro só nesta seção) com a frase grande */
+  .faixa { position: relative; display: grid; place-items: center; min-block-size: clamp(24rem, 52vw, 38rem); overflow: clip; background: var(--color-bg); color: var(--color-text); }
   .faixa-foto { position: absolute; inset: -8% 0; inline-size: 100%; block-size: 116%; object-fit: cover; }
-  .faixa { min-block-size: clamp(24rem, 52vw, 38rem); background: var(--color-bg); }
-  /* Cópia desfocada nas bordas de cima e de baixo, para a foto emendar no cinza escuro das seções vizinhas */
   .faixa-desfoque {
     filter: blur(22px) saturate(0.6); scale: 1.06;
     mask-image: linear-gradient(180deg, #000 0%, transparent 22%, transparent 86%, #000 100%);
     -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 22%, transparent 86%, #000 100%);
   }
-  .faixa-veu {
-    position: absolute; inset: 0;
-    background:
-      linear-gradient(180deg, var(--color-bg) 0%, transparent 18%, transparent 84%, var(--color-bg) 100%),
-      oklch(14% 0.02 260 / 0.35);
-  }
+  .faixa-veu { position: absolute; inset: 0; background: linear-gradient(180deg, var(--color-bg) 0%, transparent 18%, transparent 84%, var(--color-bg) 100%); }
+  .faixa-citacao { position: relative; display: grid; justify-items: center; gap: var(--space-4); margin: 0 auto; text-align: center; align-self: start; padding-block: clamp(4rem, 7vw, 6.5rem) var(--space-6); }
+  .faixa-aspas { font: 800 clamp(5rem, 3rem + 6vw, 9rem) / 0.6 var(--font-display); color: var(--color-accent); block-size: 0.5em; }
   .faixa-frase {
-    position: relative; max-inline-size: 24ch; margin-inline: auto; padding-block: var(--space-12); text-align: center; text-wrap: balance;
-    font: italic 400 clamp(1.8rem, 1.2rem + 2.4vw, 3.4rem) / 1.08 var(--font-serif); color: oklch(97% 0.01 255);
-    align-self: start; padding-block: clamp(4rem, 7vw, 6.5rem) var(--space-6);
+    margin: 0; max-inline-size: 22ch; text-wrap: balance;
+    font: 700 clamp(2rem, 1.1rem + 3.4vw, 4.6rem) / 1.02 var(--font-display); letter-spacing: -0.04em;
   }
-  @media (width < 48rem) {
-    .faixa { min-block-size: 34rem; }
-    .faixa-foto { object-position: center 85%; }
-    .faixa-frase { padding-block-start: var(--space-12); font-size: 1.6rem; }
-  }
+  .faixa-autor { color: var(--color-text-muted); font: 600 var(--text-xs) / 1.4 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; }
 
-  /* Perguntas */
-  .faq { display: grid; gap: var(--space-12); max-inline-size: 52rem; }
+  /* Perguntas: título, desenho e convite à esquerda; lista à direita */
+  .faq { display: grid; gap: var(--space-12); align-items: start; }
+  .faq-lado { display: grid; gap: var(--space-8); justify-items: start; }
+  .faq-ilustracao { inline-size: min(100%, 24rem); block-size: auto; justify-self: center; filter: drop-shadow(0 24px 40px oklch(10% 0.05 260 / 0.45)); animation: flutuar 7s ease-in-out infinite; }
+  .faq-cartao { display: grid; gap: var(--space-3); justify-items: start; inline-size: 100%; padding: var(--space-6); border: 1px solid color-mix(in srgb, var(--color-accent) 35%, var(--color-line)); border-radius: var(--radius-lg); background: linear-gradient(150deg, color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)), var(--color-surface)); }
+  .faq-cartao strong { font: 700 var(--text-lg) / 1.15 var(--font-display); letter-spacing: -0.02em; }
+  .faq-botao { display: inline-flex; align-items: center; gap: var(--space-2); margin-block-start: var(--space-2); padding: 0.7rem var(--space-5, 1.25rem); border-radius: var(--radius-sm); background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; font-size: var(--text-sm); text-decoration: none; transition: background-color var(--dur-fast) var(--ease-ui); }
+  .faq-botao :deep(svg) { inline-size: 1rem; }
+  @media (hover: hover) { .faq-botao:hover { background: var(--color-accent-hover); } }
   .faq-lista { display: grid; gap: var(--space-3); }
+  @media (width >= 64rem) {
+    .faq { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-16); }
+    .faq-lado { position: sticky; inset-block-start: calc(var(--header-h) + var(--space-8)); }
+  }
   .faq-item { border: var(--line); border-radius: var(--radius-md); background: var(--color-surface); transition: border-color var(--dur-fast) var(--ease-ui); }
   .faq-item[open] { border-color: color-mix(in oklch, var(--color-accent) 50%, var(--color-line)); }
   .faq-item summary {
@@ -155,6 +172,10 @@ const auth = useAuthStore()
   .faq-item[open] .faq-mais::after { rotate: 0deg; }
   .faq-item p { max-inline-size: var(--measure); padding: 0 var(--space-6) var(--space-6); }
 
+  /* Desenhos flutuando devagar */
+  @keyframes flutuar { 50% { translate: 0 -10px; } }
+  @media (prefers-reduced-motion: reduce) { .faq-ilustracao, .home[data-ilustracao] .prova-foto img, .home[data-ilustracao] .faixa-foto { animation: none; } }
+
   /* Modo ilustração: desenhos com fundo transparente, mostrados inteiros e sem véu */
   .home[data-ilustracao] .prova-foto { display: grid; place-items: center; padding: 0; }
   .home[data-ilustracao] .prova-foto::before {
@@ -164,18 +185,21 @@ const auth = useAuthStore()
   .home[data-ilustracao] .prova-foto img {
     inline-size: min(100%, 30rem); aspect-ratio: auto; object-fit: contain; border-radius: 0; background: none;
     filter: drop-shadow(0 24px 40px oklch(10% 0.05 260 / 0.45));
+    animation: flutuar 6.5s ease-in-out infinite;
   }
   .home[data-ilustracao] .prova-cartao { display: none; }
 
   .home[data-ilustracao] .faixa {
     min-block-size: 0; gap: var(--space-8); padding-block: var(--space-16) var(--space-12);
-    background: radial-gradient(50% 60% at 50% 70%, color-mix(in oklch, var(--color-accent) 22%, transparent), transparent 70%), var(--color-bg);
+    padding-block: clamp(4rem, 2rem + 5vw, 7rem);
+    background: radial-gradient(50% 55% at 50% 75%, color-mix(in srgb, var(--color-accent) 16%, transparent), transparent 70%), var(--color-bg);
   }
   .home[data-ilustracao] .faixa-desfoque, .home[data-ilustracao] .faixa-veu { display: none; }
-  .home[data-ilustracao] .faixa-frase { order: -1; align-self: auto; padding: 0; }
+  .home[data-ilustracao] .faixa-citacao { order: -1; align-self: auto; padding: 0; }
   .home[data-ilustracao] .faixa-foto {
     position: relative; inset: auto; inline-size: min(92%, 56rem); block-size: auto; object-fit: contain;
-    filter: drop-shadow(0 24px 40px oklch(10% 0.05 260 / 0.45));
+    filter: drop-shadow(0 24px 30px oklch(40% 0.05 260 / 0.22));
+    animation: flutuar 8s ease-in-out infinite;
   }
 }
 </style>

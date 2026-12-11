@@ -20,5 +20,6 @@ export const desenhosHome = {
 export const ilustracoesHome = {
   hero: { src: ilHero, width: 1536, height: 1024, alt: 'Ilustração de uma professora apontando para uma tela com código enquanto dois alunos estudam sentados em livros gigantes.' },
   prova: { src: ilProva, width: 1122, height: 1402, alt: 'Ilustração de um aluno fazendo prova no notebook, sentado num celular gigante, com cadeado e ampulheta.' },
+  duvida: undefined as { src: string; width: number; height: number; alt: string } | undefined,
   turma: { src: ilTurma, width: 1672, height: 664, alt: 'Ilustração de três alunos estudando juntos numa mesa redonda, um deles levantando a mão.' },
 }

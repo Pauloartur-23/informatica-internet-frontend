@@ -106,8 +106,9 @@ export const useAuthStore = defineStore('auth', () => {
     return entrarComTokens(r)
   }
 
-  async function register(input: { name: string; email: string; password: string }) {
-    await call(() => http.post('/api/registro/', { ...input, email: input.email.trim().toLowerCase(), name: input.name.trim() }))
+  async function register(input: { name: string; email: string; password: string; aceitoTermos: boolean }) {
+    const { aceitoTermos, ...dados } = input
+    await call(() => http.post('/api/registro/', { ...dados, email: dados.email.trim().toLowerCase(), name: dados.name.trim(), aceito_termos: aceitoTermos }))
     return login(input.email, input.password)
   }
 

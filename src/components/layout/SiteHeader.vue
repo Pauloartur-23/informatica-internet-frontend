@@ -166,7 +166,7 @@ onUnmounted(() => {
     transition: background-color var(--dur-base) var(--ease-ui), border-color var(--dur-base) var(--ease-ui), backdrop-filter var(--dur-base);
   }
   .header[data-scrolled="true"]:not([data-open="true"]) {
-    background: color-mix(in oklch, var(--color-bg) 82%, transparent);
+    background: color-mix(in srgb, var(--color-bg) 85%, transparent);
     border-color: var(--color-line);
     backdrop-filter: blur(10px);
   }

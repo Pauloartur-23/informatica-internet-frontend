@@ -7,6 +7,7 @@ import { esconderCarregando } from '@/composables/carregandoPagina'
 import SiteHeader from '@/components/layout/SiteHeader.vue'
 import SiteFooter from '@/components/layout/SiteFooter.vue'
 import SiteToast from '@/components/layout/SiteToast.vue'
+import CookieBanner from '@/components/layout/CookieBanner.vue'
 import AppShell from '@/components/app/AppShell.vue'
 import ConfirmHost from '@/components/kit/ConfirmHost.vue'
 import { useOnline } from '@/composables/useOnline'
@@ -128,6 +129,7 @@ watch(() => route.hash, (hash, old) => {
   <PageLoader />
   <SiteToast />
   <ConfirmHost />
+  <CookieBanner v-if="ready" />
 </template>
 
 <style>

@@ -59,7 +59,11 @@ export const home = {
   turma: {
     foto: img.turma,
     frase: 'Nasceu num curso técnico de Informática para Internet, de professor para professor.',
+    origem: 'Técnico em Informática para Internet · IFC Campus Araquari',
   },
+
+  /** Desenho ao lado das perguntas (só no modo ilustração, quando existir). */
+  duvida: (ESTILO_IMAGENS === 'ilustracao' ? ilustracoesHome.duvida : undefined) as { src: string; width: number; height: number; alt: string } | undefined,
 
   perguntas: [
     { p: 'Quanto custa?', r: 'Nada. Professor e aluno usam de graça.' },
