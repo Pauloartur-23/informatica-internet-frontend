@@ -215,6 +215,13 @@ const auth = useAuthStore()
     background: linear-gradient(135deg, oklch(72% 0.18 250), oklch(56% 0.23 264));
     color: oklch(15% 0.04 264);
   }
+  .home[data-ilustracao] .faixa { isolation: isolate; }
+  /* Mesmas linhas clarinhas do convite azul do rodapé */
+  .home[data-ilustracao] .faixa::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.35; pointer-events: none;
+    background: repeating-linear-gradient(180deg, transparent 0 2.1rem, oklch(100% 0 0 / 0.35) 2.1rem calc(2.1rem + 1px));
+    mask-image: linear-gradient(90deg, transparent 30%, #000);
+  }
   .home[data-ilustracao] .faixa-desfoque, .home[data-ilustracao] .faixa-veu { display: none; }
   /* Computador: frase à esquerda e desenho à direita, para a faixa ficar baixa */
   @media (width >= 64rem) {

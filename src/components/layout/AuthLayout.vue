@@ -87,7 +87,13 @@ watch(target, (next, prev) => {
   }
 
   /* Faixa azul. No celular fica no topo, com o desenho e o título. */
-  .auth-visual { position: relative; padding: calc(var(--header-h) + var(--space-4)) var(--gutter) var(--space-8); background: var(--azul); color: var(--tinta); overflow: clip; }
+  .auth-visual { position: relative; padding: calc(var(--header-h) + var(--space-4)) var(--gutter) var(--space-8); background: var(--azul); color: var(--tinta); overflow: clip; isolation: isolate; }
+  /* Mesmas linhas clarinhas do convite azul do rodapé */
+  .auth-visual::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.35; pointer-events: none;
+    background: repeating-linear-gradient(180deg, transparent 0 2.1rem, oklch(100% 0 0 / 0.35) 2.1rem calc(2.1rem + 1px));
+    mask-image: linear-gradient(90deg, transparent 30%, #000);
+  }
   .visual-inner { display: grid; gap: var(--space-6); }
   .visual-text { display: grid; gap: var(--space-3); align-content: start; }
   .visual-kicker { font: 600 var(--text-xs) / 1.4 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: oklch(22% 0.06 264 / 0.8); }
@@ -95,7 +101,7 @@ watch(target, (next, prev) => {
   .visual-pontos { display: none; list-style: none; margin: var(--space-4) 0 0; padding: 0; gap: var(--space-3); }
   .visual-pontos li { display: flex; align-items: center; gap: var(--space-3); font: 600 var(--text-base) / 1.35 var(--font-body, inherit); }
   .visual-pontos svg { flex: none; inline-size: 1.75rem; block-size: 1.75rem; padding: 0.3rem; border-radius: var(--radius-full); background: var(--tinta); fill: none; stroke: oklch(80% 0.13 250); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-  .visual-palco { display: grid; justify-items: center; align-items: end; }
+  .visual-palco { order: -1; display: grid; justify-items: center; align-items: end; }
   .visual-desenho { inline-size: min(100%, 22rem); block-size: auto; max-block-size: 13rem; object-fit: contain; filter: drop-shadow(0 22px 30px oklch(25% 0.12 264 / 0.45)); }
 
   /* Formulário direto no fundo, sem cartão */
@@ -105,16 +111,18 @@ watch(target, (next, prev) => {
   @media (width >= 64rem) {
     .auth { display: block; }
     /* O azul cobre a tela toda e é recortado do lado oposto ao formulário */
-    .auth-visual { position: absolute; inset: 0; display: grid; padding: calc(var(--header-h) + var(--space-8)) var(--gutter) var(--space-12); }
+    .auth-visual { position: absolute; inset: 0; display: grid; padding: var(--header-h) var(--gutter) var(--space-8); }
     .auth[data-side="left"] .auth-visual { clip-path: inset(0 0 0 var(--form)); }
     .auth[data-side="right"] .auth-visual { clip-path: inset(0 var(--form) 0 0); }
-    .visual-inner { grid-template-rows: auto 1fr; align-content: stretch; gap: var(--space-8); inline-size: calc(100% - var(--form) - var(--gutter) * 2); max-inline-size: 46rem; }
+    .visual-inner { grid-template-rows: 1fr auto; align-content: stretch; gap: var(--space-4); inline-size: calc(100% - var(--form) - var(--gutter) * 2); max-inline-size: 46rem; }
     .auth[data-side="left"] .visual-inner { margin-inline-start: calc(var(--form) + var(--gutter) * 1.5); }
     .auth[data-side="right"] .visual-inner { margin-inline-start: calc(var(--gutter) * 0.5); }
-    .visual-title { max-inline-size: 13ch; font-size: clamp(3rem, 1.4rem + 3.6vw, 5.4rem); line-height: 0.9; }
-    .visual-pontos { display: grid; }
+    .visual-title { max-inline-size: none; font-size: clamp(2.6rem, 1.2rem + 2.8vw, 4.4rem); line-height: 0.92; }
+    .visual-pontos { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin-block-start: var(--space-2); }
+    .visual-pontos li { font-size: var(--text-sm); }
+    .visual-pontos svg { inline-size: 1.4rem; block-size: 1.4rem; padding: 0.22rem; }
     .visual-palco { position: relative; min-block-size: 0; }
-    .visual-desenho { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; max-block-size: none; object-fit: contain; object-position: center bottom; }
+    .visual-desenho { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; max-block-size: none; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 30px 40px oklch(25% 0.12 264 / 0.4)); }
 
     .auth-panel { position: absolute; inset: 0; padding: calc(var(--header-h) + var(--space-2)) var(--gutter) var(--space-6); }
     .auth-content { inline-size: min(calc(var(--form) - 2 * var(--gutter)), 27rem); }
