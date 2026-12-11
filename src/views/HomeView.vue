@@ -61,7 +61,7 @@ const auth = useAuthStore()
     </section>
 
     <!-- De onde veio: faixa clara com a frase grande -->
-    <section class="faixa" data-theme="light" aria-label="De onde veio">
+    <section class="faixa" aria-label="De onde veio">
       <img :src="home.turma.foto.src" :alt="home.turma.foto.alt" loading="lazy" decoding="async" class="faixa-foto" data-parallax="0.08" />
       <img :src="home.turma.foto.src" alt="" loading="lazy" decoding="async" class="faixa-foto faixa-desfoque" aria-hidden="true" />
       <div class="faixa-veu" />
@@ -138,12 +138,12 @@ const auth = useAuthStore()
   }
   .faixa-veu { position: absolute; inset: 0; background: linear-gradient(180deg, var(--color-bg) 0%, transparent 18%, transparent 84%, var(--color-bg) 100%); }
   .faixa-citacao { position: relative; display: grid; justify-items: center; gap: var(--space-4); margin: 0 auto; text-align: center; align-self: start; padding-block: clamp(4rem, 7vw, 6.5rem) var(--space-6); }
-  .faixa-aspas { font: 800 clamp(5rem, 3rem + 6vw, 9rem) / 0.6 var(--font-display); color: var(--color-accent); block-size: 0.5em; }
+  .faixa-aspas { font: 800 clamp(3.5rem, 2.5rem + 3vw, 5.5rem) / 0.6 var(--font-display); color: oklch(22% 0.08 264); block-size: 0.45em; }
   .faixa-frase {
-    margin: 0; max-inline-size: 22ch; text-wrap: balance;
-    font: 700 clamp(2rem, 1.1rem + 3.4vw, 4.6rem) / 1.02 var(--font-display); letter-spacing: -0.04em;
+    margin: 0; max-inline-size: 26ch; text-wrap: balance;
+    font: 700 clamp(1.6rem, 1rem + 2vw, 2.9rem) / 1.05 var(--font-display); letter-spacing: -0.035em;
   }
-  .faixa-autor { color: var(--color-text-muted); font: 600 var(--text-xs) / 1.4 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; }
+  .faixa-autor { color: oklch(24% 0.06 264 / 0.8); font: 600 var(--text-xs) / 1.4 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; }
 
   /* Perguntas: título, desenho e convite à esquerda; lista à direita */
   .faq { display: grid; gap: var(--space-12); align-items: start; }
@@ -191,14 +191,21 @@ const auth = useAuthStore()
 
   .home[data-ilustracao] .faixa {
     min-block-size: 0; gap: var(--space-8); padding-block: var(--space-16) var(--space-12);
-    padding-block: clamp(4rem, 2rem + 5vw, 7rem);
-    background: radial-gradient(50% 55% at 50% 75%, color-mix(in srgb, var(--color-accent) 16%, transparent), transparent 70%), var(--color-bg);
+    gap: var(--space-6); padding-block: clamp(3rem, 1.5rem + 3.5vw, 5rem);
+    background: linear-gradient(135deg, oklch(72% 0.18 250), oklch(56% 0.23 264));
+    color: oklch(15% 0.04 264);
   }
   .home[data-ilustracao] .faixa-desfoque, .home[data-ilustracao] .faixa-veu { display: none; }
+  /* Computador: frase à esquerda e desenho à direita, para a faixa ficar baixa */
+  @media (width >= 64rem) {
+    .home[data-ilustracao] .faixa { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); place-items: center; column-gap: var(--space-12); padding-inline: max(var(--gutter), (100% - var(--container)) / 2 + var(--gutter)); }
+    .home[data-ilustracao] .faixa-citacao { justify-items: start; text-align: start; margin: 0; padding: 0; inline-size: auto; }
+    .home[data-ilustracao] .faixa-foto { order: 2; inline-size: min(100%, 36rem); }
+  }
   .home[data-ilustracao] .faixa-citacao { order: -1; align-self: auto; padding: 0; }
   .home[data-ilustracao] .faixa-foto {
-    position: relative; inset: auto; inline-size: min(92%, 56rem); block-size: auto; object-fit: contain;
-    filter: drop-shadow(0 24px 30px oklch(40% 0.05 260 / 0.22));
+    position: relative; inset: auto; inline-size: min(92%, 38rem); block-size: auto; object-fit: contain;
+    filter: drop-shadow(0 22px 30px oklch(25% 0.12 264 / 0.45));
     animation: flutuar 8s ease-in-out infinite;
   }
 }
