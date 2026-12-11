@@ -43,7 +43,7 @@ async function submit() {
 
 <template>
   <div class="auth-page">
-    <SectionHeading as="h1" size="md" reveal="none" eyebrow="Entrar" title="Entre na sua" highlight="sala" />
+    <SectionHeading as="h1" size="md" reveal="none" eyebrow="Entrar" title="Entre na sua sala" lead="Use o e-mail da sua conta ou continue com o Google." />
 
     <div class="auth-form">
       <FormAlert v-if="google.erro.value" tone="error">{{ google.erro.value }}</FormAlert>

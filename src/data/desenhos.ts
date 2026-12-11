@@ -23,3 +23,12 @@ export const ilustracoesHome = {
   duvida: undefined as { src: string; width: number; height: number; alt: string } | undefined,
   turma: { src: ilTurma, width: 1672, height: 664, alt: 'Ilustração de três alunos estudando juntos numa mesa redonda, um deles levantando a mão.' },
 }
+
+/**
+ * Desenhos das telas de acesso (chave = meta.authVisual.foto da rota).
+ * Enquanto os desenhos próprios de "entrar" e "criar conta" não chegam, usam os da home.
+ */
+export const ilustracoesAuth: Record<string, { src: string; width: number; height: number }> = {
+  'auth-entrar': { src: ilHero, width: 1536, height: 1024 },
+  'auth-cadastro': { src: ilTurma, width: 1672, height: 664 },
+}

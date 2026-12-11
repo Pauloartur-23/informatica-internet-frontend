@@ -48,7 +48,7 @@ async function salvar() {
 
 <template>
   <div class="auth-page">
-    <SectionHeading as="h1" size="md" reveal="none" eyebrow="Senha nova" title="Escolha sua" highlight="senha" />
+    <SectionHeading as="h1" size="md" reveal="none" eyebrow="Senha nova" title="Escolha sua senha" />
 
     <form class="auth-form" novalidate @submit.prevent="salvar">
       <FormAlert v-if="geral" tone="error">

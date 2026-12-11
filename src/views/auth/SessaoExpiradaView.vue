@@ -18,7 +18,7 @@ onMounted(() => auth.expire())
 
 <template>
   <div class="auth-page">
-    <SectionHeading as="h1" size="md" reveal="none" eyebrow="Por segurança" title="Sua sessão" highlight="expirou">
+    <SectionHeading as="h1" size="md" reveal="none" eyebrow="Por segurança" title="Sua sessão expirou">
       <template #lead>Ficou um tempo sem atividade, então saímos da sua conta. Nada do que estava salvo se perdeu.</template>
     </SectionHeading>
     <BaseButton label="Entrar de novo" :to="loginPath" />

@@ -35,7 +35,7 @@ async function enviar() {
 
 <template>
   <div class="auth-page">
-    <SectionHeading as="h1" size="md" reveal="none" eyebrow="Esqueci minha senha" title="Vamos criar uma" highlight="nova" />
+    <SectionHeading as="h1" size="md" reveal="none" eyebrow="Esqueci minha senha" title="Vamos criar uma nova" />
 
     <div v-if="enviado" class="auth-form" role="status">
       <FormAlert tone="success">

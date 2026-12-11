@@ -1,28 +1,26 @@
 <script setup lang="ts">
 /**
  * Layout das telas de acesso (entrar, cadastro, senha).
- * Ideia do AuthLayout do Urban Burger: um painel com o formulário e, do outro lado, o visual.
- * Ao trocar entre telas de lados diferentes, o painel cresce até cobrir a tela e encolhe do
- * outro lado. Aqui ele anima só clip-path (não width/margin), e o conteúdo troca de lado no
- * meio do caminho, quando está coberto.
+ * De um lado o formulário, direto no fundo escuro do site; do outro, uma faixa azul (a mesma das
+ * faixas da home) com título, desenho e um cartão de exemplo.
+ * Ao trocar entre telas de lados diferentes, o azul cobre a tela inteira e recua para o outro lado;
+ * o conteúdo troca de lado no meio do caminho, quando está coberto. Só anima clip-path.
  *
- * Cada rota filha diz o lado em meta.authSide ('left' | 'right') e o texto do visual em meta.authVisual.
+ * Cada rota filha diz o lado do formulário em meta.authSide ('left' | 'right') e o texto em meta.authVisual.
  */
 import { computed, ref, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import { site } from '@/config/site'
-import { foto } from '@/data/capas'
+import { ilustracoesAuth } from '@/data/desenhos'
 import { prefersReducedMotion } from '@/motion/useMotion'
 
 const route = useRoute()
 const target = computed(() => route.meta.authSide ?? 'left')
-const side = ref(target.value) // lado do conteúdo/visual, trocado no meio da animação
+const side = ref(target.value) // lado do formulário, trocado no meio da animação
 const anim = ref<'' | 'to-left' | 'to-right'>('')
 const visual = computed(() => ({ kicker: 'Sala de aula', title: site.name, foto: 'auth-entrar', ...route.meta.authVisual }))
-const palavras = computed(() => visual.value.title.split(' '))
-const tituloInicio = computed(() => palavras.value.slice(0, -1).join(' '))
-const tituloFim = computed(() => palavras.value.at(-1))
-const DURATION = 800
+const desenho = computed(() => ilustracoesAuth[visual.value.foto] ?? ilustracoesAuth['auth-entrar']!)
+const DURATION = 900
 let swap = 0
 
 watch(target, (next, prev) => {
@@ -36,25 +34,26 @@ watch(target, (next, prev) => {
 
 <template>
   <div class="auth" :data-side="side">
-    <aside class="auth-visual" aria-hidden="true">
-      <Transition name="foto" mode="out-in">
-        <img :key="visual.foto" class="visual-foto" :src="foto(visual.foto, 1400, '3:4')" alt="" decoding="async" />
-      </Transition>
-      <div class="visual-veu" />
-      <div class="visual-text">
-        <p class="label visual-kicker"><span class="visual-sinal">§</span> {{ visual.kicker }}</p>
-        <p class="visual-title">
-          {{ tituloInicio }} <em class="serif">{{ tituloFim }}</em>
-        </p>
-        <div v-if="visual.nota" class="visual-nota">
-          <span class="label">{{ visual.nota.label }}</span>
-          <strong>{{ visual.nota.titulo }}</strong>
-          <span class="muted">{{ visual.nota.texto }}</span>
+    <aside class="auth-visual" :data-anim="anim" aria-hidden="true" @animationend="anim = ''">
+      <div class="visual-inner">
+        <div class="visual-text">
+          <p class="visual-kicker">{{ visual.kicker }}</p>
+          <p class="visual-title">{{ visual.title }}</p>
+        </div>
+        <div class="visual-palco">
+          <Transition name="desenho" mode="out-in">
+            <img :key="desenho.src" class="visual-desenho" :src="desenho.src" :width="desenho.width" :height="desenho.height" alt="" decoding="async" />
+          </Transition>
+          <div v-if="visual.nota" class="visual-nota">
+            <span class="nota-label">{{ visual.nota.label }}</span>
+            <strong>{{ visual.nota.titulo }}</strong>
+            <span class="nota-texto">{{ visual.nota.texto }}</span>
+          </div>
         </div>
       </div>
     </aside>
 
-    <section class="auth-panel" :data-anim="anim" @animationend="anim = ''">
+    <section class="auth-panel">
       <div class="auth-content">
         <RouterView v-slot="{ Component }">
           <Transition name="auth-swap" mode="out-in">
@@ -69,110 +68,85 @@ watch(target, (next, prev) => {
 <style scoped>
 @layer components {
   .auth {
-    --panel: 46%;
-    --rest: calc(100% - var(--panel));
-    --round: 1.75rem;
+    --form: 46%;
+    --azul: linear-gradient(135deg, oklch(72% 0.18 250), oklch(56% 0.23 264));
+    --tinta: oklch(15% 0.04 264);
     position: relative;
     display: grid;
     grid-template-rows: auto 1fr;
     min-block-size: 100dvh;
-    padding-block-start: var(--header-h);
+    background: var(--color-bg);
   }
 
-  /* Visual: foto com véu azul, título e um cartão de exemplo. No celular vira uma faixa no topo. */
-  .auth-visual { position: relative; display: grid; align-content: end; min-block-size: 15rem; padding: var(--space-6) var(--gutter); overflow: clip; }
-  .auth-visual .visual-nota { display: none; }
-  .visual-foto { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
-  .visual-veu { position: absolute; inset: 0; background: linear-gradient(to top, oklch(12% 0.03 255 / 0.95), oklch(12% 0.03 255 / 0.2)); }
-  .visual-text { position: relative; display: grid; gap: var(--space-2); color: oklch(97% 0.01 255); }
-  .visual-kicker { color: oklch(85% 0.08 255); }
-  .visual-sinal { font: italic 400 1.4em / 1 var(--font-serif); color: var(--color-accent); }
-  .visual-title { font: 800 var(--text-xl) / 0.95 var(--font-display); letter-spacing: -0.04em; }
-  .visual-title em { font-weight: 400; color: oklch(80% 0.13 255); }
+  /* Faixa azul. No celular fica no topo, com o desenho e o título. */
+  .auth-visual { position: relative; padding: calc(var(--header-h) + var(--space-4)) var(--gutter) var(--space-8); background: var(--azul); color: var(--tinta); overflow: clip; }
+  .visual-inner { display: grid; gap: var(--space-4); }
+  .visual-text { display: grid; gap: var(--space-2); }
+  .visual-kicker { font: 600 var(--text-xs) / 1.4 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; color: oklch(22% 0.06 264 / 0.8); }
+  .visual-title { font: 800 clamp(2rem, 1.2rem + 3vw, 2.8rem) / 0.95 var(--font-display); letter-spacing: -0.04em; text-wrap: balance; }
+  .visual-palco { position: relative; display: grid; justify-items: center; }
+  .visual-desenho { inline-size: min(100%, 22rem); block-size: auto; max-block-size: 13rem; object-fit: contain; filter: drop-shadow(0 18px 26px oklch(25% 0.12 264 / 0.45)); animation: flutuar 7s ease-in-out infinite; }
+  .visual-nota { display: none; }
 
-  .auth-panel {
-    position: relative;
-    display: grid;
-    align-items: center;
-    padding: var(--space-12) var(--gutter);
-    background: var(--color-surface);
-  }
+  /* Formulário direto no fundo, sem cartão */
+  .auth-panel { position: relative; display: grid; align-items: center; padding: var(--space-12) var(--gutter) var(--space-16); }
   .auth-content { inline-size: min(100%, 26rem); margin-inline: auto; }
 
   @media (width >= 64rem) {
-    .auth { padding-block-start: 0; }
-    .auth-visual .visual-nota { display: grid; }
-    .auth-visual {
-      position: absolute;
-      min-block-size: 0;
-      inset: 0;
-      display: grid;
-      align-content: end;
-      padding: calc(var(--header-h) + var(--space-12)) var(--gutter) var(--space-16);
-      overflow: clip;
-    }
-    .auth[data-side="left"] .auth-visual { padding-inline-start: calc(var(--panel) + var(--gutter) * 2); }
-    .auth[data-side="right"] .auth-visual { padding-inline-end: calc(var(--panel) + var(--gutter) * 2); }
-    .visual-foto { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; filter: saturate(0.8) contrast(1.05); }
-    .auth[data-side="left"] .visual-foto { object-position: 70% 50%; }
-    .visual-veu {
-      position: absolute; inset: 0;
-      background:
-        linear-gradient(to top, oklch(12% 0.03 255 / 0.95) 0%, oklch(12% 0.03 255 / 0.55) 38%, transparent 70%),
-        linear-gradient(135deg, oklch(45% 0.15 255 / 0.35), transparent 60%);
-      mix-blend-mode: normal;
-    }
-    .visual-text { position: relative; display: grid; gap: var(--space-6); justify-items: start; color: oklch(97% 0.01 255); }
-    .visual-kicker { display: inline-flex; align-items: center; gap: var(--space-2); color: oklch(85% 0.08 255); }
-    .visual-sinal { font: italic 400 1.6em / 1 var(--font-serif); color: var(--color-accent); }
-    .visual-title {
-      max-inline-size: 11ch;
-      font: 800 clamp(3rem, 1.5rem + 4vw, 6.5rem) / 0.9 var(--font-display);
-      letter-spacing: var(--tracking-display);
-      text-wrap: balance;
-    }
-    .visual-title em { font-weight: 400; color: oklch(80% 0.13 255); letter-spacing: -0.02em; }
+    .auth { display: block; }
+    /* O azul cobre a tela toda e é recortado do lado oposto ao formulário */
+    .auth-visual { position: absolute; inset: 0; display: grid; padding: calc(var(--header-h) + var(--space-8)) var(--gutter) var(--space-12); }
+    .auth[data-side="left"] .auth-visual { clip-path: inset(0 0 0 var(--form)); }
+    .auth[data-side="right"] .auth-visual { clip-path: inset(0 var(--form) 0 0); }
+    .visual-inner { align-content: center; gap: var(--space-6); inline-size: calc(100% - var(--form) - var(--gutter)); max-inline-size: 46rem; }
+    .auth[data-side="left"] .visual-inner { margin-inline-start: calc(var(--form) + var(--gutter) * 1.5); }
+    .auth[data-side="right"] .visual-inner { margin-inline-start: calc(var(--gutter) * 0.5); }
+    .visual-title { max-inline-size: 12ch; font-size: clamp(3rem, 1.4rem + 3.6vw, 5.6rem); line-height: 0.9; }
+    .visual-desenho { inline-size: min(100%, 38rem); max-block-size: 42vh; }
     .visual-nota {
-      display: grid; gap: var(--space-1); max-inline-size: 22rem; padding: var(--space-4) var(--space-6);
-      border: 1px solid oklch(100% 0 0 / 0.14); border-radius: var(--radius-md);
-      background: oklch(15% 0.02 255 / 0.55); backdrop-filter: blur(14px);
+      position: relative; z-index: 1; justify-self: start; margin-block-start: calc(var(--space-6) * -1); display: grid; gap: var(--space-1); max-inline-size: 22rem;
+      padding: var(--space-4) var(--space-6); border-radius: var(--radius-md);
+      background: oklch(16% 0.03 264); color: oklch(96% 0.01 255);
+      box-shadow: 0 30px 50px -24px oklch(15% 0.1 264 / 0.7);
+      rotate: -2deg; animation: flutuar 6s ease-in-out 0.8s infinite;
     }
-    .visual-nota .label { color: oklch(80% 0.13 255); }
-    .visual-nota .muted { color: oklch(85% 0.02 255 / 0.75); font-size: var(--text-sm); }
-    .foto-enter-active, .foto-leave-active { transition: opacity 0.5s ease; }
-    .foto-enter-from, .foto-leave-to { opacity: 0; }
+    .nota-label { font: 600 var(--text-xs) / 1.4 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; color: oklch(78% 0.13 252); }
+    .visual-nota strong { font: 700 var(--text-lg) / 1.15 var(--font-display); letter-spacing: -0.02em; }
+    .nota-texto { color: oklch(85% 0.02 255 / 0.8); font-size: var(--text-sm); }
 
-    /* O painel cobre a tela inteira e é recortado no lado certo */
-    .auth-panel {
-      position: absolute;
-      inset: 0;
-      padding: calc(var(--header-h) + var(--space-8)) var(--gutter) var(--space-12);
-    }
-    .auth[data-side="left"] .auth-panel { clip-path: inset(0 var(--rest) 0 0 round 0 var(--round) var(--round) 0); }
-    .auth[data-side="right"] .auth-panel { clip-path: inset(0 0 0 var(--rest) round var(--round) 0 0 var(--round)); }
-    .auth-content { margin-inline: 0; }
-    .auth[data-side="left"] .auth-content { margin-inline-start: calc((var(--panel) - min(var(--panel) - 2 * var(--gutter), 26rem)) / 2); inline-size: min(var(--panel) - 2 * var(--gutter), 26rem); }
-    .auth[data-side="right"] .auth-content { margin-inline-start: calc(var(--rest) + (var(--panel) - min(var(--panel) - 2 * var(--gutter), 26rem)) / 2); inline-size: min(var(--panel) - 2 * var(--gutter), 26rem); }
+    .auth-panel { position: absolute; inset: 0; padding: calc(var(--header-h) + var(--space-8)) var(--gutter) var(--space-12); }
+    .auth-content { inline-size: min(calc(var(--form) - 2 * var(--gutter)), 27rem); }
+    .auth[data-side="left"] .auth-content { margin-inline: calc((var(--form) - min(calc(var(--form) - 2 * var(--gutter)), 27rem)) / 2) 0; }
+    .auth[data-side="right"] .auth-content { margin-inline: calc(100% - var(--form) + (var(--form) - min(calc(var(--form) - 2 * var(--gutter)), 27rem)) / 2) 0; }
 
-    .auth-panel[data-anim="to-right"] { animation: to-right 0.8s cubic-bezier(0.7, 0, 0.3, 1); }
-    .auth-panel[data-anim="to-left"] { animation: to-left 0.8s cubic-bezier(0.7, 0, 0.3, 1); }
+    .auth-visual[data-anim="to-right"] { animation: azul-para-esquerda 0.9s cubic-bezier(0.7, 0, 0.3, 1); }
+    .auth-visual[data-anim="to-left"] { animation: azul-para-direita 0.9s cubic-bezier(0.7, 0, 0.3, 1); }
   }
 
-  @keyframes to-right {
-    from { clip-path: inset(0 var(--rest) 0 0 round 0 var(--round) var(--round) 0); }
-    50% { clip-path: inset(0 0 0 0 round 0); }
-    to { clip-path: inset(0 0 0 var(--rest) round var(--round) 0 0 var(--round)); }
+  /* Formulário vai para a direita: o azul sai da direita, cobre tudo e fica na esquerda */
+  @keyframes azul-para-esquerda {
+    from { clip-path: inset(0 0 0 var(--form)); }
+    50% { clip-path: inset(0 0 0 0); }
+    to { clip-path: inset(0 var(--form) 0 0); }
   }
-  @keyframes to-left {
-    from { clip-path: inset(0 0 0 var(--rest) round var(--round) 0 0 var(--round)); }
-    50% { clip-path: inset(0 0 0 0 round 0); }
-    to { clip-path: inset(0 var(--rest) 0 0 round 0 var(--round) var(--round) 0); }
+  @keyframes azul-para-direita {
+    from { clip-path: inset(0 var(--form) 0 0); }
+    50% { clip-path: inset(0 0 0 0); }
+    to { clip-path: inset(0 0 0 var(--form)); }
   }
+  @keyframes flutuar { 50% { translate: 0 -10px; } }
 
-  /* Formulário: sai rápido, entra depois que o painel abriu (tempos do Urban Burger) */
+  .desenho-enter-active { transition: opacity 0.4s ease, scale 0.6s var(--ease-soft); }
+  .desenho-leave-active { transition: opacity 0.2s ease; }
+  .desenho-enter-from { opacity: 0; scale: 0.94; }
+  .desenho-leave-to { opacity: 0; }
+
+  /* Formulário: sai rápido, entra depois que o azul recuou */
   .auth-swap-leave-active { transition: opacity 0.2s ease, translate 0.2s ease; }
-  .auth-swap-enter-active { transition: opacity 0.35s ease 0.25s, translate 0.35s var(--ease-soft) 0.25s; }
+  .auth-swap-enter-active { transition: opacity 0.35s ease 0.3s, translate 0.45s var(--ease-soft) 0.3s; }
   .auth-swap-enter-from { opacity: 0; translate: 0 14px; }
   .auth-swap-leave-to { opacity: 0; translate: 0 -10px; }
+
+  @media (prefers-reduced-motion: reduce) { .visual-desenho, .visual-nota { animation: none; } }
 }
 </style>

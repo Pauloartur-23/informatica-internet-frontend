@@ -109,7 +109,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <header class="header" :data-scrolled="scrolled" :data-open="open">
+  <header class="header" :data-scrolled="scrolled" :data-open="open" :data-auth="route.meta.authSide">
     <div class="bar container">
       <RouterLink to="/" class="brand" aria-label="Ir para o início">
         <span class="brand-mark" aria-hidden="true">§</span>{{ site.name }}
@@ -120,7 +120,7 @@ onUnmounted(() => {
         <span class="nav-linha" aria-hidden="true" :data-visivel="linha.visivel || undefined" :style="{ transform: `translateX(${linha.x}px)`, inlineSize: `${linha.w}px` }" />
       </nav>
 
-      <BaseButton class="cta" :to="site.cta.to" :label="site.cta.label" variant="outline" />
+      <BaseButton class="cta" :to="site.cta.to" :label="site.cta.label" :variant="route.path === site.cta.to ? 'solid' : 'outline'" />
 
       <RouterLink v-if="auth.isLoggedIn" to="/perfil" class="account" :aria-label="`Meu perfil (${auth.user?.name})`">
         <span class="avatar" aria-hidden="true">{{ auth.initials }}</span>
@@ -216,7 +216,13 @@ onUnmounted(() => {
   @media (hover: hover) {
     .nav-link:hover::after { scale: 1 1; transform-origin: left; }
   }
+  /* Na própria página: "Entrar" fica sublinhado (o botão "Criar conta" fica azul cheio pelo variant) */
+  .account-link.router-link-active::after { scale: 1 1; }
   .cta { display: none; }
+  /* Telas de acesso: o que fica por cima da faixa azul troca de cor para aparecer */
+  .header[data-auth="left"]:not([data-scrolled="true"]) .cta { --color-accent: oklch(97% 0.01 255); --color-accent-text: oklch(97% 0.01 255); --color-on-accent: oklch(15% 0.04 264); }
+  .header[data-auth="right"]:not([data-scrolled="true"]) .brand-mark { color: oklch(15% 0.04 264); }
+  @media (width < 64rem) { .header[data-auth]:not([data-scrolled="true"]) .brand-mark { color: oklch(15% 0.04 264); } }
   .account-link { display: none; }
   .avatar {
     display: grid;
