@@ -16,10 +16,11 @@ const auth = useAuthStore()
 </script>
 
 <template>
-  <div class="home">
+  <div class="home" :data-ilustracao="home.ilustracao || undefined">
     <HeroSection
       :ready="ready"
       v-bind="home.hero"
+      :ilustracao="home.ilustracao"
       :primary="auth.isLoggedIn ? { label: 'Ir para minhas turmas', to: '/turmas' } : home.hero.primary"
       scroll-to="#como-funciona"
     />
@@ -153,5 +154,28 @@ const auth = useAuthStore()
   .faq-mais::after { rotate: 90deg; }
   .faq-item[open] .faq-mais::after { rotate: 0deg; }
   .faq-item p { max-inline-size: var(--measure); padding: 0 var(--space-6) var(--space-6); }
+
+  /* Modo ilustração: desenhos com fundo transparente, mostrados inteiros e sem véu */
+  .home[data-ilustracao] .prova-foto { display: grid; place-items: center; padding: 0; }
+  .home[data-ilustracao] .prova-foto::before {
+    content: ""; position: absolute; inset: 8% 6%; z-index: -1; border-radius: 50%;
+    background: radial-gradient(closest-side, color-mix(in oklch, var(--color-accent) 30%, transparent), transparent);
+  }
+  .home[data-ilustracao] .prova-foto img {
+    inline-size: min(100%, 30rem); aspect-ratio: auto; object-fit: contain; border-radius: 0; background: none;
+    filter: drop-shadow(0 24px 40px oklch(10% 0.05 260 / 0.45));
+  }
+  .home[data-ilustracao] .prova-cartao { display: none; }
+
+  .home[data-ilustracao] .faixa {
+    min-block-size: 0; gap: var(--space-8); padding-block: var(--space-16) var(--space-12);
+    background: radial-gradient(50% 60% at 50% 70%, color-mix(in oklch, var(--color-accent) 22%, transparent), transparent 70%), var(--color-bg);
+  }
+  .home[data-ilustracao] .faixa-desfoque, .home[data-ilustracao] .faixa-veu { display: none; }
+  .home[data-ilustracao] .faixa-frase { order: -1; align-self: auto; padding: 0; }
+  .home[data-ilustracao] .faixa-foto {
+    position: relative; inset: auto; inline-size: min(92%, 56rem); block-size: auto; object-fit: contain;
+    filter: drop-shadow(0 24px 40px oklch(10% 0.05 260 / 0.45));
+  }
 }
 </style>

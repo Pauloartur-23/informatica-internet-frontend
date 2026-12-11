@@ -5,9 +5,20 @@
 import salaTopo from '@/assets/desenhos/sala-topo.svg'
 import prova from '@/assets/desenhos/prova.svg'
 import turma from '@/assets/desenhos/turma.svg'
+import ilHero from '@/assets/ilustracoes/hero.webp'
+import ilProva from '@/assets/ilustracoes/prova.webp'
+import ilTurma from '@/assets/ilustracoes/turma.webp'
 
 export const desenhosHome = {
   hero: { src: salaTopo, width: 1600, height: 1000, alt: 'Desenho de uma professora escrevendo código no quadro, com um aluno assistindo.' },
   prova: { src: prova, width: 800, height: 1000, alt: 'Desenho de uma folha de prova com um cadeado e uma ampulheta.' },
   turma: { src: turma, width: 2000, height: 1125, alt: 'Desenho de três alunos sorrindo em volta de uma mesa com notebooks.' },
+}
+
+
+/** Ilustrações com fundo transparente, geradas no ChatGPT a partir da referência do usuário. */
+export const ilustracoesHome = {
+  hero: { src: ilHero, width: 1536, height: 1024, alt: 'Ilustração de uma professora apontando para uma tela com código enquanto dois alunos estudam sentados em livros gigantes.' },
+  prova: { src: ilProva, width: 1122, height: 1402, alt: 'Ilustração de um aluno fazendo prova no notebook, sentado num celular gigante, com cadeado e ampulheta.' },
+  turma: { src: ilTurma, width: 1672, height: 664, alt: 'Ilustração de três alunos estudando juntos numa mesa redonda, um deles levantando a mão.' },
 }

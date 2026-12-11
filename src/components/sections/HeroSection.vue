@@ -25,6 +25,8 @@ interface Props {
   perks?: string[]
   image?: string
   imageAlt?: string
+  /** true: a imagem é uma ilustração com fundo transparente, mostrada inteira à direita, sem véu. */
+  ilustracao?: boolean
   align?: TitleAlign
   scrollTo?: string
 }
@@ -37,6 +39,7 @@ const props = withDefaults(defineProps<Props>(), {
   perks: () => [],
   image: '',
   imageAlt: '',
+  ilustracao: false,
   align: () => site.heading.align,
   scrollTo: '',
 })
@@ -75,13 +78,13 @@ onUnmounted(() => ctx?.revert())
 </script>
 
 <template>
-  <section ref="root" class="hero" :data-align="align" :data-has-image="!!image" aria-label="Início">
+  <section ref="root" class="hero" :data-align="align" :data-has-image="!!image" :data-ilustracao="ilustracao || undefined" aria-label="Início">
     <div v-if="image" class="hero-media" aria-hidden="true">
       <img :src="image" :alt="imageAlt" fetchpriority="high" />
-      <img :src="image" alt="" class="hero-desfoque" />
+      <img v-if="!ilustracao" :src="image" alt="" class="hero-desfoque" />
     </div>
-    <div v-if="image" class="hero-veu" aria-hidden="true" />
-    <template v-else>
+    <div v-if="image && !ilustracao" class="hero-veu" aria-hidden="true" />
+    <template v-if="!image">
       <div class="hero-grid" aria-hidden="true" />
       <span v-for="c in ['tl', 'tr', 'bl', 'br']" :key="c" class="mark" :data-corner="c" aria-hidden="true" />
     </template>
@@ -224,5 +227,29 @@ onUnmounted(() => ctx?.revert())
   .hero-cue svg { inline-size: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; }
   @media (hover: hover) { .hero-cue:hover { border-color: var(--color-accent); color: var(--color-accent-text); } }
   @keyframes cue { 50% { translate: -50% 6px; } }
+
+  /* Ilustração com fundo transparente: brilho azul atrás, desenho inteiro à direita */
+  .hero[data-ilustracao] {
+    background:
+      radial-gradient(60% 70% at 76% 52%, color-mix(in oklch, var(--color-accent) 26%, transparent), transparent 70%),
+      var(--color-bg);
+  }
+  .hero[data-ilustracao] .hero-media { inset: var(--header-h) 0 0 auto; inline-size: 52%; z-index: -1; }
+  @media (width >= 64rem) {
+    .hero[data-ilustracao] .hero-title { font-size: clamp(3rem, 1rem + 5vw, 6.6rem); }
+    .hero[data-ilustracao] .hero-lead { max-inline-size: 34ch; }
+  }
+  .hero[data-ilustracao] .hero-media img {
+    inset: 0; object-fit: contain; object-position: center;
+    padding: var(--space-8) var(--space-8) var(--space-16) 0;
+    filter: drop-shadow(0 30px 60px oklch(10% 0.05 260 / 0.45));
+  }
+  .hero[data-ilustracao]::after { block-size: 12%; }
+  @media (width < 64rem) {
+    .hero[data-ilustracao] { align-items: end; }
+    .hero[data-ilustracao] .hero-media { inset: var(--header-h) 0 auto 0; inline-size: 100%; block-size: 42%; }
+    .hero[data-ilustracao] .hero-media img { padding: var(--space-4); }
+    .hero[data-ilustracao] .hero-content { padding-block-start: 44vh; }
+  }
 }
 </style>

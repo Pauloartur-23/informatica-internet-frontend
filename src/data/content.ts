@@ -1,13 +1,18 @@
 /** Textos da página inicial. Frases curtas, do jeito que um professor falaria. */
 import type { Bloco } from '@/api/sala'
 import { fotosHome } from './capas'
-import { desenhosHome } from './desenhos'
+import { desenhosHome, ilustracoesHome } from './desenhos'
 
-/** 'desenho' usa as ilustrações em cores sólidas; 'foto' volta para as fotos do Cloudinary. */
-const ESTILO_IMAGENS: 'desenho' | 'foto' = 'desenho'
-const img = ESTILO_IMAGENS === 'desenho' ? desenhosHome : fotosHome
+/**
+ * Imagens da home: 'ilustracao' (desenhos do ChatGPT com fundo transparente), 'desenho' (SVGs feitos à mão)
+ * ou 'foto' (fotos do Cloudinary). Basta trocar aqui.
+ */
+const ESTILO_IMAGENS = 'ilustracao' as 'ilustracao' | 'desenho' | 'foto'
+const img = { ilustracao: ilustracoesHome, desenho: desenhosHome, foto: fotosHome }[ESTILO_IMAGENS]
 
 export const home = {
+  /** true quando as imagens da home são ilustrações com fundo transparente. */
+  ilustracao: ESTILO_IMAGENS === 'ilustracao',
   hero: {
     title: 'A sala de aula',
     highlight: 'do seu jeito.',
