@@ -267,6 +267,8 @@ onUnmounted(() => ctx?.revert())
   .hero[data-ilustracao]::after { block-size: 12%; }
   /* Degradê da cor cinza até o transparente, passando só pela borda do desenho */
   .hero[data-ilustracao] { --veu: oklch(19% 0.025 265); }
+  /* Tema claro: o véu vira o papel claro do fundo */
+  [data-theme="light"] .hero, [data-theme="light"] .hero[data-ilustracao] { --veu: var(--paper-100); }
   .hero[data-ilustracao] .hero-veu {
     background: linear-gradient(90deg,
       var(--veu) 0%,

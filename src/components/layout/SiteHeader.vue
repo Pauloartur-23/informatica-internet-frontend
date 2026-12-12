@@ -4,15 +4,19 @@
  * Link ativo com sublinhado de acento. No celular, menu tela cheia que abre numa
  * elipse colada no topo (R3, landonorris.com), com Esc, foco preso e scroll travado.
  */
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { site } from '@/config/site'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { gsap, lockScroll, prefersReducedMotion } from '@/motion/useMotion'
 import { useAuthStore } from '@/stores/auth'
+import { useUiStore } from '@/stores/ui'
+import AppIcon from '@/components/kit/AppIcon.vue'
 
 const route = useRoute()
 const auth = useAuthStore()
+const ui = useUiStore()
+const escuro = computed(() => ui.theme !== 'light')
 const scrolled = ref(false)
 const open = ref(false)
 const shown = ref(false)
@@ -122,6 +126,13 @@ onUnmounted(() => {
 
       <BaseButton class="cta" :to="site.cta.to" :label="site.cta.label" :variant="route.path === site.cta.to ? 'solid' : 'outline'" />
 
+      <span class="tema-sep" aria-hidden="true" />
+      <button type="button" class="tema" :aria-label="escuro ? 'Usar tema claro' : 'Usar tema escuro'" :title="escuro ? 'Tema claro' : 'Tema escuro'" @click="ui.toggleTheme()">
+        <Transition name="tema-ico" mode="out-in">
+          <AppIcon :key="escuro ? 'sol' : 'lua'" :name="escuro ? 'sun' : 'moon'" />
+        </Transition>
+      </button>
+
       <RouterLink v-if="auth.isLoggedIn" to="/perfil" class="account" :aria-label="`Meu perfil (${auth.user?.name})`">
         <span class="avatar" aria-hidden="true">{{ auth.initials }}</span>
       </RouterLink>
@@ -223,6 +234,24 @@ onUnmounted(() => {
   .header[data-auth="right"]:not([data-scrolled="true"]) .brand-mark { color: oklch(15% 0.04 264); }
   @media (width < 64rem) { .header[data-auth]:not([data-scrolled="true"]) .brand-mark { color: oklch(15% 0.04 264); } }
   .account-link { display: none; }
+
+  /* Tema: barrinha separando do "Criar conta" e botão redondo com sol/lua */
+  .tema-sep { display: none; margin-inline: calc(var(--space-8) * -0.5); inline-size: 1px; block-size: 1.75rem; background: var(--color-line); }
+  .tema {
+    display: grid; place-items: center; inline-size: 2.75rem; aspect-ratio: 1;
+    border: var(--line); border-radius: var(--radius-full); color: var(--color-text); cursor: pointer;
+    transition: border-color var(--dur-fast) var(--ease-ui), background-color var(--dur-fast) var(--ease-ui), rotate 0.5s cubic-bezier(0.34, 1.5, 0.5, 1);
+  }
+  .tema :deep(svg) { inline-size: 1.15rem; }
+  @media (width < 64rem) { .tema { margin-inline: auto calc(var(--space-8) * -0.6); } }
+  @media (hover: hover) { .tema:hover { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); rotate: -20deg; } }
+  .tema:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  .tema-ico-enter-active, .tema-ico-leave-active { transition: opacity 0.2s ease, rotate 0.35s var(--ease-soft), scale 0.35s var(--ease-soft); }
+  .tema-ico-enter-from { opacity: 0; rotate: -90deg; scale: 0.6; }
+  .tema-ico-leave-to { opacity: 0; rotate: 90deg; scale: 0.6; }
+  /* Por cima do azul das telas de acesso */
+  .header[data-auth]:not([data-scrolled="true"]) .tema { color: oklch(97% 0.01 255); border-color: oklch(97% 0.01 255 / 0.5); }
+  .header[data-auth]:not([data-scrolled="true"]) .tema-sep { background: oklch(97% 0.01 255 / 0.45); }
   .avatar {
     display: grid;
     place-items: center;
@@ -278,6 +307,7 @@ onUnmounted(() => {
 
   @media (width >= 64rem) {
     .nav, .cta, .account-link { display: flex; }
+    .tema-sep { display: block; }
     .toggle, .menu { display: none; }
   }
 }
