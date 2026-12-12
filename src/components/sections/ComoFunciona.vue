@@ -58,7 +58,7 @@ const enderecos = ['sala / nova turma', 'sala / entrar', 'sala / 3º B / mural',
 <template>
   <section id="como-funciona" class="section como">
     <div class="container">
-      <SectionHeading align="center" title="Do código da turma à" highlight="nota" lead="Quatro passos, do primeiro dia de aula ao boletim." />
+      <SectionHeading align="center" title="Do código da turma à" highlight="nota" highlight-style="accent" lead="Quatro passos, do primeiro dia de aula ao boletim." />
 
       <div class="como-grid">
         <ol ref="lista" class="passos" role="list" :style="{ '--linha-topo': `${linha.topo}px`, '--linha-alt': `${linha.alt}px`, '--linha-cheio': linha.cheio }">
@@ -106,7 +106,7 @@ const enderecos = ['sala / nova turma', 'sala / entrar', 'sala / 3º B / mural',
   .passo { position: relative; display: grid; grid-template-columns: auto 1fr; gap: var(--space-4) var(--space-5, 1.25rem); padding-block: var(--space-6); }
   .passo-n {
     position: relative; z-index: 1; display: grid; place-items: center; inline-size: 2.5rem; aspect-ratio: 1; border-radius: 50%;
-    border: 1px solid var(--color-line); background: var(--color-bg); color: var(--color-text-muted);
+    border: 1.5px solid color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); background: var(--color-bg); color: var(--color-accent-text);
     font: 700 var(--text-sm) / 1 var(--font-display); transition: all var(--dur-base) var(--ease-soft);
   }
   /* Linha contínua do 1º ao último número; o azul enche conforme a rolagem */

@@ -48,7 +48,7 @@ const auth = useAuthStore()
           </div>
         </figure>
         <div class="prova-texto">
-          <SectionHeading title="Ninguém espia a resposta" lead="Prova com tempo, ordem embaralhada e correção automática. E o gabarito nunca chega no navegador do aluno antes da hora." />
+          <SectionHeading title="Ninguém espia" highlight="a resposta" break-before-highlight highlight-style="accent" lead="Prova com tempo, ordem embaralhada e correção automática. E o gabarito nunca chega no navegador do aluno antes da hora." />
           <ul class="pontos" role="list" data-stagger>
             <li v-for="p in home.prova.pontos" :key="p.titulo" class="ponto">
               <span class="ponto-ico"><AppIcon :name="p.icone" /></span>
@@ -76,7 +76,7 @@ const auth = useAuthStore()
     <section id="perguntas" class="section">
       <div class="container faq">
         <div class="faq-lado">
-          <SectionHeading title="Perguntas de quem ainda não usa" lead="O que professores e alunos mais perguntam antes de criar a conta." />
+          <SectionHeading title="Perguntas de quem" highlight="ainda não usa" highlight-style="accent" lead="O que professores e alunos mais perguntam antes de criar a conta." />
           <img v-if="home.duvida" :src="home.duvida.src" :alt="home.duvida.alt" :width="home.duvida.width" :height="home.duvida.height" loading="lazy" decoding="async" class="faq-ilustracao" data-surge />
           <div class="faq-cartao" data-fade>
             <strong>Ainda tem dúvida?</strong>
@@ -119,14 +119,14 @@ const auth = useAuthStore()
   .prova-texto { display: grid; gap: var(--space-8); }
   .pontos { display: grid; gap: var(--space-3); }
   .ponto { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-4); padding: var(--space-4); border: var(--line); border-radius: var(--radius-md); background: var(--color-surface); }
-  .ponto-ico { grid-row: span 2; display: grid; place-items: center; inline-size: 2.4rem; aspect-ratio: 1; border-radius: var(--radius-sm); background: color-mix(in oklch, var(--color-accent) 16%, transparent); color: var(--color-accent-text); }
+  .ponto-ico { grid-row: span 2; display: grid; place-items: center; inline-size: 2.4rem; aspect-ratio: 1; border-radius: var(--radius-sm); background: var(--color-accent); color: var(--color-on-accent); }
   .ponto strong { font: 700 var(--text-md) / 1.25 var(--font-display); letter-spacing: -0.02em; }
   .ponto .muted { font-size: var(--text-sm); }
   .ponto { transition: translate var(--dur-base) var(--ease-soft), border-color var(--dur-fast) var(--ease-ui), box-shadow var(--dur-base) var(--ease-soft); }
   .ponto-ico { transition: rotate var(--dur-base) var(--ease-soft), scale var(--dur-base) var(--ease-soft), background-color var(--dur-fast) var(--ease-ui); }
   @media (hover: hover) {
     .ponto:hover { translate: 0 -4px; border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-line)); box-shadow: 0 24px 40px -28px color-mix(in srgb, var(--color-accent) 60%, transparent); }
-    .ponto:hover .ponto-ico { rotate: -8deg; scale: 1.08; background: color-mix(in srgb, var(--color-accent) 28%, transparent); }
+    .ponto:hover .ponto-ico { rotate: -8deg; scale: 1.08; }
   }
   @media (prefers-reduced-motion: reduce) { .ponto, .ponto-ico, .faq-item::details-content, .faq-item p { transition: none; } }
   @media (width >= 48rem) { .pontos { grid-template-columns: 1fr 1fr; } .ponto { grid-template-columns: 1fr; } .ponto-ico { grid-row: auto; margin-block-end: var(--space-2); } }
@@ -157,10 +157,23 @@ const auth = useAuthStore()
   .faq-lado { display: grid; gap: var(--space-8); justify-items: start; }
   .faq-ilustracao { inline-size: min(100%, 24rem); block-size: auto; justify-self: center; animation: flutuar 7s ease-in-out infinite; }
   .faq-cartao { display: grid; gap: var(--space-3); justify-items: start; inline-size: 100%; padding: var(--space-6); border: 1px solid color-mix(in srgb, var(--color-accent) 35%, var(--color-line)); border-radius: var(--radius-lg); background: linear-gradient(150deg, color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)), var(--color-surface)); }
+  .faq-cartao { position: relative; overflow: clip; }
+  .faq-cartao::before { content: ""; position: absolute; inset: 0 0 auto; block-size: 3px; background: linear-gradient(90deg, var(--color-accent), color-mix(in srgb, var(--color-accent) 30%, transparent)); }
   .faq-cartao strong { font: 700 var(--text-lg) / 1.15 var(--font-display); letter-spacing: -0.02em; }
   .faq-botao { display: inline-flex; align-items: center; gap: var(--space-2); margin-block-start: var(--space-2); padding: 0.7rem var(--space-5, 1.25rem); border-radius: var(--radius-md); font-weight: 700; font-size: var(--text-sm); text-decoration: none; }
   .faq-botao :deep(svg) { inline-size: 1rem; }
-  .faq-lista { display: grid; gap: var(--space-3); }
+  .faq-item summary > .faq-mais { margin-inline-start: auto; }
+  .faq-lista { display: grid; gap: var(--space-3); counter-reset: faq; }
+  /* Detalhes em azul: número da pergunta, barrinha no cartão aberto, topo azul nos cartões das provas */
+  .faq-item { counter-increment: faq; position: relative; overflow: clip; }
+  .faq-item summary::before { content: counter(faq, decimal-leading-zero); flex: none; margin-inline-end: calc(var(--space-4) * -0.25); color: var(--color-accent-text); font: 600 var(--text-xs) / 1 var(--font-mono); letter-spacing: 0.08em; }
+  .faq-item::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 3px; background: var(--color-accent); scale: 1 0; transform-origin: top; transition: scale var(--dur-base) var(--ease-soft); }
+  .faq-item[open]::before { scale: 1 1; }
+  .ponto { position: relative; overflow: clip; }
+  .ponto::before { content: ""; position: absolute; inset: 0 0 auto; block-size: 3px; background: linear-gradient(90deg, var(--color-accent), color-mix(in srgb, var(--color-accent) 30%, transparent)); }
+  /* Barrinha azul em cima dos títulos das seções */
+  .home :deep(.heading)::before { content: ""; display: block; inline-size: 3rem; block-size: 4px; border-radius: 2px; margin-block-end: var(--space-4); background: var(--color-accent); }
+  .home :deep(.heading[data-align="center"])::before { margin-inline: auto; }
   @media (width >= 64rem) {
     .faq { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-16); }
     .faq-lado { position: sticky; inset-block-start: calc(var(--header-h) + var(--space-8)); }

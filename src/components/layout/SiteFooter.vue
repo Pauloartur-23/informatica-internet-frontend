@@ -164,7 +164,7 @@ const codigo = ['G', 'R', '9', '-', 'V', '9', 'V']
   .sinal { color: var(--color-accent); font-style: italic; font-weight: 400; }
   .origem { font-size: var(--text-sm); }
   .col { display: grid; gap: var(--space-4); align-content: start; }
-  .col-titulo { font-weight: 700; font-size: var(--text-sm); }
+  .col-titulo { font-weight: 700; font-size: var(--text-sm); color: var(--color-accent-text); }
   .col ul { display: grid; gap: var(--space-3); padding: 0; margin: 0; list-style: none; }
   .col-link { position: relative; color: var(--color-text-muted); text-decoration: none; transition: color var(--dur-fast) var(--ease-ui); }
   .col-link::after {
