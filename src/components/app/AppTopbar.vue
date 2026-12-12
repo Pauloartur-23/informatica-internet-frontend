@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Barra do topo da área logada: menu (celular), recolher sidebar, trilha, tema e conta. */
+/** Barra do topo da área logada, na largura toda: menu, marca, trilha, tema e conta. */
 import { computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/kit/AppIcon.vue'
@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useTurmasStore } from '@/stores/turmas'
 import { useUiStore } from '@/stores/ui'
 import { useToast } from '@/composables/useToast'
+import { site } from '@/config/site'
 
 defineProps<{ collapsed: boolean }>()
 const emit = defineEmits<{ menu: []; collapse: [] }>()
@@ -46,7 +47,9 @@ function logout() {
 <template>
   <header class="topbar">
     <button type="button" class="icon-btn only-mobile" aria-label="Abrir menu" @click="emit('menu')"><AppIcon name="menu" /></button>
-    <button type="button" class="icon-btn only-desktop" :aria-label="collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'" :aria-pressed="collapsed" @click="emit('collapse')"><AppIcon name="sidebar" /></button>
+    <button type="button" class="icon-btn only-desktop" :aria-label="collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'" :aria-pressed="collapsed" @click="emit('collapse')"><AppIcon name="menu" /></button>
+    <RouterLink to="/turmas" class="brand"><span class="mark" aria-hidden="true">§</span>{{ site.name }}</RouterLink>
+    <span class="sep" aria-hidden="true" />
 
     <nav class="crumbs" aria-label="Trilha">
       <ol>
@@ -58,7 +61,8 @@ function logout() {
     </nav>
 
     <div class="actions">
-      <button type="button" class="icon-btn" :aria-label="dark ? 'Usar tema claro' : 'Usar tema escuro'" @click="ui.toggleTheme()"><AppIcon :name="dark ? 'sun' : 'moon'" /></button>
+      <RouterLink to="/" class="icon-btn" aria-label="Página inicial do site" title="Página inicial do site"><AppIcon name="globe" /></RouterLink>
+      <button type="button" class="icon-btn" :aria-label="dark ? 'Usar tema claro' : 'Usar tema escuro'" :title="dark ? 'Tema claro' : 'Tema escuro'" @click="ui.toggleTheme()"><AppIcon :name="dark ? 'sun' : 'moon'" /></button>
       <UiDropdown v-if="auth.user" label="Conta" :items="account" class="acc">
         <template #trigger><UserAvatar :name="auth.displayName" size="sm" /></template>
       </UiDropdown>
@@ -70,11 +74,14 @@ function logout() {
 @layer components {
   .topbar {
     position: sticky; inset-block-start: 0; z-index: var(--z-header);
-    display: flex; align-items: center; gap: var(--space-2); block-size: var(--topbar-h); padding: 0 var(--gutter);
-    border-block-end: var(--line); background: color-mix(in oklch, var(--color-bg) 88%, transparent); backdrop-filter: blur(10px);
+    display: flex; align-items: center; gap: var(--space-2); block-size: var(--topbar-h); padding: 0 var(--space-4);
+    border-block-end: var(--line); background: var(--color-surface);
   }
-  .icon-btn { position: relative; display: grid; place-items: center; flex: none; inline-size: 2.75rem; aspect-ratio: 1; border-radius: var(--radius-sm); color: var(--color-text-muted); }
-  @media (hover: hover) { .icon-btn:hover { background: var(--color-surface); color: var(--color-text); } }
+  .icon-btn { position: relative; display: grid; place-items: center; flex: none; inline-size: 2.75rem; aspect-ratio: 1; border-radius: var(--radius-full); color: var(--color-text-muted); transition: background-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui); }
+  @media (hover: hover) { .icon-btn:hover { background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text); } }
+  .brand { display: flex; align-items: center; gap: var(--space-2); padding-inline: var(--space-2); font: 800 var(--text-lg) / 1 var(--font-display); letter-spacing: -0.03em; white-space: nowrap; }
+  .mark { color: var(--color-accent); }
+  .sep { inline-size: 1px; block-size: 1.5rem; margin-inline: var(--space-2); background: var(--color-line); }
   .crumbs { flex: 1; min-inline-size: 0; }
   .crumbs ol { display: flex; align-items: center; gap: var(--space-2); overflow: hidden; white-space: nowrap; font-size: var(--text-sm); }
   .crumbs li { display: flex; align-items: center; gap: var(--space-2); min-inline-size: 0; color: var(--color-text-muted); }
@@ -84,7 +91,7 @@ function logout() {
   .actions { display: flex; align-items: center; gap: var(--space-1); }
   .acc :deep(.trigger) { position: relative; padding: 0; inline-size: 2.75rem; justify-content: center; border-color: transparent; background: transparent; color: var(--color-text-muted); }
   .only-desktop { display: none; }
-  @media (width < 40rem) { .crumbs li:not(:last-child) { display: none; } }
+  @media (width < 40rem) { .crumbs li:not(:last-child) { display: none; } .sep { display: none; } }
   @media (width >= 64rem) { .only-mobile { display: none; } .only-desktop { display: grid; } }
 }
 </style>

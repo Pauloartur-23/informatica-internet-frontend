@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Sidebar da área logada: marca, navegação, turmas em que dou aula e turmas em que estudo.
+ * Sidebar da área logada (embaixo da topbar): navegação, turmas em que dou aula e turmas em que estudo.
  * `collapsed` mostra só ícones e as iniciais das turmas (desktop). No celular ela fica dentro de um drawer.
  */
 import { computed, onMounted } from 'vue'
@@ -8,7 +8,6 @@ import { RouterLink, useRoute } from 'vue-router'
 import AppIcon from '@/components/kit/AppIcon.vue'
 import UserAvatar from '@/components/kit/UserAvatar.vue'
 import { appNav } from '@/config/app'
-import { site } from '@/config/site'
 import { useAuthStore } from '@/stores/auth'
 import { useTurmasStore } from '@/stores/turmas'
 import { siglaTurma, turmaHue } from '@/composables/turma'
@@ -30,10 +29,6 @@ const sigla = siglaTurma
 
 <template>
   <div class="sidebar" :data-collapsed="collapsed || undefined">
-    <RouterLink to="/turmas" class="brand" @click="emit('navigate')">
-      <span class="mark" aria-hidden="true">§</span><span class="hide-c">{{ site.name }}</span>
-    </RouterLink>
-
     <nav class="nav" aria-label="Turmas" data-lenis-prevent>
       <ul role="list">
         <li v-for="item in appNav" :key="item.to">
@@ -49,6 +44,7 @@ const sigla = siglaTurma
         </li>
       </ul>
 
+      <hr class="divisor" />
       <section v-for="g in grupos" :key="g.id" class="group">
         <p class="group-label hide-c">{{ g.label }}</p>
         <ul role="list">
@@ -77,22 +73,23 @@ const sigla = siglaTurma
 
 <style scoped>
 @layer components {
-  .sidebar { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-4); block-size: 100%; padding: var(--space-4) var(--space-3); }
-  .brand { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); font: 800 var(--text-lg) / 1 var(--font-display); letter-spacing: -0.03em; white-space: nowrap; }
-  .mark { color: var(--color-accent); font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: 1.5rem; }
-  .grow { flex: 1; text-align: start; }
-  .nav { display: grid; align-content: start; gap: var(--space-6); overflow-y: auto; margin-inline: calc(var(--space-3) * -1); padding-inline: var(--space-3); scrollbar-width: thin; }
+  .sidebar { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-4); block-size: 100%; padding: var(--space-4) var(--space-3); }
+  .divisor { margin: 0 var(--space-2); border: 0; border-block-start: var(--line); }
+  .grow { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
+  .nav { display: grid; align-content: start; gap: var(--space-5, 1.25rem); overflow-y: auto; margin-inline: calc(var(--space-3) * -1); padding-inline: var(--space-3); scrollbar-width: thin; }
   .group { display: grid; gap: var(--space-2); }
   .group-label { padding-inline: var(--space-2); color: var(--color-text-muted); font: 500 var(--text-xs) / 1.3 var(--font-mono); letter-spacing: var(--tracking-label); text-transform: uppercase; }
-  ul { display: grid; gap: 1px; }
+  ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+  .nav > * { min-inline-size: 0; }
   .link {
-    position: relative; display: flex; align-items: center; gap: var(--space-3); min-block-size: 2.4rem; padding: 0 var(--space-2);
-    border-radius: var(--radius-sm); color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 500;
+    position: relative; display: flex; align-items: center; gap: var(--space-4); min-block-size: 2.9rem; padding: 0 var(--space-4);
+    border-radius: var(--radius-full); color: var(--color-text-muted); font-size: var(--text-md); font-weight: 600;
     transition: background-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui);
   }
-  .link[aria-current="page"] { background: var(--color-surface-2); color: var(--color-text); }
-  .link[aria-current="page"]::before { content: ""; position: absolute; inset: 0.5rem auto 0.5rem calc(var(--space-3) * -1); inline-size: 3px; border-radius: 0 3px 3px 0; background: var(--color-accent); }
-  @media (hover: hover) { .link:hover { background: var(--color-surface); color: var(--color-text); } }
+  .link :deep(svg) { inline-size: 1.3rem; flex: none; }
+  /* Página atual: pílula azul clarinha, como na referência */
+  .link[aria-current="page"] { background: color-mix(in srgb, var(--color-accent) 20%, transparent); color: var(--color-accent-text); }
+  @media (hover: hover) { .link:not([aria-current="page"]):hover { background: color-mix(in srgb, var(--color-accent) 9%, transparent); color: var(--color-text); } }
   .chip {
     display: grid; place-items: center; flex: none; inline-size: 1.7rem; aspect-ratio: 1; border-radius: var(--radius-sm);
     background: oklch(40% 0.08 var(--h)); color: oklch(92% 0.05 var(--h)); font: 600 0.65rem / 1 var(--font-mono); letter-spacing: 0.04em;
@@ -105,7 +102,7 @@ const sigla = siglaTurma
   .sidebar[data-collapsed] .hide-c { display: none; }
   .sidebar[data-collapsed] .nav { margin: 0; padding: 0; }
   .sidebar[data-collapsed] .link { justify-content: center; inline-size: 2.6rem; padding: 0; }
-  .sidebar[data-collapsed] .link[aria-current="page"]::before { inset-inline-start: -0.5rem; }
   .sidebar[data-collapsed] .me { border: 0; padding: 0; }
+  .sidebar[data-collapsed] .divisor { inline-size: 2rem; margin-inline: auto; }
 }
 </style>

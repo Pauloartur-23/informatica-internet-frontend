@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
-import PageHeader from '@/components/app/PageHeader.vue'
 import ApiStatus from '@/components/app/ApiStatus.vue'
 import UiButton from '@/components/kit/UiButton.vue'
 import SkeletonBlock from '@/components/kit/SkeletonBlock.vue'
@@ -15,6 +14,7 @@ import { atividadesApi, type Atividade } from '@/api/sala'
 import { tipoLabel, turmaHue } from '@/composables/turma'
 import { dateAndTime, relative } from '@/composables/format'
 import { useAuthStore } from '@/stores/auth'
+import { ilustracoesHome } from '@/data/desenhos'
 
 const route = useRoute()
 const turmas = useTurmasStore()
@@ -39,7 +39,7 @@ const corDa = (id: number) => {
   return t ? turmaHue(t) : 255
 }
 
-const hoje = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
+const desenho = ilustracoesHome.turma
 const primeiroNome = computed(() => auth.displayName.split(' ')[0])
 const secoes = computed(() => [
   { id: 'ensino', titulo: 'Turmas em que você dá aula', lista: turmas.ensino },
@@ -49,10 +49,27 @@ const secoes = computed(() => [
 
 <template>
   <div class="page-turmas">
-    <PageHeader :eyebrow="hoje" :title="`Olá, ${primeiroNome}`" description="Suas turmas, como professor e como aluno.">
-      <UiButton label="Entrar com código" icon="key" @click="entrar = true" />
-      <UiButton label="Criar turma" icon="plus" variant="primary" @click="criar = true" />
-    </PageHeader>
+    <header class="ola">
+      <h1 class="ola-titulo">Olá, {{ primeiroNome }}!</h1>
+      <p class="ola-texto">Acompanhe suas turmas, atividades e avisos em um só lugar.</p>
+    </header>
+
+    <!-- Boas-vindas: o mesmo azul com linhas do convite do site -->
+    <section class="boas-vindas" aria-labelledby="bv-titulo">
+      <div class="bv-texto">
+        <h2 id="bv-titulo" class="bv-titulo">Bem-vindo(a) à Sala</h2>
+        <p>Acesse suas turmas, entregue atividades, acompanhe prazos e fique por dentro dos avisos.</p>
+      </div>
+      <img class="bv-desenho" :src="desenho.src" :width="desenho.width" :height="desenho.height" alt="" decoding="async" />
+    </section>
+
+    <div class="suas">
+      <h2 class="suas-titulo">Suas turmas</h2>
+      <div class="suas-acoes">
+        <UiButton label="Entrar com código" icon="key" @click="entrar = true" />
+        <UiButton label="Criar turma" icon="plus" variant="primary" @click="criar = true" />
+      </div>
+    </div>
 
     <ApiStatus :error="turmas.erro" @retry="turmas.carregar(true)" />
 
@@ -92,7 +109,7 @@ const secoes = computed(() => [
     </section>
 
     <section v-for="s in secoes" :key="s.id" class="secao" :aria-labelledby="`sec-${s.id}`">
-      <h2 :id="`sec-${s.id}`" class="label muted secao-titulo">{{ s.titulo }} <span class="num">({{ s.lista.length }})</span></h2>
+      <h3 :id="`sec-${s.id}`" class="label muted secao-titulo">{{ s.titulo }} <span class="num">({{ s.lista.length }})</span></h3>
       <div class="grid-turmas">
         <TurmaCard v-for="(t, i) in s.lista" :key="t.id" :turma="t" :index="i" />
       </div>
@@ -105,7 +122,36 @@ const secoes = computed(() => [
 
 <style scoped>
 @layer components {
-  .page-turmas { display: grid; gap: var(--space-8); }
+  .page-turmas { display: grid; gap: var(--space-8); max-inline-size: 90rem; }
+  .ola { display: grid; gap: var(--space-2); }
+  .ola-titulo { font-size: clamp(2rem, 1.4rem + 1.6vw, 2.8rem); letter-spacing: -0.04em; line-height: 1; }
+  .ola-texto { color: var(--color-text-muted); font-size: var(--text-md); }
+
+  .boas-vindas {
+    position: relative; isolation: isolate; overflow: hidden;
+    display: grid; align-items: center; gap: var(--space-4);
+    padding: clamp(var(--space-6), 3vw, var(--space-12));
+    border-radius: var(--radius-lg);
+    background: linear-gradient(135deg, oklch(72% 0.18 250), oklch(56% 0.23 264));
+    color: oklch(15% 0.04 264);
+  }
+  .boas-vindas::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.35; pointer-events: none;
+    background: repeating-linear-gradient(180deg, transparent 0 2.1rem, oklch(100% 0 0 / 0.35) 2.1rem calc(2.1rem + 1px));
+    mask-image: linear-gradient(90deg, transparent 30%, #000);
+  }
+  .bv-texto { display: grid; gap: var(--space-3); max-inline-size: 34rem; }
+  .bv-titulo { font-size: clamp(1.8rem, 1.2rem + 1.6vw, 2.6rem); letter-spacing: -0.04em; line-height: 1; }
+  .bv-texto p { font-size: var(--text-md); color: oklch(20% 0.05 264 / 0.9); }
+  .bv-desenho { inline-size: min(100%, 26rem); block-size: auto; justify-self: center; }
+  @media (width >= 56rem) {
+    .boas-vindas { grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); min-block-size: 13rem; padding-block: var(--space-6); }
+    .bv-desenho { margin-block: calc(var(--space-6) * -0.5); }
+  }
+
+  .suas { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; margin-block-end: calc(var(--space-4) * -1); }
+  .suas-titulo { font-size: var(--text-xl); letter-spacing: -0.03em; }
+  .suas-acoes { display: flex; gap: var(--space-2); flex-wrap: wrap; }
   .secao { display: grid; gap: var(--space-4); }
   .prazos { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
   .prazo {

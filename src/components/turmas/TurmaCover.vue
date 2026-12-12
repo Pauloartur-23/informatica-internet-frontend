@@ -6,6 +6,7 @@
 import { computed } from 'vue'
 import type { Turma } from '@/api/sala'
 import { siglaTurma, turmaHue } from '@/composables/turma'
+import AppIcon from '@/components/kit/AppIcon.vue'
 
 const props = withDefaults(defineProps<{ turma: Pick<Turma, 'id' | 'nome' | 'capa' | 'cor'>; size?: 'card' | 'banner'; priority?: boolean }>(), { size: 'card' })
 const hue = computed(() => turmaHue(props.turma))
@@ -25,7 +26,8 @@ const sigla = computed(() => siglaTurma(props.turma.nome))
     />
     <template v-else>
       <span class="lines" aria-hidden="true" />
-      <span class="sigla" aria-hidden="true">{{ sigla }}</span>
+      <span v-if="size === 'card'" class="selo" aria-hidden="true"><AppIcon name="book" /></span>
+      <span v-else class="sigla" aria-hidden="true">{{ sigla }}</span>
     </template>
     <span class="tint" aria-hidden="true" />
   </div>
@@ -54,6 +56,14 @@ const sigla = computed(() => siglaTurma(props.turma.nome))
     font: italic 400 clamp(4rem, 12cqi + 2rem, 9rem) / 0.8 var(--font-serif);
     letter-spacing: -0.02em;
   }
+  /* No card: faixa colorida mais viva com um selo de ícone, como na referência */
+  .cover[data-size="card"] .tint { background: linear-gradient(120deg, oklch(56% 0.15 var(--h)), oklch(38% 0.12 calc(var(--h) + 20))); }
+  .selo {
+    position: absolute; inset-inline-end: 7%; inset-block-start: 50%; translate: 0 -50%;
+    display: grid; place-items: center; inline-size: 3.4rem; aspect-ratio: 1; border-radius: var(--radius-full);
+    background: oklch(100% 0 0 / 0.16); border: 1px solid oklch(100% 0 0 / 0.3); color: oklch(98% 0.01 var(--h));
+  }
+  .selo :deep(svg) { inline-size: 1.6rem; }
   .cover[data-size="banner"] .sigla { font-size: clamp(5rem, 11vw, 10rem); }
   /* No celular o título ocupa a largura toda: a sigla vira só textura, bem apagada */
   @media (width < 48rem) { .cover[data-size="banner"] .sigla { opacity: 0.25; } }
