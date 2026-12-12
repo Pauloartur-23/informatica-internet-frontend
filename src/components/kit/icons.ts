@@ -102,6 +102,7 @@ export const icons = {
   keyboard: ['M2 6h20v12H2z', 'M6 10h.01', 'M10 10h.01', 'M14 10h.01', 'M18 10h.01', 'M7 14h10'],
   globe: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z', 'M3 12h18', 'M12 3a14 14 0 0 1 0 18', 'M12 3a14 14 0 0 0 0 18'],
   zap: ['M13 2 4 14h7l-1 8 9-12h-7l1-8Z'],
+  apps: ['M5 5h2v2h-2z', 'M11 5h2v2h-2z', 'M17 5h2v2h-2z', 'M5 11h2v2h-2z', 'M11 11h2v2h-2z', 'M17 11h2v2h-2z', 'M5 17h2v2h-2z', 'M11 17h2v2h-2z', 'M17 17h2v2h-2z'],
   grid: ['M4 4h7v7H4z', 'M13 4h7v7h-7z', 'M4 13h7v7H4z', 'M13 13h7v7h-7z'],
   bold: ['M7 4h6a4 4 0 0 1 0 8H7z', 'M7 12h7a4 4 0 0 1 0 8H7z'],
   italic: ['M14 4h-4', 'M14 20h-4', 'M14 4l-4 16'],

@@ -63,6 +63,19 @@ const secoes = computed(() => [
       <img class="bv-desenho" :src="desenho.src" :width="desenho.width" :height="desenho.height" alt="" decoding="async" />
     </section>
 
+    <section v-if="prazos.length" class="secao" aria-labelledby="sec-prazos">
+      <h2 id="sec-prazos" class="label muted secao-titulo">Próximos prazos</h2>
+      <ul role="list" class="prazos">
+        <li v-for="a in prazos" :key="a.id">
+          <RouterLink :to="`/turmas/${a.turma}/atividades/${a.id}`" class="prazo" :style="{ '--h': corDa(a.turma) }">
+            <span class="label prazo-quando">{{ tipoLabel[a.tipo] }} · {{ relative(a.prazo!) }}</span>
+            <strong class="prazo-titulo">{{ a.titulo }}</strong>
+            <span class="muted small">{{ a.turma_nome }} · {{ dateAndTime(a.prazo!) }}</span>
+          </RouterLink>
+        </li>
+      </ul>
+    </section>
+
     <div class="suas">
       <h2 class="suas-titulo">Suas turmas</h2>
       <div class="suas-acoes">
@@ -95,18 +108,6 @@ const secoes = computed(() => [
       </div>
     </section>
 
-    <section v-if="prazos.length" class="secao" aria-labelledby="sec-prazos">
-      <h2 id="sec-prazos" class="label muted secao-titulo">Próximos prazos</h2>
-      <ul role="list" class="prazos">
-        <li v-for="a in prazos" :key="a.id">
-          <RouterLink :to="`/turmas/${a.turma}/atividades/${a.id}`" class="prazo" :style="{ '--h': corDa(a.turma) }">
-            <span class="label prazo-quando">{{ tipoLabel[a.tipo] }} · {{ relative(a.prazo!) }}</span>
-            <strong class="prazo-titulo">{{ a.titulo }}</strong>
-            <span class="muted small">{{ a.turma_nome }} · {{ dateAndTime(a.prazo!) }}</span>
-          </RouterLink>
-        </li>
-      </ul>
-    </section>
 
     <section v-for="s in secoes" :key="s.id" class="secao" :aria-labelledby="`sec-${s.id}`">
       <h3 :id="`sec-${s.id}`" class="label muted secao-titulo">{{ s.titulo }} <span class="num">({{ s.lista.length }})</span></h3>
@@ -131,7 +132,7 @@ const secoes = computed(() => [
     position: relative; isolation: isolate; overflow: hidden;
     display: grid; align-items: center; gap: var(--space-4);
     padding: clamp(var(--space-6), 3vw, var(--space-12));
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-sm);
     background: linear-gradient(135deg, oklch(72% 0.18 250), oklch(56% 0.23 264));
     color: oklch(15% 0.04 264);
   }
@@ -156,7 +157,7 @@ const secoes = computed(() => [
   .prazos { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
   .prazo {
     display: grid; gap: var(--space-1); block-size: 100%; padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) + 4px);
-    border: var(--line); border-radius: var(--radius-md); background: var(--color-surface); color: inherit; text-decoration: none;
+    border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); color: inherit; text-decoration: none;
     box-shadow: inset 4px 0 0 oklch(62% 0.14 var(--h)); transition: border-color var(--dur-fast) var(--ease-ui), translate var(--dur-base) var(--ease-soft);
   }
   .prazo-quando { color: oklch(76% 0.12 var(--h)); }
@@ -171,7 +172,7 @@ const secoes = computed(() => [
   .escolhas { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
   .escolha {
     position: relative; display: grid; gap: var(--space-2); justify-items: start; padding: var(--space-6);
-    border: var(--line); border-radius: var(--radius-md); background: var(--color-surface); text-align: start;
+    border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); text-align: start;
     transition: border-color var(--dur-fast) var(--ease-ui);
   }
   .escolha strong { font: 700 var(--text-lg) / 1.1 var(--font-display); letter-spacing: -0.03em; }

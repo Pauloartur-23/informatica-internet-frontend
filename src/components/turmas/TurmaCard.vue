@@ -27,7 +27,7 @@ defineProps<{ turma: Turma; index?: number }>()
 @layer components {
   .tcard {
     position: relative; display: grid; grid-template-rows: auto 1fr; overflow: hidden;
-    border: var(--line); border-radius: var(--radius-lg); background: var(--color-surface);
+    border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface);
     box-shadow: 0 10px 24px -18px oklch(0% 0 0 / 0.5);
     transition: border-color var(--dur-fast) var(--ease-ui), translate 0.35s cubic-bezier(0.34, 1.5, 0.5, 1), box-shadow 0.35s var(--ease-soft);
   }

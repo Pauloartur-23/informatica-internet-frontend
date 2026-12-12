@@ -60,7 +60,7 @@ const sigla = computed(() => siglaTurma(props.turma.nome))
   .cover[data-size="card"] .tint { background: linear-gradient(120deg, oklch(56% 0.15 var(--h)), oklch(38% 0.12 calc(var(--h) + 20))); }
   .selo {
     position: absolute; inset-inline-end: 7%; inset-block-start: 50%; translate: 0 -50%;
-    display: grid; place-items: center; inline-size: 3.4rem; aspect-ratio: 1; border-radius: var(--radius-full);
+    display: grid; place-items: center; inline-size: 3.4rem; aspect-ratio: 1; border-radius: var(--radius-sm);
     background: oklch(100% 0 0 / 0.16); border: 1px solid oklch(100% 0 0 / 0.3); color: oklch(98% 0.01 var(--h));
   }
   .selo :deep(svg) { inline-size: 1.6rem; }

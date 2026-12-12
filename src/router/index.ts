@@ -60,6 +60,12 @@ export const router = createRouter({
 
     // Área logada
     { path: '/turmas', name: 'turmas', component: () => import('@/views/turmas/TurmasView.vue'), meta: { ...app, title: 'Minhas turmas' } },
+    { path: '/turmas/todas', name: 'turmas-todas', component: () => import('@/views/painel/TurmasListaView.vue'), meta: { ...app, title: 'Turmas' } },
+    { path: '/turmas/arquivadas', name: 'turmas-arquivadas', component: () => import('@/views/painel/ArquivadasView.vue'), meta: { ...app, title: 'Turmas arquivadas' } },
+    { path: '/calendario', name: 'calendario', component: () => import('@/views/painel/CalendarioView.vue'), meta: { ...app, title: 'Calendário' } },
+    { path: '/a-fazer', name: 'a-fazer', component: () => import('@/views/painel/AFazerView.vue'), meta: { ...app, title: 'A fazer' } },
+    { path: '/arquivos', name: 'arquivos', component: () => import('@/views/painel/ArquivosView.vue'), meta: { ...app, title: 'Arquivos' } },
+    { path: '/configuracoes', name: 'configuracoes', component: () => import('@/views/painel/ConfiguracoesView.vue'), meta: { ...app, title: 'Configurações' } },
     { path: '/convite/:codigo', name: 'convite', component: () => import('@/views/turmas/ConviteView.vue'), props: true, meta: { ...app, title: 'Entrar na turma' } },
     {
       path: '/turmas/:id(\\d+)',
@@ -94,7 +100,7 @@ export const router = createRouter({
       props: (r) => ({ turmaId: Number(r.params.id), atividadeId: Number(r.params.aid) }),
       meta: { ...app, title: 'Editar atividade' },
     },
-    { path: '/perfil', name: 'perfil', component: () => import('@/views/PerfilView.vue'), meta: { ...app, title: 'Meu perfil' } },
+    { path: '/perfil', redirect: '/configuracoes' },
 
     // Telas de sistema
     { path: '/403', name: '403', component: () => import('@/views/system/ForbiddenView.vue'), meta: { title: 'Sem permissão', layout: 'bare' } },
