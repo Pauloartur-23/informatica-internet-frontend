@@ -245,12 +245,8 @@ onUnmounted(() => ctx?.revert())
   @media (hover: hover) { .hero-cue:hover { border-color: var(--color-accent); color: var(--color-accent-text); } }
   @keyframes cue { 50% { translate: -50% 6px; } }
 
-  /* Ilustração com fundo transparente: brilho azul atrás, desenho inteiro à direita */
-  .hero[data-ilustracao] {
-    background:
-      radial-gradient(60% 70% at 76% 52%, color-mix(in oklch, var(--color-accent) 26%, transparent), transparent 70%),
-      var(--color-bg);
-  }
+  /* Ilustração com fundo transparente: fundo liso, desenho inteiro à direita */
+  .hero[data-ilustracao] { background: var(--color-bg); }
   .hero[data-ilustracao] .hero-media { inset: var(--header-h) 0 0 auto; inline-size: 52%; z-index: -1; }
   @media (width >= 64rem) {
     .hero[data-ilustracao] .hero-title { font-size: clamp(3rem, 1rem + 5vw, 6.6rem); }
@@ -259,7 +255,6 @@ onUnmounted(() => ctx?.revert())
   .hero[data-ilustracao] .hero-media img {
     inset: 0; object-fit: contain; object-position: center;
     padding: var(--space-8) var(--space-8) var(--space-16) 0;
-    filter: drop-shadow(0 30px 60px oklch(10% 0.05 260 / 0.45));
     animation: hero-flutuar 7s ease-in-out 1.6s infinite;
   }
   @keyframes hero-flutuar { 50% { translate: 0 -12px; } }

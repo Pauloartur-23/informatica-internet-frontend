@@ -155,7 +155,7 @@ const auth = useAuthStore()
   /* Perguntas: título, desenho e convite à esquerda; lista à direita */
   .faq { display: grid; gap: var(--space-12); align-items: start; }
   .faq-lado { display: grid; gap: var(--space-8); justify-items: start; }
-  .faq-ilustracao { inline-size: min(100%, 24rem); block-size: auto; justify-self: center; filter: drop-shadow(0 24px 40px oklch(10% 0.05 260 / 0.45)); animation: flutuar 7s ease-in-out infinite; }
+  .faq-ilustracao { inline-size: min(100%, 24rem); block-size: auto; justify-self: center; animation: flutuar 7s ease-in-out infinite; }
   .faq-cartao { display: grid; gap: var(--space-3); justify-items: start; inline-size: 100%; padding: var(--space-6); border: 1px solid color-mix(in srgb, var(--color-accent) 35%, var(--color-line)); border-radius: var(--radius-lg); background: linear-gradient(150deg, color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)), var(--color-surface)); }
   .faq-cartao strong { font: 700 var(--text-lg) / 1.15 var(--font-display); letter-spacing: -0.02em; }
   .faq-botao { display: inline-flex; align-items: center; gap: var(--space-2); margin-block-start: var(--space-2); padding: 0.7rem var(--space-5, 1.25rem); border-radius: var(--radius-md); font-weight: 700; font-size: var(--text-sm); text-decoration: none; }
@@ -195,13 +195,8 @@ const auth = useAuthStore()
 
   /* Modo ilustração: desenhos com fundo transparente, mostrados inteiros e sem véu */
   .home[data-ilustracao] .prova-foto { display: grid; place-items: center; padding: 0; }
-  .home[data-ilustracao] .prova-foto::before {
-    content: ""; position: absolute; inset: 8% 6%; z-index: -1; border-radius: 50%;
-    background: radial-gradient(closest-side, color-mix(in oklch, var(--color-accent) 30%, transparent), transparent);
-  }
   .home[data-ilustracao] .prova-foto img {
     inline-size: min(100%, 30rem); aspect-ratio: auto; object-fit: contain; border-radius: 0; background: none;
-    filter: drop-shadow(0 24px 40px oklch(10% 0.05 260 / 0.45));
     animation: flutuar 6.5s ease-in-out infinite;
   }
   .home[data-ilustracao] .prova-cartao { display: none; }
@@ -229,7 +224,6 @@ const auth = useAuthStore()
   .home[data-ilustracao] .faixa-citacao { order: -1; align-self: auto; padding: 0; }
   .home[data-ilustracao] .faixa-foto {
     position: relative; inset: auto; inline-size: min(92%, 38rem); block-size: auto; object-fit: contain;
-    filter: drop-shadow(0 22px 30px oklch(25% 0.12 264 / 0.45));
     animation: flutuar 8s ease-in-out infinite;
   }
 }

@@ -92,15 +92,10 @@ const abas = computed(() => (['/entrar', '/cadastro'].includes(route.path) ? [{ 
     background: repeating-linear-gradient(180deg, transparent 0 2.1rem, oklch(100% 0 0 / 0.35) 2.1rem calc(2.1rem + 1px));
     mask-image: linear-gradient(90deg, transparent 30%, #000);
   }
-  /* Luz suave atrás do desenho */
-  .auth-visual::after {
-    content: ""; position: absolute; z-index: -1; inset: 8% 6% 30% 22%; pointer-events: none;
-    background: radial-gradient(closest-side, oklch(88% 0.1 240 / 0.5), transparent);
-  }
   .visual-curva { display: none; }
   .visual-inner { display: grid; gap: var(--space-4); }
   .visual-palco { display: grid; justify-items: center; }
-  .visual-desenho { inline-size: min(100%, 20rem); block-size: auto; max-block-size: 15rem; object-fit: contain; filter: drop-shadow(0 26px 34px oklch(25% 0.14 264 / 0.45)); }
+  .visual-desenho { inline-size: min(100%, 20rem); block-size: auto; max-block-size: 15rem; object-fit: contain; }
   .visual-text { display: none; }
 
   /* Formulário direto no fundo, sem cartão */
