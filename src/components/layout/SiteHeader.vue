@@ -240,11 +240,19 @@ onUnmounted(() => {
   .tema {
     display: grid; place-items: center; inline-size: 2.75rem; aspect-ratio: 1;
     border: var(--line); border-radius: var(--radius-full); color: var(--color-text); cursor: pointer;
-    transition: border-color var(--dur-fast) var(--ease-ui), background-color var(--dur-fast) var(--ease-ui), rotate 0.5s cubic-bezier(0.34, 1.5, 0.5, 1);
+    transition: border-color var(--dur-fast) var(--ease-ui), background-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui), translate 0.35s cubic-bezier(0.34, 1.5, 0.5, 1), box-shadow 0.35s var(--ease-soft);
   }
-  .tema :deep(svg) { inline-size: 1.15rem; }
+  .tema :deep(svg) { inline-size: 1.15rem; transition: rotate 0.5s cubic-bezier(0.34, 1.5, 0.5, 1); }
   @media (width < 64rem) { .tema { margin-inline: auto calc(var(--space-8) * -0.6); } }
-  @media (hover: hover) { .tema:hover { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); rotate: -20deg; } }
+  /* Hover igual aos botões cheios: fica azul, sobe um pouco e ganha a sombra azul */
+  @media (hover: hover) {
+    .tema:hover, .header[data-auth]:not([data-scrolled="true"]) .tema:hover {
+      border-color: var(--color-accent); color: var(--color-on-accent); translate: 0 -2px;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 82%, white), color-mix(in srgb, var(--color-accent) 86%, oklch(35% 0.2 264)));
+      box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.4), 0 14px 26px -12px color-mix(in srgb, var(--color-accent) 95%, transparent);
+    }
+    .tema:hover :deep(svg) { rotate: -20deg; }
+  }
   .tema:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
   .tema-ico-enter-active, .tema-ico-leave-active { transition: opacity 0.2s ease, rotate 0.35s var(--ease-soft), scale 0.35s var(--ease-soft); }
   .tema-ico-enter-from { opacity: 0; rotate: -90deg; scale: 0.6; }
