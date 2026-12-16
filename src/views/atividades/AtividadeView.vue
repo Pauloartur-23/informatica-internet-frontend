@@ -124,6 +124,7 @@ const menu = computed(() => [
 
     <template v-else>
       <header class="cabeca" :data-tipo="atividade.tipo">
+        <div v-if="atividade.capa" class="capa-atividade"><img :src="atividade.capa" alt="" /></div>
         <RouterLink :to="`/turmas/${turmaId}/atividades`" class="voltar"><AppIcon name="arrowLeft" /> {{ turma?.nome }}</RouterLink>
         <div class="titulo-linha">
           <div class="titulo-bloco">
@@ -176,6 +177,8 @@ const menu = computed(() => [
 
 <style scoped>
 @layer components {
+  .capa-atividade { overflow: hidden; aspect-ratio: 4 / 1; min-block-size: 8rem; border-radius: var(--radius-sm); background: var(--color-surface-2); }
+  .capa-atividade img { inline-size: 100%; block-size: 100%; object-fit: cover; }
   .atividade-page { display: grid; gap: var(--space-8); max-inline-size: 52rem; }
   .voltar { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); text-decoration: none; }
   .voltar:hover { color: var(--color-text); }

@@ -13,6 +13,7 @@ import SkeletonBlock from '@/components/kit/SkeletonBlock.vue'
 import ApiStatus from '@/components/app/ApiStatus.vue'
 import BlocoEditor from '@/components/blocos/BlocoEditor.vue'
 import BlocoView from '@/components/blocos/BlocoView.vue'
+import CapaModal from '@/components/atividades/CapaModal.vue'
 import { atividadesApi, turmasApi, type Atividade, type AtividadeInput, type Bloco, type TipoAtividade, type Turma } from '@/api/sala'
 import { errorMessage } from '@/api/errors'
 import { BLOCOS, GRUPOS, chaveLocal, infoBloco, novoBloco, numerarQuestoes, type TipoBloco } from '@/composables/blocos'
@@ -48,6 +49,7 @@ const form = reactive({
   embaralhar: false,
   mostrar_resultado: 'apos_prazo' as Atividade['mostrar_resultado'],
   fixada: false,
+  capa: '',
 })
 const blocos = ref<BlocoEd[]>([])
 const instantaneo = ref('')
@@ -70,7 +72,7 @@ async function carregar() {
         tipo: a.tipo, titulo: a.titulo, descricao: a.descricao, topico: a.topico,
         prazo: paraInputLocal(a.prazo), publicar_em: paraInputLocal(a.publicar_em),
         pontos: a.pontos ?? '', tempo_limite: a.tempo_limite ?? '', tentativas: a.tentativas,
-        embaralhar: a.embaralhar, mostrar_resultado: a.mostrar_resultado, fixada: a.fixada,
+        embaralhar: a.embaralhar, mostrar_resultado: a.mostrar_resultado, fixada: a.fixada, capa: a.capa ?? '',
       })
       blocos.value = a.blocos.map((b) => ({ ...b, dados: structuredClone(b.dados), _k: chaveLocal() }))
     } else if (form.tipo) {
@@ -112,8 +114,52 @@ function inserir(tipo: TipoBloco, pos = inserirEm.value) {
   const b = novoBloco(tipo)
   blocos.value.splice(pos, 0, b)
   paleta.value = false
-  requestAnimationFrame(() => document.getElementById(`bloco-${b._k}`)?.querySelector<HTMLElement>('input, textarea, select')?.focus())
+  ativo.value = b._k
+  requestAnimationFrame(() => {
+    const el = document.getElementById(`bloco-${b._k}`)
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    el?.querySelector<HTMLElement>('.ed input:not([type=number]), .ed textarea')?.focus({ preventScroll: true })
+  })
 }
+/* Bloco ativo (como no Google Forms): só ele mostra os campos; os outros mostram a prévia */
+const ativo = ref<string | null>(null)
+const indiceAtivo = computed(() => blocos.value.findIndex((b) => b._k === ativo.value))
+const inserirDepoisDoAtivo = (tipo: TipoBloco) => inserir(tipo, indiceAtivo.value >= 0 ? indiceAtivo.value + 1 : blocos.value.length)
+const ferramentas: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', 'pdf', 'code', 'terminal']
+const vazio = (b: BlocoEd) => JSON.stringify(b.dados) === JSON.stringify(novoBloco(b.tipo as TipoBloco).dados)
+
+/* Arrastar e soltar pela alça de cima do bloco */
+const pegando = ref<string | null>(null)
+const arrastando = ref<number | null>(null)
+const alvo = ref<number | null>(null)
+function comecar(e: DragEvent, i: number) {
+  arrastando.value = i
+  e.dataTransfer?.setData('text/plain', String(i))
+  if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
+}
+function sobre(e: DragEvent, i: number) {
+  if (arrastando.value === null) return
+  e.preventDefault()
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  alvo.value = e.clientY < r.top + r.height / 2 ? i : i + 1
+}
+function soltar() {
+  const de = arrastando.value
+  let para = alvo.value
+  if (de !== null && para !== null && para !== de && para !== de + 1) {
+    const [b] = blocos.value.splice(de, 1)
+    if (para > de) para--
+    blocos.value.splice(para, 0, b!)
+    ativo.value = b!._k
+  }
+  terminar()
+}
+function terminar() {
+  arrastando.value = null
+  alvo.value = null
+  pegando.value = null
+}
+const capaAberta = ref(false)
 function mover(i: number, delta: number) {
   const j = i + delta
   if (j < 0 || j >= blocos.value.length) return
@@ -160,6 +206,7 @@ function payload(status: Atividade['status']): AtividadeInput {
     topico: form.topico.trim(),
     status,
     fixada: form.fixada,
+    capa: form.capa,
     prazo: form.tipo === 'material' ? null : deInputLocal(form.prazo),
     publicar_em: deInputLocal(form.publicar_em),
     pontos: form.tipo === 'material' ? null : (num(form.pontos) as unknown as string | null),
@@ -212,7 +259,7 @@ const tipos: { id: TipoAtividade; titulo: string; texto: string; icone: 'book' |
   { id: 'tarefa', titulo: 'Tarefa', texto: 'Exercícios com prazo. O aluno responde, anexa arquivos e você corrige.', icone: 'edit' },
   { id: 'prova', titulo: 'Prova', texto: 'Questões escondidas até começar, cronômetro e correção automática.', icone: 'checkSquare' },
 ]
-const rapidos: TipoBloco[] = ['question', 'text', 'image', 'code', 'alert']
+const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', 'pdf', 'code', 'terminal', 'list']
 </script>
 
 <template>
@@ -247,13 +294,25 @@ const rapidos: TipoBloco[] = ['question', 'text', 'image', 'code', 'alert']
 
       <div class="corpo">
         <main class="principal">
-          <div class="cabeca">
-            <p class="label accent">{{ tipoLabel[form.tipo] }}{{ original ? '' : ' nova' }}</p>
-            <textarea
-              v-model="form.titulo" class="campo-titulo" rows="1" :placeholder="`Título ${form.tipo === 'prova' ? 'da prova' : form.tipo === 'tarefa' ? 'da tarefa' : 'do material'}`"
-              aria-label="Título" :aria-invalid="tentouSalvar && !form.titulo.trim()" @input="($event.target as HTMLTextAreaElement).style.blockSize = 'auto'; ($event.target as HTMLTextAreaElement).style.blockSize = `${($event.target as HTMLTextAreaElement).scrollHeight}px`"
-            />
-            <textarea v-model="form.descricao" class="ui-textarea" rows="2" placeholder="Instruções gerais (opcional)" aria-label="Instruções" />
+          <div class="cabeca cartao-form" :data-ativo="ativo === null || undefined" @click="ativo = null">
+            <div v-if="form.capa" class="capa">
+              <img :src="form.capa" alt="" />
+              <div class="capa-acoes">
+                <UiButton label="Trocar capa" icon="image" size="sm" @click.stop="capaAberta = true" />
+                <UiButton label="Tirar capa" icon="x" icon-only size="sm" @click.stop="form.capa = ''" />
+              </div>
+            </div>
+            <div class="cabeca-dentro">
+              <div class="cabeca-linha">
+                <p class="label accent">{{ tipoLabel[form.tipo] }}{{ original ? '' : ' nova' }}</p>
+                <button v-if="!form.capa" type="button" class="add-capa" @click.stop="capaAberta = true"><AppIcon name="image" /> Adicionar capa</button>
+              </div>
+              <textarea
+                v-model="form.titulo" class="campo-titulo" rows="1" :placeholder="`Título ${form.tipo === 'prova' ? 'da prova' : form.tipo === 'tarefa' ? 'da tarefa' : 'do material'}`"
+                aria-label="Título" :aria-invalid="tentouSalvar && !form.titulo.trim()"
+              />
+              <textarea v-model="form.descricao" class="campo-desc" rows="2" placeholder="Instruções gerais (opcional)" aria-label="Instruções" />
+            </div>
           </div>
 
           <div v-if="tentouSalvar && problemas.length" id="problemas" class="problemas" role="alert">
@@ -268,35 +327,57 @@ const rapidos: TipoBloco[] = ['question', 'text', 'image', 'code', 'alert']
           </div>
 
           <!-- Edição -->
-          <ol v-else class="blocos" role="list">
-            <li class="inserir"><button type="button" class="inserir-btn" @click="abrirPaleta(0)"><AppIcon name="plus" /><span class="visually-hidden">Inserir bloco no início</span></button></li>
-            <template v-for="(b, i) in blocos" :key="b._k">
-              <li :id="`bloco-${b._k}`" class="bloco" :data-tipo="b.tipo">
-                <header class="bloco-topo">
-                  <span class="bloco-nome label">
-                    <AppIcon :name="infoBloco(b.tipo).icone" />
-                    {{ b.tipo === 'question' ? `Questão ${numeros.get(b._k)}` : infoBloco(b.tipo).nome }}
-                  </span>
-                  <span class="bloco-acoes">
-                    <UiButton label="Subir" icon="arrowUp" icon-only variant="ghost" size="sm" :disabled="i === 0" @click="mover(i, -1)" />
-                    <UiButton label="Descer" icon="arrowDown" icon-only variant="ghost" size="sm" :disabled="i === blocos.length - 1" @click="mover(i, 1)" />
-                    <UiButton label="Duplicar" icon="copy" icon-only variant="ghost" size="sm" @click="duplicar(i)" />
-                    <UiButton label="Apagar" icon="trash" icon-only variant="ghost" size="sm" @click="remover(i)" />
-                  </span>
-                </header>
-                <BlocoEditor :bloco="b" :atividade-id="original?.id" />
-              </li>
-              <li class="inserir"><button type="button" class="inserir-btn" @click="abrirPaleta(i + 1)"><AppIcon name="plus" /><span class="visually-hidden">Inserir bloco depois deste</span></button></li>
-            </template>
-          </ol>
+          <template v-else>
+            <ol class="blocos" role="list" @dragend="terminar">
+              <template v-for="(b, i) in blocos" :key="b._k">
+                <li v-if="alvo === i && arrastando !== null" class="marca-soltar" aria-hidden="true" />
+                <li
+                  :id="`bloco-${b._k}`" class="bloco cartao-form" :data-tipo="b.tipo" :data-ativo="ativo === b._k || undefined" :data-arrastando="arrastando === i || undefined"
+                  :draggable="pegando === b._k" @dragstart="comecar($event, i)" @dragover="sobre($event, i)" @drop.prevent="soltar" @click="ativo = b._k" @focusin="ativo = b._k"
+                >
+                  <button
+                    type="button" class="alca" :aria-label="`Arrastar ${infoBloco(b.tipo).nome.toLowerCase()}`" title="Arraste para mudar a ordem"
+                    @pointerdown="pegando = b._k" @pointerup="pegando = null"
+                    @keydown.up.prevent="mover(i, -1)" @keydown.down.prevent="mover(i, 1)"
+                  ><span aria-hidden="true">⠿</span></button>
+                  <header class="bloco-topo">
+                    <span class="bloco-nome label">
+                      <AppIcon :name="infoBloco(b.tipo).icone" />
+                      {{ b.tipo === 'question' ? `Questão ${numeros.get(b._k)}` : infoBloco(b.tipo).nome }}
+                    </span>
+                    <span class="bloco-acoes">
+                      <UiButton label="Subir" icon="arrowUp" icon-only variant="ghost" size="sm" :disabled="i === 0" @click.stop="mover(i, -1)" />
+                      <UiButton label="Descer" icon="arrowDown" icon-only variant="ghost" size="sm" :disabled="i === blocos.length - 1" @click.stop="mover(i, 1)" />
+                      <UiButton label="Duplicar" icon="copy" icon-only variant="ghost" size="sm" @click.stop="duplicar(i)" />
+                      <UiButton label="Apagar" icon="trash" icon-only variant="ghost" size="sm" @click.stop="remover(i)" />
+                    </span>
+                  </header>
+                  <BlocoEditor v-if="ativo === b._k" :bloco="b" :atividade-id="original?.id" />
+                  <div v-else class="bloco-previa">
+                    <p v-if="vazio(b)" class="previa-vazia">Clique para preencher {{ infoBloco(b.tipo).nome.toLowerCase() }}.</p>
+                    <BlocoView v-else :bloco="b" :numero="numeros.get(b._k)" />
+                  </div>
 
-          <div v-if="!previa" class="rapidos">
-            <span class="label muted">Adicionar</span>
-            <button v-for="t in rapidos" :key="t" type="button" class="rapido volume" @click="inserir(t, blocos.length)">
-              <AppIcon :name="infoBloco(t).icone" /> {{ infoBloco(t).nome }}
-            </button>
-            <button type="button" class="rapido volume" @click="abrirPaleta(blocos.length)"><AppIcon name="grid" /> Todos os blocos</button>
-          </div>
+                  <!-- Barra de ferramentas que acompanha o bloco ativo, como no Google Forms -->
+                  <div v-if="ativo === b._k" class="ferramentas" role="toolbar" aria-label="Adicionar bloco depois deste" @click.stop>
+                    <button v-for="t in ferramentas" :key="t" type="button" class="ferr" :title="infoBloco(t).nome" :aria-label="`Adicionar ${infoBloco(t).nome.toLowerCase()}`" @click="inserirDepoisDoAtivo(t)">
+                      <AppIcon :name="infoBloco(t).icone" />
+                    </button>
+                    <button type="button" class="ferr" title="Todos os blocos" aria-label="Todos os blocos" @click="abrirPaleta(i + 1)"><AppIcon name="plus" /></button>
+                  </div>
+                </li>
+              </template>
+              <li v-if="alvo === blocos.length && arrastando !== null" class="marca-soltar" aria-hidden="true" />
+            </ol>
+
+            <div class="rapidos">
+              <span class="label muted">Adicionar</span>
+              <button v-for="t in rapidos" :key="t" type="button" class="rapido volume" @click="inserir(t, blocos.length)">
+                <AppIcon :name="infoBloco(t).icone" /> {{ infoBloco(t).nome }}
+              </button>
+              <button type="button" class="rapido volume" @click="abrirPaleta(blocos.length)"><AppIcon name="apps" /> Todos os blocos</button>
+            </div>
+          </template>
         </main>
 
         <aside class="lateral" aria-label="Ajustes da atividade">
@@ -353,6 +434,7 @@ const rapidos: TipoBloco[] = ['question', 'text', 'image', 'code', 'alert']
       </div>
     </template>
 
+    <CapaModal v-model="capaAberta" v-model:capa="form.capa" :atividade-id="original?.id" />
     <UiModal v-model="paleta" title="Adicionar bloco" size="lg">
       <div class="paleta">
         <section v-for="g in GRUPOS" :key="g.id" class="paleta-grupo">
@@ -380,7 +462,7 @@ const rapidos: TipoBloco[] = ['question', 'text', 'image', 'code', 'alert']
   .tipos { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
   .tipo {
     position: relative; display: grid; gap: var(--space-3); align-content: start; padding: var(--space-6); min-block-size: 15rem; text-align: start;
-    border: var(--line); border-radius: var(--radius-lg); background: var(--color-surface);
+    border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface);
     transition: border-color var(--dur-fast) var(--ease-ui), translate var(--dur-base) var(--ease-soft);
   }
   @media (hover: hover) { .tipo:hover { border-color: var(--color-accent); translate: 0 -3px; } }
@@ -392,52 +474,92 @@ const rapidos: TipoBloco[] = ['question', 'text', 'image', 'code', 'alert']
   .topo {
     position: relative; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3);
     margin-inline: calc(var(--space-4) * -1); padding: var(--space-3) var(--space-4); border-block-end: var(--line);
-    background: color-mix(in oklch, var(--color-bg) 88%, transparent); backdrop-filter: blur(10px);
+    background: var(--color-bg);
   }
-  @media (min-width: 48rem) { .topo { position: sticky; inset-block-start: var(--header-h, 0); } }
+  @media (min-width: 48rem) { .topo { position: sticky; inset-block-start: var(--topbar-h, 0); } }
   .topo-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
   .salvo { margin-inline-end: var(--space-2); }
 
   .corpo { display: grid; gap: var(--space-8); align-items: start; }
-  @media (min-width: 64rem) { .corpo { grid-template-columns: minmax(0, 1fr) 20rem; } .lateral { position: sticky; inset-block-start: calc(var(--header-h, 0px) + 5rem); } }
-  .principal { display: grid; gap: var(--space-6); min-inline-size: 0; max-inline-size: 52rem; }
-  .cabeca { display: grid; gap: var(--space-3); }
-  .campo-titulo {
-    inline-size: 100%; padding: 0; border: 0; background: none; resize: none; overflow: hidden; color: var(--color-text);
-    font: 700 clamp(2rem, 1.4rem + 2.6vw, 3.4rem) / 1 var(--font-display); letter-spacing: -0.045em; field-sizing: content;
+  @media (min-width: 64rem) { .corpo { grid-template-columns: minmax(0, 1fr) 20rem; } .lateral { position: sticky; inset-block-start: calc(var(--topbar-h, 0px) + 5rem); } }
+  .principal { display: grid; gap: var(--space-6); min-inline-size: 0; max-inline-size: 48rem; }
+  /* Cartões no estilo Google Forms: o ativo ganha a faixa azul à esquerda */
+  .cartao-form {
+    position: relative; border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface);
+    box-shadow: 0 1px 0 oklch(0% 0 0 / 0.08); transition: border-color var(--dur-fast) var(--ease-ui), box-shadow var(--dur-base) var(--ease-soft);
   }
-  .campo-titulo::placeholder { color: var(--color-text-muted); opacity: 0.5; }
-  .campo-titulo:focus-visible { outline: none; }
+  .cartao-form::before {
+    content: ""; position: absolute; inset-block: -1px; inset-inline-start: -1px; inline-size: 6px; border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+    background: var(--color-accent); opacity: 0; transition: opacity var(--dur-fast) var(--ease-ui);
+  }
+  .cartao-form[data-ativo] { box-shadow: 0 18px 36px -24px oklch(0% 0 0 / 0.55); }
+  .cartao-form[data-ativo]::before { opacity: 1; }
+
+  .cabeca { overflow: hidden; border-block-start: 8px solid var(--color-accent); }
+  .cabeca::before { inset-block-start: -8px; }
+  .cabeca-dentro { display: grid; gap: var(--space-3); padding: var(--space-6); }
+  .cabeca-linha { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+  .capa { position: relative; aspect-ratio: 4 / 1; background: var(--color-surface-2); }
+  .capa img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+  .capa-acoes { position: absolute; inset: auto var(--space-3) var(--space-3) auto; display: flex; gap: var(--space-2); }
+  .add-capa { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); border: 1px dashed var(--color-line); border-radius: var(--radius-sm); color: var(--color-text-muted); font-size: var(--text-sm); font-weight: 600; }
+  @media (hover: hover) { .add-capa:hover { border-color: var(--color-accent); color: var(--color-accent-text); } }
+  .campo-titulo {
+    inline-size: 100%; padding: 0 0 var(--space-2); border: 0; border-block-end: 1px solid transparent; background: none; resize: none; overflow: hidden; color: var(--color-text);
+    font: 700 clamp(2rem, 1.4rem + 2.6vw, 3.2rem) / 1.05 var(--font-display); letter-spacing: -0.045em; field-sizing: content; transition: border-color var(--dur-fast) var(--ease-ui);
+  }
+  .campo-titulo:focus { outline: none; border-block-end-color: var(--color-accent); }
+  .campo-titulo::placeholder, .campo-desc::placeholder { color: var(--color-text-muted); opacity: 0.6; }
   .campo-titulo[aria-invalid="true"] { text-decoration: underline wavy var(--color-danger); text-underline-offset: 0.2em; }
+  .campo-desc { inline-size: 100%; padding: 0 0 var(--space-2); border: 0; border-block-end: 1px solid var(--color-line); background: none; resize: vertical; color: var(--color-text); font: inherit; field-sizing: content; min-block-size: 2.5rem; }
+  .campo-desc:focus { outline: none; border-block-end-color: var(--color-accent); }
   .problemas { display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-6); border-inline-start: 3px solid var(--color-danger); border-radius: var(--radius-sm); background: color-mix(in oklch, var(--color-danger) 10%, transparent); }
   .problemas .label { color: var(--color-danger); }
-  .problemas ul { padding-inline-start: 1.2em; }
+  .problemas ul { padding-inline-start: 1.2em; list-style: disc; }
 
-  .blocos { display: grid; gap: 0; }
-  .bloco { display: grid; gap: var(--space-4); padding: var(--space-4) var(--space-6) var(--space-6); border: var(--line); border-radius: var(--radius-lg); background: var(--color-surface); }
-  .bloco[data-tipo="question"] { border-color: color-mix(in oklch, var(--color-accent) 35%, var(--color-line)); }
-  .bloco:focus-within { border-color: var(--color-accent); }
+  .blocos { display: grid; gap: var(--space-4); }
+  .bloco { display: grid; gap: var(--space-4); padding: var(--space-6) var(--space-6) var(--space-6); cursor: default; }
+  .bloco:not([data-ativo]) { cursor: pointer; }
+  @media (hover: hover) { .bloco:not([data-ativo]):hover { border-color: color-mix(in oklch, var(--color-accent) 45%, var(--color-line)); } }
+  .bloco[data-arrastando] { opacity: 0.4; }
+  .marca-soltar { block-size: 4px; margin-block: calc(var(--space-2) * -1); border-radius: 2px; background: var(--color-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 20%, transparent); }
+  .alca {
+    position: absolute; inset: 2px 50% auto auto; translate: 50% 0; display: grid; place-items: center; inline-size: 3rem; block-size: 1.4rem;
+    border-radius: var(--radius-sm); color: var(--color-text-muted); font-size: 1rem; line-height: 1; letter-spacing: 2px; rotate: 90deg; cursor: grab; opacity: 0.45;
+    transition: opacity var(--dur-fast) var(--ease-ui), background-color var(--dur-fast) var(--ease-ui);
+  }
+  .alca:active { cursor: grabbing; }
+  .bloco:is(:hover, [data-ativo]) .alca, .alca:focus-visible { opacity: 1; }
+  @media (hover: hover) { .alca:hover { background: color-mix(in srgb, var(--color-accent) 12%, transparent); color: var(--color-accent-text); } }
   .bloco-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
   .bloco-nome { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); }
-  .bloco[data-tipo="question"] .bloco-nome { color: var(--color-accent-text); }
-  .bloco-acoes { display: flex; gap: 2px; opacity: 0.6; transition: opacity var(--dur-fast) var(--ease-ui); }
-  .bloco:is(:hover, :focus-within) .bloco-acoes { opacity: 1; }
-  .inserir { display: grid; place-items: center; block-size: var(--space-6); }
-  .inserir-btn {
-    display: grid; place-items: center; inline-size: 1.75rem; aspect-ratio: 1; border: var(--line); border-radius: 50%; background: var(--color-bg);
-    color: var(--color-text-muted); opacity: 0; transition: opacity var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui);
+  .bloco[data-tipo="question"] .bloco-nome, .bloco[data-ativo] .bloco-nome { color: var(--color-accent-text); }
+  .bloco-acoes { display: flex; gap: 2px; opacity: 0; transition: opacity var(--dur-fast) var(--ease-ui); }
+  .bloco:is(:hover, [data-ativo]) .bloco-acoes { opacity: 1; }
+  @media (hover: none) { .bloco-acoes { opacity: 1; } }
+  .bloco-previa { display: grid; gap: var(--space-3); pointer-events: none; }
+  .previa-vazia { color: var(--color-text-muted); font-style: italic; }
+
+  .ferramentas {
+    display: flex; flex-wrap: wrap; gap: 2px; padding: var(--space-1); justify-self: start;
+    border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); box-shadow: 0 14px 30px -18px oklch(0% 0 0 / 0.6);
   }
-  .inserir:hover .inserir-btn, .inserir-btn:focus-visible { opacity: 1; color: var(--color-accent-text); }
-  @media (hover: none) { .inserir-btn { opacity: 0.7; } }
-  .rapidos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-4); border: 1px dashed var(--color-line); border-radius: var(--radius-lg); }
+  /* No desktop a barra fica numa calha reservada à direita dos cartões, sem invadir o painel lateral */
+  @media (min-width: 64rem) {
+    .principal { max-inline-size: 52rem; padding-inline-end: 3.75rem; }
+    .ferramentas { position: absolute; inset: 0 auto auto calc(100% + var(--space-2)); flex-direction: column; flex-wrap: nowrap; }
+  }
+  .ferr { display: grid; place-items: center; inline-size: 2.5rem; aspect-ratio: 1; border-radius: var(--radius-full); color: var(--color-text-muted); transition: background-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui); }
+  @media (hover: hover) { .ferr:hover { background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text); } }
+  .rapidos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-4); border: 1px dashed var(--color-line); border-radius: var(--radius-sm); }
   .rapidos .label { margin-inline-end: var(--space-2); }
-  .rapido { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: 2.25rem; padding: 0 var(--space-3); border: var(--line); border-radius: var(--radius-full); font-size: var(--text-sm); font-weight: 600; }
+  .rapido { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: 2.25rem; padding: 0 var(--space-3); border: var(--line); border-radius: var(--radius-sm); font-size: var(--text-sm); font-weight: 600; }
   @media (hover: hover) { .rapido:hover { border-color: var(--color-accent); } }
-  .previa { display: grid; gap: var(--space-6); padding: var(--space-6); border: 1px dashed var(--color-line); border-radius: var(--radius-lg); }
+  .previa { display: grid; gap: var(--space-6); padding: var(--space-6); border: 1px dashed var(--color-line); border-radius: var(--radius-sm); }
   .previa-desc { color: var(--color-text-muted); white-space: pre-line; }
 
   .lateral { display: grid; gap: var(--space-4); }
-  .painel { display: grid; gap: var(--space-4); padding: var(--space-6); border: var(--line); border-radius: var(--radius-lg); }
+  .painel { display: grid; gap: var(--space-4); padding: var(--space-6); border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); }
   .painel-titulo { font: 600 var(--text-xs) / 1 var(--font-mono); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-muted); }
   .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
   .dica { color: var(--color-text-muted); font-size: var(--text-xs); }

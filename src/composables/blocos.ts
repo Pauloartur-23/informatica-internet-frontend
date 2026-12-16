@@ -5,7 +5,7 @@ import type { Bloco } from '@/api/sala'
 export type TipoBloco =
   | 'text' | 'heading' | 'markdown' | 'quote'
   | 'code' | 'terminal'
-  | 'image' | 'gallery' | 'video' | 'file' | 'embed'
+  | 'image' | 'gallery' | 'video' | 'pdf' | 'file' | 'embed'
   | 'list' | 'steps' | 'checklist' | 'table' | 'accordion' | 'divider'
   | 'alert' | 'link' | 'links' | 'question'
 
@@ -33,6 +33,7 @@ export const BLOCOS: InfoBloco[] = [
   { tipo: 'image', nome: 'Imagem', desc: 'Envie ou cole o link de uma imagem', icone: 'image', grupo: 'midia' },
   { tipo: 'gallery', nome: 'Galeria', desc: 'Várias imagens com legenda', icone: 'grid', grupo: 'midia' },
   { tipo: 'video', nome: 'Vídeo', desc: 'YouTube, Vimeo ou arquivo', icone: 'play', grupo: 'midia' },
+  { tipo: 'pdf', nome: 'PDF', desc: 'Mostra o PDF dentro da atividade', icone: 'fileText', grupo: 'midia' },
   { tipo: 'file', nome: 'Arquivo', desc: 'PDF, slides ou ZIP para baixar', icone: 'download', grupo: 'midia' },
   { tipo: 'embed', nome: 'Incorporar', desc: 'CodePen, Figma, formulário…', icone: 'screen', grupo: 'midia' },
   { tipo: 'list', nome: 'Lista', desc: 'Com marcadores ou numerada', icone: 'list', grupo: 'estrutura' },
@@ -64,11 +65,36 @@ export const TIPOS_DESTAQUE = [
   { id: 'erro', nome: 'Erro comum', icone: 'ban' },
 ] as const satisfies readonly { id: string; nome: string; icone: IconName }[]
 
+/** Fontes que o professor pode escolher em títulos e parágrafos. */
+export const FONTES = [
+  { id: 'display', nome: 'Bricolage', css: 'var(--font-display)' },
+  { id: 'text', nome: 'Padrão', css: 'var(--font-text)' },
+  { id: 'serif', nome: 'Instrument Serif', css: 'var(--font-serif)' },
+  { id: 'livro', nome: 'Georgia', css: 'Georgia, "Times New Roman", serif' },
+  { id: 'sistema', nome: 'Sistema', css: 'system-ui, -apple-system, "Segoe UI", Arial, sans-serif' },
+  { id: 'mono', nome: 'JetBrains Mono', css: 'var(--font-mono)' },
+] as const
+/** Tamanhos prontos (em px). O professor também pode digitar um valor exato. */
+export const TAMANHOS_TITULO = [{ id: 'g', nome: 'Grande', px: 40 }, { id: 'm', nome: 'Médio', px: 30 }, { id: 'p', nome: 'Pequeno', px: 22 }] as const
+export const TAMANHOS_TEXTO = [{ id: 'g', nome: 'Grande', px: 20 }, { id: 'm', nome: 'Médio', px: 17 }, { id: 'p', nome: 'Pequeno', px: 15 }] as const
+
+/** Estilo inline de fonte e tamanho de um bloco de título ou parágrafo. */
+export function estiloTexto(dados: Record<string, unknown>, titulo: boolean): Record<string, string> {
+  const out: Record<string, string> = {}
+  const fonte = FONTES.find((f) => f.id === dados.fonte)
+  if (fonte) out.fontFamily = fonte.css
+  const lista = titulo ? TAMANHOS_TITULO : TAMANHOS_TEXTO
+  const pronto = lista.find((t) => t.id === dados.tamanho)
+  const px = pronto ? pronto.px : Number(dados.tamanho)
+  if (Number.isFinite(px) && px >= 10 && px <= 120) out.fontSize = `min(${px}px, calc(${(px * 0.55).toFixed(1)}px + 3vw))`
+  return out
+}
+
 export const LINGUAGENS = ['javascript', 'typescript', 'python', 'html', 'css', 'vue', 'sql', 'java', 'c', 'bash', 'json', 'texto']
 
 const PADRAO: Record<TipoBloco, () => Record<string, unknown>> = {
-  text: () => ({ content: '' }),
-  heading: () => ({ content: '', level: 2 }),
+  text: () => ({ content: '', fonte: 'text', tamanho: 'm' }),
+  heading: () => ({ content: '', level: 2, fonte: 'display', tamanho: 'g' }),
   markdown: () => ({ content: '' }),
   quote: () => ({ content: '', author: '' }),
   code: () => ({ content: '', language: 'javascript' }),
@@ -76,6 +102,7 @@ const PADRAO: Record<TipoBloco, () => Record<string, unknown>> = {
   image: () => ({ url: '', alt: '', caption: '' }),
   gallery: () => ({ images: [{ url: '', caption: '' }] }),
   video: () => ({ url: '', title: '' }),
+  pdf: () => ({ url: '', title: '', height: 640 }),
   file: () => ({ url: '', label: '', desc: '' }),
   embed: () => ({ url: '', title: '', height: 420 }),
   list: () => ({ items: [''], ordered: false }),

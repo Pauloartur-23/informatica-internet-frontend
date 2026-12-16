@@ -7,7 +7,7 @@ import UiSwitch from '@/components/kit/UiSwitch.vue'
 import type { Bloco } from '@/api/sala'
 import { arquivosApi } from '@/api/sala'
 import { errorMessage } from '@/api/errors'
-import { LINGUAGENS, MODOS, TIPOS_DESTAQUE } from '@/composables/blocos'
+import { FONTES, LINGUAGENS, MODOS, TAMANHOS_TEXTO, TAMANHOS_TITULO, TIPOS_DESTAQUE, estiloTexto } from '@/composables/blocos'
 import { useToast } from '@/composables/useToast'
 
 const props = defineProps<{ bloco: Bloco; atividadeId?: number }>()
@@ -52,6 +52,15 @@ function removerAlternativa(i: number) {
   else if (c > i) d.value.correta = c - 1
 }
 
+// Fonte e tamanho (título e parágrafo)
+const ehTitulo = computed(() => props.bloco.tipo === 'heading')
+const tamanhos = computed(() => (ehTitulo.value ? TAMANHOS_TITULO : TAMANHOS_TEXTO))
+const estilo = computed(() => estiloTexto(d.value, ehTitulo.value))
+const pxAtual = computed({
+  get: () => tamanhos.value.find((t) => t.id === d.value.tamanho)?.px ?? (Number(d.value.tamanho) || ''),
+  set: (v: number | string) => { if (v !== '' && Number(v) >= 10 && Number(v) <= 120) d.value.tamanho = Number(v) },
+})
+
 // Tabela
 const linhas = computed(() => arr<string[]>('rows'))
 const addLinha = () => linhas.value.push(Array.from({ length: linhas.value[0]?.length ?? 2 }, () => ''))
@@ -62,15 +71,47 @@ const delColuna = (j: number) => { if ((linhas.value[0]?.length ?? 0) > 1) linha
 <template>
   <div class="ed">
     <!-- Texto -->
-    <textarea v-if="bloco.tipo === 'text'" v-model="d.content" class="ui-textarea" rows="4" placeholder="Escreva o parágrafo…" aria-label="Texto" />
+    <template v-if="bloco.tipo === 'text' || bloco.tipo === 'heading'">
+      <div class="formato" role="toolbar" :aria-label="ehTitulo ? 'Formato do título' : 'Formato do parágrafo'">
+        <label class="formato-campo">
+          <span class="visually-hidden">Fonte</span>
+          <AppIcon name="bold" />
+          <select v-model="d.fonte" class="formato-select" aria-label="Fonte">
+            <option v-for="f in FONTES" :key="f.id" :value="f.id" :style="{ fontFamily: f.css }">{{ f.nome }}</option>
+          </select>
+        </label>
+        <span class="formato-seg" role="radiogroup" aria-label="Tamanho">
+          <button v-for="t in tamanhos" :key="t.id" type="button" role="radio" :aria-checked="d.tamanho === t.id" :title="`${t.nome} (${t.px}px)`" @click="d.tamanho = t.id">{{ t.nome[0] }}</button>
+        </span>
+        <label class="formato-campo px">
+          <input v-model="pxAtual" type="number" min="10" max="120" class="formato-num" aria-label="Tamanho exato em pixels" />
+          <span aria-hidden="true">px</span>
+        </label>
+        <select v-if="ehTitulo" v-model.number="d.level" class="formato-select" aria-label="Nível do título">
+          <option :value="2">Seção</option>
+          <option :value="3">Subseção</option>
+        </select>
+      </div>
+      <input v-if="ehTitulo" v-model="d.content" class="ui-input titulo" :style="estilo" placeholder="Título da seção" aria-label="Título" />
+      <textarea v-else v-model="d.content" class="ui-textarea" :style="estilo" rows="4" placeholder="Escreva o parágrafo…" aria-label="Texto" />
+    </template>
 
-    <div v-else-if="bloco.tipo === 'heading'" class="linha">
-      <input v-model="d.content" class="ui-input titulo" placeholder="Título da seção" aria-label="Título" />
-      <select v-model.number="d.level" class="ui-select curto" aria-label="Tamanho">
-        <option :value="2">Grande</option>
-        <option :value="3">Médio</option>
-      </select>
-    </div>
+    <template v-else-if="bloco.tipo === 'pdf'">
+      <div class="linha">
+        <input v-model="d.url" class="ui-input" type="url" placeholder="Link do PDF (https://…)" aria-label="Link do PDF" />
+        <label class="upload" :aria-busy="enviando">
+          <input type="file" class="visually-hidden" accept="application/pdf,.pdf" @change="upload($event, (url, nome) => { d.url = url; if (!d.title) d.title = nome })" />
+          <AppIcon name="upload" /> {{ enviando ? 'Enviando…' : 'Enviar PDF' }}
+        </label>
+      </div>
+      <div class="linha">
+        <input v-model="d.title" class="ui-input" placeholder="Título do documento" aria-label="Título do documento" />
+        <label class="formato-campo px">
+          <input v-model.number="d.height" type="number" min="300" max="1400" step="20" class="formato-num" aria-label="Altura em pixels" />
+          <span aria-hidden="true">px de altura</span>
+        </label>
+      </div>
+    </template>
 
     <template v-else-if="bloco.tipo === 'markdown'">
       <textarea v-model="d.content" class="ui-textarea mono" rows="7" placeholder="**negrito**, *itálico*, - listas, [link](https://…)" aria-label="Markdown" />
@@ -292,7 +333,21 @@ const delColuna = (j: number) => { if ((linhas.value[0]?.length ?? 0) > 1) linha
   .linha { display: flex; align-items: center; gap: var(--space-2); }
   .linha > .ui-input, .linha > .ui-select:not(.curto) { flex: 1; min-inline-size: 0; }
   .curto { inline-size: auto; min-inline-size: 7rem; flex: none; }
-  .titulo { font: 700 var(--text-lg) / 1.2 var(--font-display); letter-spacing: -0.02em; }
+  .titulo { font: 700 var(--text-lg) / 1.2 var(--font-display); letter-spacing: -0.02em; block-size: auto; min-block-size: var(--control-h, 2.5rem); }
+  .formato { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  .formato-campo { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: 2.25rem; padding: 0 var(--space-3); border: var(--line); border-radius: var(--radius-sm); color: var(--color-text-muted); font-size: var(--text-xs); }
+  .formato-campo:focus-within { border-color: var(--color-accent); }
+  .formato-select { border: 0; background: transparent; color: var(--color-text); font: 600 var(--text-sm) / 1 var(--font-text); }
+  .formato-campo > .formato-select { padding-inline-end: var(--space-1); }
+  .formato > .formato-select { min-block-size: 2.25rem; padding: 0 var(--space-3); border: var(--line); border-radius: var(--radius-sm); }
+  .formato-select option { background: var(--color-surface); color: var(--color-text); }
+  .formato-num { inline-size: 3.2rem; border: 0; background: transparent; color: var(--color-text); font: 600 var(--text-sm) / 1 var(--font-mono); }
+  .formato-num:focus { outline: none; }
+  .formato-seg { display: inline-flex; border: var(--line); border-radius: var(--radius-sm); overflow: hidden; }
+  .formato-seg button { inline-size: 2.25rem; block-size: 2.25rem; color: var(--color-text-muted); font: 700 var(--text-xs) / 1 var(--font-mono); }
+  .formato-seg button + button { border-inline-start: var(--line); }
+  .formato-seg button[aria-checked="true"] { background: var(--color-accent); color: var(--color-on-accent); }
+  @media (hover: hover) { .formato-seg button:not([aria-checked="true"]):hover { background: color-mix(in srgb, var(--color-accent) 12%, transparent); color: var(--color-text); } }
   .mono { font-family: var(--font-mono); font-size: var(--text-sm); }
   .prefixo { color: var(--color-accent-text); }
   .upload {

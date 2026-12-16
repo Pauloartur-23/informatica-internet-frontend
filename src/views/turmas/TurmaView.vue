@@ -3,10 +3,13 @@
 import { computed, provide, ref, watch, type Ref } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import TurmaCover from '@/components/turmas/TurmaCover.vue'
+import AppIcon from '@/components/kit/AppIcon.vue'
 import ApiStatus from '@/components/app/ApiStatus.vue'
 import SkeletonBlock from '@/components/kit/SkeletonBlock.vue'
 import EmptyState from '@/components/kit/EmptyState.vue'
 import UiButton from '@/components/kit/UiButton.vue'
+import CapaModal from '@/components/atividades/CapaModal.vue'
+import { useToast } from '@/composables/useToast'
 import { turmasApi, type Turma } from '@/api/sala'
 import { ApiError, errorMessage } from '@/api/errors'
 import { useTurmasStore } from '@/stores/turmas'
@@ -18,6 +21,19 @@ const turmas = useTurmasStore()
 const turma = ref<Turma | null>(null)
 const erro = ref('')
 const naoAchou = ref(false)
+const toast = useToast()
+const trocandoCapa = ref(false)
+async function salvarCapa(capa: string) {
+  if (!turma.value) return
+  try {
+    const t = await turmasApi.atualizar(turma.value.id, { capa })
+    turma.value = t
+    turmas.substituir(t)
+    toast.show('Capa da turma atualizada.')
+  } catch (e) {
+    toast.show(errorMessage(e), 'error')
+  }
+}
 
 async function carregar() {
   erro.value = ''
@@ -71,7 +87,9 @@ provide(TURMA_KEY, {
         <h1 class="banner-title">{{ turma.nome }}</h1>
         <p v-if="turma.descricao" class="banner-desc">{{ turma.descricao }}</p>
       </div>
+      <button v-if="souProfessor" type="button" class="trocar-capa" @click="trocandoCapa = true"><AppIcon name="image" /> Trocar capa</button>
     </header>
+    <CapaModal v-if="turma" v-model="trocandoCapa" :capa="turma.capa" titulo="Capa da turma" @update:capa="salvarCapa" />
 
     <nav v-if="turma" class="abas" aria-label="Seções da turma">
       <RouterLink
@@ -92,8 +110,15 @@ provide(TURMA_KEY, {
   .turma-page { display: grid; gap: var(--space-6); }
   .banner {
     position: relative; display: grid; overflow: hidden; min-block-size: clamp(9.5rem, 16vw, 12.5rem);
-    border-radius: var(--radius-lg); color: oklch(97% 0.01 var(--h));
+    border-radius: var(--radius-sm); color: oklch(97% 0.01 var(--h));
   }
+  .trocar-capa {
+    position: absolute; inset: var(--space-3) var(--space-3) auto auto; display: inline-flex; align-items: center; gap: var(--space-2);
+    padding: var(--space-2) var(--space-3); border: 1px solid oklch(100% 0 0 / 0.35); border-radius: var(--radius-sm);
+    background: oklch(15% 0.03 var(--h) / 0.55); backdrop-filter: blur(6px); color: oklch(98% 0.01 var(--h)); font-size: var(--text-sm); font-weight: 600;
+    opacity: 0.85; transition: opacity var(--dur-fast) var(--ease-ui), background-color var(--dur-fast) var(--ease-ui);
+  }
+  @media (hover: hover) { .trocar-capa:hover { opacity: 1; background: var(--color-accent); border-color: var(--color-accent); } }
   .banner-cover { position: absolute; inset: 0; }
   .banner-text {
     position: relative; display: grid; align-content: end; gap: var(--space-2); padding: var(--space-4) var(--space-6);

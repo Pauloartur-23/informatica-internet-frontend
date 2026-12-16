@@ -187,6 +187,7 @@ async function devolver() {
               <template v-else>Ainda não abriu</template>
               <template v-if="l.tentativas > 1"> · {{ l.tentativas }}ª tentativa</template>
               <template v-if="l.ultima?.atrasada"> · atrasada</template>
+              <template v-if="Number(l.ultima?.respostas?._saidas)"> · saiu da tela {{ l.ultima!.respostas._saidas }}x</template>
             </span>
           </span>
           <UiBadge :label="rotulo[l.situacao].t" :tone="rotulo[l.situacao].tone" />

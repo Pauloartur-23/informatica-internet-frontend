@@ -6,7 +6,7 @@
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/kit/AppIcon.vue'
 import type { Bloco } from '@/api/sala'
-import { TIPOS_DESTAQUE, nomeModo, urlSegura, videoEmbed } from '@/composables/blocos'
+import { TIPOS_DESTAQUE, estiloTexto, nomeModo, urlSegura, videoEmbed } from '@/composables/blocos'
 import { renderMarkdown } from '@/composables/markdown'
 
 const props = defineProps<{
@@ -24,6 +24,8 @@ const lista = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
 const md = computed(() => renderMarkdown(String(d.value.content ?? '')))
 const video = computed(() => videoEmbed(urlSegura(d.value.url)))
 const destaque = computed(() => TIPOS_DESTAQUE.find((t) => t.id === d.value.tipo) ?? TIPOS_DESTAQUE[0])
+const estilo = computed(() => estiloTexto(d.value, props.bloco.tipo === 'heading'))
+const pdf = computed(() => urlSegura(d.value.url))
 const nivel = computed(() => (Number(d.value.level) === 3 ? 'h3' : 'h2'))
 const marcados = ref<Set<number>>(new Set())
 const alternar = (i: number) => {
@@ -55,8 +57,8 @@ const pontos = computed(() => Number(d.value.pontos ?? 1))
 
 <template>
   <!-- Texto -->
-  <p v-if="bloco.tipo === 'text'" class="b-text">{{ d.content }}</p>
-  <component :is="nivel" v-else-if="bloco.tipo === 'heading'" class="b-heading" :data-level="nivel">{{ d.content }}</component>
+  <p v-if="bloco.tipo === 'text'" class="b-text" :style="estilo">{{ d.content }}</p>
+  <component :is="nivel" v-else-if="bloco.tipo === 'heading'" class="b-heading" :data-level="nivel" :style="estilo">{{ d.content }}</component>
   <!-- eslint-disable-next-line vue/no-v-html -- renderMarkdown escapa o HTML antes -->
   <div v-else-if="bloco.tipo === 'markdown'" class="b-md prose" v-html="md" />
   <figure v-else-if="bloco.tipo === 'quote'" class="b-quote">
@@ -94,6 +96,15 @@ const pontos = computed(() => Number(d.value.pontos ?? 1))
     <video v-else-if="video" :src="video.src" controls preload="metadata" />
     <div v-else class="vazio"><AppIcon name="play" /> Vídeo sem link</div>
     <figcaption v-if="d.title" class="legenda">{{ d.title }}</figcaption>
+  </figure>
+  <figure v-else-if="bloco.tipo === 'pdf'" class="b-pdf">
+    <figcaption class="b-pdf-cab">
+      <span class="b-pdf-ico" aria-hidden="true"><AppIcon name="fileText" /></span>
+      <strong>{{ d.title || 'Documento em PDF' }}</strong>
+      <a v-if="pdf" :href="pdf" target="_blank" rel="noopener" class="b-pdf-abrir">Abrir em outra aba <AppIcon name="arrowRight" /></a>
+    </figcaption>
+    <iframe v-if="pdf" :src="pdf" :title="d.title || 'PDF'" :style="{ blockSize: `${Number(d.height) || 640}px` }" loading="lazy" />
+    <p v-else class="muted b-pdf-vazio">Nenhum PDF escolhido ainda.</p>
   </figure>
   <a v-else-if="bloco.tipo === 'file'" class="b-file" :href="urlSegura(d.url) || undefined" target="_blank" rel="noopener" download>
     <span class="file-ico" aria-hidden="true"><AppIcon name="download" /></span>
@@ -260,7 +271,17 @@ const pontos = computed(() => Number(d.value.pontos ?? 1))
   .file-ico { display: grid; place-items: center; inline-size: 2.75rem; aspect-ratio: 1; border-radius: var(--radius-sm); background: color-mix(in oklch, var(--color-accent) 18%, transparent); color: var(--color-accent-text); }
   .b-links { display: grid; gap: var(--space-2); }
 
-  .b-list { display: grid; gap: var(--space-1); padding-inline-start: 1.3em; max-inline-size: var(--measure); }
+  .b-list { display: grid; gap: var(--space-2); padding-inline-start: 1.6em; max-inline-size: var(--measure); list-style: disc; }
+  ol.b-list { list-style: decimal; }
+  .b-list li { padding-inline-start: 0.3em; }
+  .b-list li::marker { color: var(--color-accent); font-weight: 700; }
+  .b-pdf { display: grid; overflow: hidden; border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); }
+  .b-pdf-cab { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-block-end: var(--line); }
+  .b-pdf-cab strong { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .b-pdf-ico { display: grid; place-items: center; inline-size: 2.25rem; aspect-ratio: 1; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent-text); }
+  .b-pdf-abrir { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-accent-text); font-size: var(--text-sm); font-weight: 600; }
+  .b-pdf iframe { inline-size: 100%; border: 0; background: #fff; }
+  .b-pdf-vazio { padding: var(--space-6); }
   .b-steps { display: grid; gap: 0; counter-reset: none; }
   .b-steps li { display: grid; grid-template-columns: auto 1fr; gap: var(--space-4); padding-block: var(--space-4); border-block-start: var(--line); }
   .b-steps li:last-child { border-block-end: var(--line); }
