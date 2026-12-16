@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import ApiStatus from '@/components/app/ApiStatus.vue'
 import UiButton from '@/components/kit/UiButton.vue'
@@ -21,6 +21,7 @@ const turmas = useTurmasStore()
 const auth = useAuthStore()
 const criar = ref(route.query.nova === '1')
 const entrar = ref(route.query.entrar === '1')
+watch(() => route.query.nova, (v) => { if (v === '1') criar.value = true })
 const prazos = ref<Atividade[]>([])
 onMounted(async () => {
   turmas.carregar(true)
@@ -29,7 +30,7 @@ onMounted(async () => {
     prazos.value = (await atividadesApi.listar({ status: 'publicada' }))
       .filter((a) => a.prazo && a.tipo !== 'material' && new Date(a.prazo) > agora)
       .sort((a, b) => a.prazo!.localeCompare(b.prazo!))
-      .slice(0, 6)
+      .slice(0, 4)
   } catch {
     // Sem prazos não é erro da página: a lista de turmas continua
   }

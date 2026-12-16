@@ -4,7 +4,7 @@
 */
 @layer tokens {
   :root {
-    --sidebar-w: 16.5rem;
+    --sidebar-w: 18rem;
     --sidebar-w-collapsed: 4.25rem;
     --topbar-h: 3.75rem;
     --control-h: 2.5rem;

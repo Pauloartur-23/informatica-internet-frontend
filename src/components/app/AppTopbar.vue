@@ -140,7 +140,7 @@ function logout() {
     display: flex; align-items: center; gap: var(--space-2); block-size: var(--topbar-h); padding: 0 var(--space-4);
     border-block-end: var(--line); background: var(--color-surface);
   }
-  .icon-btn { position: relative; display: grid; place-items: center; flex: none; inline-size: 2.75rem; aspect-ratio: 1; border-radius: var(--radius-sm); color: var(--color-text-muted); transition: background-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui); }
+  .icon-btn { position: relative; display: grid; place-items: center; flex: none; inline-size: 2.75rem; aspect-ratio: 1; border-radius: var(--radius-full); color: var(--color-text-muted); transition: background-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui); }
   @media (hover: hover) { .icon-btn:hover { background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text); } }
   .brand { display: flex; align-items: center; gap: var(--space-2); padding-inline: var(--space-2); font: 800 var(--text-lg) / 1 var(--font-display); letter-spacing: -0.03em; white-space: nowrap; }
   .mark { color: var(--color-accent); }
