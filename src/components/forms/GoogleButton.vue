@@ -84,7 +84,8 @@ onBeforeUnmount(() => observador?.disconnect())
 
 <style scoped>
 @layer components {
-  .google { position: relative; display: grid; inline-size: 100%; }
+  /* Altura travada: o iframe do Google não pode esticar o botão */
+  .google { position: relative; display: grid; grid-template-rows: 3.25rem; inline-size: 100%; }
   .google-face {
     position: relative; isolation: isolate; overflow: hidden;
     grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3);
@@ -110,7 +111,7 @@ onBeforeUnmount(() => observador?.disconnect())
   .google:focus-within .google-face { outline: 2px solid var(--color-focus); outline-offset: 2px; }
   .google[data-off] .google-face { opacity: 0.6; }
   /* O botão real, invisível, ocupa a mesma área e recebe o clique */
-  .google-real { grid-area: 1 / 1; display: grid; place-items: stretch; opacity: 0.001; overflow: hidden; cursor: pointer; }
+  .google-real { grid-area: 1 / 1; display: grid; place-items: stretch; min-block-size: 0; block-size: 100%; opacity: 0.001; overflow: hidden; cursor: pointer; }
   .google-real :deep(iframe) { inline-size: 100% !important; block-size: 100% !important; margin: 0 !important; transform: scale(1.4); }
   .google-real :deep(> div) { block-size: 100%; }
 }
