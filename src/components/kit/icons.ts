@@ -129,6 +129,8 @@ export const icons = {
   award: ['M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z', 'M8.2 13.9 7 22l5-3 5 3-1.2-8.1'],
   table: ['M3 4h18v16H3Z', 'M3 10h18', 'M3 15h18', 'M9 4v16'],
   shuffle: ['M16 3h5v5', 'M4 20 21 3', 'M21 16v5h-5', 'M15 15l6 6', 'M4 4l5 5'],
+  undo: ['M9 14 4 9l5-5', 'M4 9h11a5 5 0 0 1 0 10h-3'],
+  redo: ['m15 14 5-5-5-5', 'M20 9H9a5 5 0 0 0 0 10h3'],
 } as const satisfies Record<string, readonly string[]>
 
 export type IconName = keyof typeof icons

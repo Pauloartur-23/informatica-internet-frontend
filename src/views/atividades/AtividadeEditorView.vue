@@ -3,7 +3,7 @@
  * Criar ou editar uma atividade (material, tarefa ou prova): blocos no meio, ajustes ao lado.
  * O gabarito das questões só existe aqui e no servidor; o aluno nunca recebe.
  */
-import { computed, reactive, ref, watch, onBeforeUnmount } from 'vue'
+import { computed, nextTick, reactive, ref, watch, onBeforeUnmount } from 'vue'
 import { RouterLink, onBeforeRouteLeave, useRouter } from 'vue-router'
 import AppIcon from '@/components/kit/AppIcon.vue'
 import UiButton from '@/components/kit/UiButton.vue'
@@ -21,6 +21,7 @@ import { atividadesApi, notasApi, turmasApi, type Periodo, type Atividade, type 
 import { errorMessage } from '@/api/errors'
 import { BLOCOS, FORMATAVEIS, GRUPOS, chaveLocal, infoBloco, novoBloco, numerarQuestoes, type TipoBloco } from '@/composables/blocos'
 import { tipoLabel } from '@/composables/turma'
+import { MODELOS, blocosDoModelo, type Modelo } from '@/composables/modelos'
 import { deInputLocal, paraInputLocal } from '@/composables/format'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
@@ -90,6 +91,8 @@ async function carregar() {
   } finally {
     carregando.value = false
     instantaneo.value = estado()
+    zerarHistorico()
+    oferecerRecuperacao()
   }
 }
 watch(() => [props.turmaId, props.atividadeId], carregar, { immediate: true })
@@ -107,7 +110,110 @@ function aplicarPadroes(tipo: TipoAtividade) {
     blocos.value = [novoBloco('heading'), novoBloco('text')]
   }
   instantaneo.value = estado()
+  zerarHistorico()
 }
+function usarModelo(m: Modelo) {
+  aplicarPadroes(m.tipo)
+  blocos.value = blocosDoModelo(m)
+  if (!form.titulo) form.titulo = m.nome
+  zerarHistorico()
+}
+
+/* Desfazer e refazer (Ctrl+Z / Ctrl+Shift+Z): fotos do formulário e dos blocos a cada pausa */
+const historico = ref<string[]>([])
+const posHist = ref(-1)
+let aplicandoHist = false
+let timerHist = 0
+const foto = () => JSON.stringify({ form, blocos: blocos.value })
+function zerarHistorico() {
+  historico.value = [foto()]
+  posHist.value = 0
+}
+function gravarHistorico() {
+  const f = foto()
+  if (historico.value[posHist.value] === f) return
+  const h = historico.value.slice(0, posHist.value + 1)
+  h.push(f)
+  if (h.length > 80) h.shift()
+  historico.value = h
+  posHist.value = h.length - 1
+}
+watch([() => form, blocos], () => {
+  if (aplicandoHist || carregando.value) return
+  clearTimeout(timerHist)
+  timerHist = window.setTimeout(gravarHistorico, 400)
+}, { deep: true })
+function irPara(i: number) {
+  if (i < 0 || i >= historico.value.length) return
+  clearTimeout(timerHist)
+  aplicandoHist = true
+  const { form: f, blocos: b } = JSON.parse(historico.value[i]!)
+  Object.assign(form, f)
+  blocos.value = b
+  posHist.value = i
+  nextTick(() => { aplicandoHist = false })
+}
+const podeDesfazer = computed(() => posHist.value > 0)
+const podeRefazer = computed(() => posHist.value < historico.value.length - 1)
+const desfazer = () => { gravarHistorico(); irPara(posHist.value - 1) }
+const refazer = () => irPara(posHist.value + 1)
+
+/* Cópia automática neste aparelho, para não perder nada se a aba fechar */
+const chaveCopia = computed(() => `sala:editor:${props.turmaId}:${original.value?.id ?? props.atividadeId ?? 'nova'}`)
+let timerCopia = 0
+const guardadoAqui = ref(false)
+watch(() => estado(), () => {
+  if (carregando.value || !form.tipo) return
+  clearTimeout(timerCopia)
+  timerCopia = window.setTimeout(() => {
+    try {
+      if (sujo.value) localStorage.setItem(chaveCopia.value, JSON.stringify({ t: Date.now(), form, blocos: blocos.value }))
+      else localStorage.removeItem(chaveCopia.value)
+      guardadoAqui.value = sujo.value
+    } catch { /* sem espaço ou sem storage */ }
+  }, 800)
+})
+function apagarCopia(chave = chaveCopia.value) {
+  try { localStorage.removeItem(chave) } catch { /* sem storage */ }
+  guardadoAqui.value = false
+}
+function oferecerRecuperacao() {
+  let salvo: { t: number; form: typeof form; blocos: BlocoEd[] } | null = null
+  try { salvo = JSON.parse(localStorage.getItem(chaveCopia.value) ?? 'null') } catch { salvo = null }
+  if (!salvo || JSON.stringify([salvo.form, salvo.blocos.map(({ _k, ...b }) => b)]) === estado()) return
+  toast.show('Achei mudanças desta atividade que não foram salvas.', 'info', 12000, {
+    label: 'Recuperar',
+    run: () => {
+      Object.assign(form, salvo!.form)
+      blocos.value = salvo!.blocos
+      gravarHistorico()
+    },
+  })
+}
+
+/* Atalhos: Ctrl+S salva, Ctrl+Z/Y desfaz e refaz, Ctrl+B/I/U formatam o bloco de texto escolhido */
+function atalhos(e: KeyboardEvent) {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || previa.value || !form.tipo) return
+  const k = e.key.toLowerCase()
+  const el = e.target as HTMLElement | null
+  const digitando = !!el && ['INPUT', 'TEXTAREA'].includes(el.tagName)
+  if (k === 's') {
+    e.preventDefault()
+    salvar(publicada.value ? 'publicada' : 'rascunho')
+  } else if ((k === 'z' || k === 'y') && !digitando) {
+    e.preventDefault()
+    if (k === 'y' || e.shiftKey) refazer()
+    else desfazer()
+  } else if ((k === 'b' || k === 'i' || k === 'u') && blocoFormatavel.value) {
+    e.preventDefault()
+    const b = blocoFormatavel.value
+    if (k === 'b') b.dados.negrito = !((b.dados.negrito ?? b.tipo === 'heading') === true)
+    else if (k === 'i') b.dados.italico = !b.dados.italico
+    else b.dados.sublinhado = !b.dados.sublinhado
+  }
+}
+window.addEventListener('keydown', atalhos)
+onBeforeUnmount(() => window.removeEventListener('keydown', atalhos))
 
 // Blocos
 const numeros = computed(() => numerarQuestoes(blocos.value, (b) => b._k))
@@ -193,11 +299,11 @@ function duplicar(i: number) {
   const b = blocos.value[i]!
   blocos.value.splice(i + 1, 0, { tipo: b.tipo, dados: structuredClone(JSON.parse(JSON.stringify(b.dados))), _k: chaveLocal() })
 }
-async function remover(i: number) {
+function remover(i: number) {
   const b = blocos.value[i]!
-  const vazio = JSON.stringify(b.dados) === JSON.stringify(novoBloco(b.tipo as TipoBloco).dados)
-  if (!vazio && !(await confirmar({ title: `Apagar ${infoBloco(b.tipo).nome.toLowerCase()}?`, confirmLabel: 'Apagar', danger: true }))) return
+  gravarHistorico()
   blocos.value.splice(i, 1)
+  toast.show(`Bloco apagado: ${infoBloco(b.tipo).nome.toLowerCase()}.`, 'info', 6000, { label: 'Desfazer', run: desfazer })
 }
 
 // Validação
@@ -252,10 +358,13 @@ async function salvar(status: Atividade['status']) {
   salvando.value = true
   try {
     const dados = payload(status)
+    const chaveAntes = chaveCopia.value
     const salva = original.value ? await atividadesApi.atualizar(original.value.id, dados) : await atividadesApi.criar(dados)
+    apagarCopia(chaveAntes)
     original.value = salva
     blocos.value = salva.blocos.map((b) => ({ ...b, dados: structuredClone(b.dados), _k: chaveLocal() }))
     instantaneo.value = estado()
+    zerarHistorico()
     toast.show(status === 'publicada' ? 'Publicada para a turma.' : 'Rascunho salvo.')
     if (status === 'publicada') router.push(`/turmas/${props.turmaId}/atividades/${salva.id}`)
     else if (!props.atividadeId) router.replace(`/turmas/${props.turmaId}/atividades/${salva.id}/editar`)
@@ -295,7 +404,7 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
     <!-- Escolher o tipo -->
     <section v-else-if="!form.tipo" class="escolher" aria-labelledby="escolher-titulo">
       <RouterLink :to="voltar" class="voltar"><AppIcon name="arrowLeft" /> {{ turma?.nome }}</RouterLink>
-      <h1 id="escolher-titulo" class="escolher-titulo">O que você vai <em class="serif">lançar</em>?</h1>
+      <h1 id="escolher-titulo" class="escolher-titulo">O que você vai lançar?</h1>
       <div class="tipos">
         <button v-for="(t, i) in tipos" :key="t.id" type="button" class="tipo" :data-tipo="t.id" @click="aplicarPadroes(t.id)">
           <span class="tipo-n" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</span>
@@ -304,13 +413,30 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
           <span class="muted">{{ t.texto }}</span>
         </button>
       </div>
+      <section class="modelos" aria-labelledby="modelos-titulo">
+        <h2 id="modelos-titulo" class="label muted">Ou comece de um modelo pronto</h2>
+        <div class="modelos-grade">
+          <button v-for="m in MODELOS" :key="m.id" type="button" class="modelo" @click="usarModelo(m)">
+            <span class="modelo-ico" aria-hidden="true"><AppIcon :name="m.icone" /></span>
+            <span class="modelo-texto">
+              <strong>{{ m.nome }}</strong>
+              <span class="muted">{{ m.desc }}</span>
+            </span>
+            <span class="modelo-tipo label">{{ tipoLabel[m.tipo] }} · {{ m.partes.length }} blocos</span>
+          </button>
+        </div>
+      </section>
     </section>
 
     <template v-else>
       <header class="topo">
         <RouterLink :to="voltar" class="voltar"><AppIcon name="arrowLeft" /> {{ turma?.nome }}</RouterLink>
         <div class="topo-acoes">
-          <span v-if="sujo" class="label muted salvo">Não salvo</span>
+          <span class="hist">
+            <UiButton label="Desfazer (Ctrl+Z)" icon="undo" variant="ghost" size="sm" icon-only :disabled="!podeDesfazer" @click="desfazer" />
+            <UiButton label="Refazer (Ctrl+Shift+Z)" icon="redo" variant="ghost" size="sm" icon-only :disabled="!podeRefazer" @click="refazer" />
+          </span>
+          <span v-if="sujo" class="label muted salvo" :title="guardadoAqui ? 'Uma cópia fica guardada neste aparelho até você salvar' : undefined">{{ guardadoAqui ? 'Cópia guardada aqui' : 'Não salvo' }}</span>
           <UiButton :label="previa ? 'Voltar a editar' : 'Ver como aluno'" :icon="previa ? 'edit' : 'eye'" variant="ghost" @click="previa = !previa" />
           <UiButton v-if="!publicada" label="Salvar rascunho" :loading="salvando" @click="salvar('rascunho')" />
           <UiButton :label="publicada ? 'Salvar' : 'Publicar'" :icon="publicada ? 'check' : 'send'" variant="primary" :loading="salvando" @click="salvar('publicada')" />
@@ -330,7 +456,7 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
             </div>
             <div class="cabeca-dentro">
               <div class="cabeca-linha">
-                <p class="label accent">{{ tipoLabel[form.tipo] }}{{ original ? '' : ' nova' }}</p>
+                <p class="label accent">{{ original ? tipoLabel[form.tipo] : form.tipo === 'material' ? 'Novo material' : form.tipo === 'tarefa' ? 'Nova tarefa' : 'Nova prova' }}</p>
                 <button v-if="!form.capa" type="button" class="add-capa" @click.stop="capaAberta = true"><AppIcon name="image" /> Adicionar capa</button>
               </div>
               <textarea
@@ -500,6 +626,19 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
   .voltar:hover { color: var(--color-text); }
 
   .escolher { display: grid; gap: var(--space-8); padding-block: var(--space-6); }
+  .modelos { display: grid; gap: var(--space-3); }
+  .modelos-grade { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+  .modelo {
+    display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); align-content: start; padding: var(--space-4);
+    border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); text-align: start;
+    transition: border-color var(--dur-fast) var(--ease-ui), transform var(--dur-fast) var(--ease-ui);
+  }
+  @media (hover: hover) { .modelo:hover { border-color: var(--color-accent); transform: translateY(-2px); } }
+  .modelo-ico { grid-row: span 2; display: grid; place-items: center; inline-size: 2.4rem; aspect-ratio: 1; border-radius: var(--radius-sm); background: var(--color-surface-2); color: var(--color-accent-text); }
+  .modelo-texto { display: grid; gap: 2px; font-size: var(--text-sm); }
+  .modelo-texto strong { font-size: var(--text-md); }
+  .modelo-tipo { grid-column: 2; color: var(--color-text-muted); font-size: var(--text-xs); }
+  .hist { display: inline-flex; gap: 2px; }
   .escolher-titulo { font-size: clamp(2.2rem, 1.4rem + 3vw, 3.8rem); letter-spacing: -0.045em; line-height: 0.95; }
   .tipos { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
   .tipo {
