@@ -354,12 +354,17 @@ const delColuna = (j: number) => { if ((linhas.value[0]?.length ?? 0) > 1) linha
 
       <div v-if="modo === 'multipla_escolha'" class="itens" role="radiogroup" aria-label="Alternativa correta">
         <p class="label muted">Marque a alternativa certa</p>
-        <div v-for="(alt, i) in arr<{ texto: string }>('alternativas')" :key="i" class="alternativa" :data-certa="Number(d.correta) === i || undefined">
+        <div v-for="(alt, i) in arr<{ texto: string; imagem?: string }>('alternativas')" :key="i" class="alternativa" :data-certa="Number(d.correta) === i || undefined">
           <button type="button" role="radio" class="letra" :aria-checked="Number(d.correta) === i" :aria-label="`Alternativa ${String.fromCharCode(65 + i)} é a certa`" @click="d.correta = i">
             <AppIcon v-if="Number(d.correta) === i" name="check" />
             <template v-else>{{ String.fromCharCode(65 + i) }}</template>
           </button>
           <input v-model="alt.texto" class="ui-input" :placeholder="`Alternativa ${String.fromCharCode(65 + i)}`" :aria-label="`Texto da alternativa ${String.fromCharCode(65 + i)}`" />
+          <span v-if="alt.imagem" class="alt-img"><img :src="alt.imagem" alt="" /><button type="button" :aria-label="`Tirar imagem da alternativa ${String.fromCharCode(65 + i)}`" @click="delete alt.imagem"><AppIcon name="x" /></button></span>
+          <label v-else class="alt-foto" :title="`Pôr imagem na alternativa ${String.fromCharCode(65 + i)}`">
+            <input type="file" accept="image/*" class="visually-hidden" @change="upload($event, (url) => (alt.imagem = url))" />
+            <AppIcon name="image" /><span class="visually-hidden">Pôr imagem na alternativa {{ String.fromCharCode(65 + i) }}</span>
+          </label>
           <UiButton label="Remover alternativa" icon="x" icon-only variant="ghost" size="sm" :disabled="arr('alternativas').length <= 2" @click="removerAlternativa(i)" />
         </div>
         <UiButton v-if="arr('alternativas').length < 8" label="Alternativa" icon="plus" variant="ghost" size="sm" @click="add('alternativas', { texto: '' })" />
@@ -471,6 +476,12 @@ const delColuna = (j: number) => { if ((linhas.value[0]?.length ?? 0) > 1) linha
   .chip.grande { min-block-size: 2.75rem; padding: 0 var(--space-4); }
   .enunciado { font-size: var(--text-md); font-weight: 600; }
   .alternativa { display: flex; align-items: center; gap: var(--space-2); }
+  .alt-foto { flex: none; display: grid; place-items: center; inline-size: 2.2rem; aspect-ratio: 1; border-radius: var(--radius-sm); color: var(--color-text-muted); cursor: pointer; }
+  @media (hover: hover) { .alt-foto:hover { background: var(--color-surface-2); color: var(--color-text); } }
+  .alt-foto:focus-within { outline: 2px solid var(--color-focus); }
+  .alt-img { position: relative; flex: none; }
+  .alt-img img { display: block; inline-size: 3rem; block-size: 2.2rem; object-fit: cover; border-radius: 4px; }
+  .alt-img button { position: absolute; inset: -6px -6px auto auto; display: grid; place-items: center; inline-size: 1.1rem; aspect-ratio: 1; border: 0; border-radius: 50%; background: var(--color-text); color: var(--color-bg); font-size: 0.6rem; }
   .alternativa .ui-input { flex: 1; min-inline-size: 0; }
   .alternativa[data-certa] .ui-input { border-color: color-mix(in oklch, var(--color-success) 60%, transparent); }
   .letra {

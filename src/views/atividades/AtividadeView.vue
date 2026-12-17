@@ -147,7 +147,7 @@ const menu = computed(() => [
     <UiButton label="Voltar para a turma" :to="`/turmas/${turmaId}/atividades`" variant="primary" />
   </EmptyState>
 
-  <article v-else class="atividade-page" :style="turma ? { '--h': turmaHue(turma) } : undefined">
+  <article v-else class="atividade-page tema-turma" :style="turma ? { '--h': turmaHue(turma) } : undefined">
     <ApiStatus :error="erro" @retry="carregar" />
     <SkeletonBlock v-if="!atividade" height="20rem" />
 

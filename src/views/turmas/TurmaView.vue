@@ -73,7 +73,7 @@ provide(TURMA_KEY, {
     <UiButton label="Voltar para minhas turmas" to="/turmas" variant="primary" />
   </EmptyState>
 
-  <div v-else class="turma-page">
+  <div v-else class="turma-page tema-turma" :style="turma ? { '--h': turmaHue(turma) } : undefined">
     <ApiStatus :error="erro" @retry="carregar" />
 
     <SkeletonBlock v-if="!turma" height="16rem" />

@@ -285,10 +285,10 @@ const pontos = computed(() => Number(d.value.pontos ?? 1))
 
     <fieldset v-if="modo === 'multipla_escolha'" class="q-opcoes" :disabled="!respondendo || bloqueado">
       <legend class="visually-hidden">Alternativas</legend>
-      <label v-for="(alt, i) in lista<{ texto: string }>(d.alternativas)" :key="i" class="q-opcao" :data-estado="estadoAlternativa(i)" :data-marcada="escolhida(i) || undefined">
+      <label v-for="(alt, i) in lista<{ texto: string; imagem?: string }>(d.alternativas)" :key="i" class="q-opcao" :data-estado="estadoAlternativa(i)" :data-marcada="escolhida(i) || undefined" :data-com-imagem="alt.imagem ? '' : undefined">
         <input type="radio" :name="`q-${bloco.id}`" :value="i" :checked="escolhida(i)" @change="resposta = i" />
         <span class="q-letra" aria-hidden="true">{{ letra(i) }}</span>
-        <span>{{ alt.texto }}</span>
+        <span class="q-alt-conteudo"><img v-if="alt.imagem" :src="alt.imagem" :alt="alt.texto || `Imagem da alternativa ${letra(i)}`" class="q-alt-img" loading="lazy" /><span v-if="alt.texto">{{ alt.texto }}</span></span>
         <AppIcon v-if="estadoAlternativa(i) === 'certa'" name="check" class="q-marca" />
         <AppIcon v-else-if="estadoAlternativa(i) === 'errada'" name="x" class="q-marca" />
       </label>
@@ -505,6 +505,8 @@ const pontos = computed(() => Number(d.value.pontos ?? 1))
   .q-enunciado { font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.01em; white-space: pre-line; }
   .q-opcoes, .q-vf { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-inline-size: 0; }
   .q-vf { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+  .q-alt-conteudo { display: grid; gap: var(--space-2); min-inline-size: 0; }
+  .q-alt-img { display: block; max-inline-size: min(100%, 18rem); max-block-size: 12rem; object-fit: contain; border-radius: 6px; background: var(--color-surface-2); }
   .q-opcao {
     position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-3);
     min-block-size: 3.25rem; padding: var(--space-2) var(--space-4); border: var(--line); border-radius: var(--radius-md); background: var(--color-bg);

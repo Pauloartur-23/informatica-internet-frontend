@@ -157,3 +157,18 @@
 
 /* Prova aberta: a página de trás não rola enquanto a tela da prova está por cima */
 html.prova-aberta, html.prova-aberta body { overflow: hidden; }
+
+/* Tema da turma: dentro da turma (e das atividades dela) o destaque segue a cor escolhida para a turma. */
+@layer components {
+  .tema-turma {
+    --color-accent: oklch(64% 0.17 var(--h));
+    --color-accent-hover: oklch(70% 0.17 var(--h));
+    --color-accent-text: oklch(76% 0.13 var(--h));
+    --color-focus: oklch(72% 0.15 var(--h));
+  }
+  [data-theme="light"] .tema-turma {
+    --color-accent: oklch(54% 0.18 var(--h));
+    --color-accent-hover: oklch(48% 0.18 var(--h));
+    --color-accent-text: oklch(46% 0.16 var(--h));
+  }
+}
