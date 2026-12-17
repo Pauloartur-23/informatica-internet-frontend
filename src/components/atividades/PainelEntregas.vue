@@ -90,6 +90,15 @@ const anexos = ref<Arquivo[]>([])
 const nota = ref<string>('')
 const comentario = ref('')
 const pontosQ = ref<Record<string, string>>({})
+const comentQ = ref<Record<string, string>>({})
+const escolhas = ref<Record<string, number>>({})
+type ItemCorrecao = { acertou: boolean | null; pontos: string | null; comentario?: string }
+const itensCorrecao = (c: Entrega['correcao']) => Object.entries(c ?? {}).filter(([k]) => !k.startsWith('_')) as [string, ItemCorrecao][]
+const rubrica = computed(() => props.atividade.rubrica ?? [])
+const notaRubrica = computed(() => {
+  if (!rubrica.value.length || rubrica.value.some((_c, i) => escolhas.value[i] === undefined)) return null
+  return Math.round(rubrica.value.reduce((s, c, i) => s + Number(c.niveis[escolhas.value[i]!]?.pontos ?? 0), 0) * 100) / 100
+})
 const salvando = ref(false)
 const questoes = computed(() => props.atividade.blocos.filter((b) => b.tipo === 'question'))
 const numeros = computed(() => numerarQuestoes(props.atividade.blocos))
@@ -101,7 +110,9 @@ async function abrir(e: Entrega) {
   const soAbertas = questoes.value.every((q) => manual((q.dados as Record<string, unknown>).modo))
   nota.value = e.nota ?? (soAbertas ? '' : e.nota_automatica ?? '')
   comentario.value = e.comentario ?? ''
-  pontosQ.value = Object.fromEntries(Object.entries(e.correcao ?? {}).map(([k, v]) => [k, v.pontos ?? '']))
+  pontosQ.value = Object.fromEntries(itensCorrecao(e.correcao).map(([k, v]) => [k, v.pontos ?? '']))
+  comentQ.value = Object.fromEntries(itensCorrecao(e.correcao).map(([k, v]) => [k, v.comentario ?? '']))
+  escolhas.value = { ...(e.correcao?._rubrica ?? {}) }
   anexos.value = []
   try {
     anexos.value = await arquivosApi.listar({ entrega: e.id })
@@ -134,11 +145,18 @@ async function devolver() {
     const correcao: NonNullable<Entrega['correcao']> = { ...(aberta.value.correcao ?? {}) }
     for (const q of questoes.value) {
       const id = String(q.id)
-      if (!manual((q.dados as Record<string, unknown>).modo)) continue
+      const extra = comentQ.value[id]?.trim() ? { comentario: comentQ.value[id]!.trim() } : {}
+      if (!manual((q.dados as Record<string, unknown>).modo)) {
+        const atual = (correcao[id] ?? { acertou: null, pontos: null }) as ItemCorrecao
+        const { comentario: _c, ...semComentario } = atual
+        correcao[id] = { ...semComentario, ...extra }
+        continue
+      }
       const p = pontosQ.value[id]
       const valor = Number((q.dados as Record<string, unknown>).pontos ?? 1)
-      correcao[id] = p === '' || p === undefined ? { acertou: null, pontos: null } : { acertou: Number(p) >= valor, pontos: String(p) }
+      correcao[id] = p === '' || p === undefined ? { acertou: null, pontos: null, ...extra } : { acertou: Number(p) >= valor, pontos: String(p), ...extra }
     }
+    if (rubrica.value.length) (correcao as Record<string, unknown>)._rubrica = { ...escolhas.value }
     const atualizada = await entregasApi.corrigir(aberta.value.id, { nota: nota.value === '' ? null : nota.value, comentario: comentario.value, correcao })
     entregas.value = entregas.value.map((e) => (e.id === atualizada.id ? atualizada : e))
     gaveta.value = false
@@ -149,6 +167,7 @@ async function devolver() {
     salvando.value = false
   }
 }
+import ComentariosLista from '@/components/comentarios/ComentariosLista.vue'
 </script>
 
 <template>
@@ -218,8 +237,31 @@ async function devolver() {
               <input v-model="pontosQ[String(b.id)]" class="ui-input" type="number" min="0" :max="Number((b.dados as Record<string, unknown>).pontos ?? 1)" step="0.25" />
               <span class="muted">de {{ (b.dados as Record<string, unknown>).pontos ?? 1 }}</span>
             </label>
+            <label class="coment-q">
+              <span class="visually-hidden">Comentário nesta questão</span>
+              <textarea v-model="comentQ[String(b.id)]" class="ui-textarea" rows="1" placeholder="Comentário nesta questão (opcional)" />
+            </label>
           </div>
         </template>
+
+        <section v-if="rubrica.length" class="rubrica">
+          <p class="label muted">Rubrica</p>
+          <div v-for="(c, i) in rubrica" :key="i" class="rub-linha">
+            <p class="rub-crit">{{ c.criterio || `Critério ${i + 1}` }}</p>
+            <div class="rub-niveis" role="radiogroup" :aria-label="c.criterio">
+              <button v-for="(n, j) in c.niveis" :key="j" type="button" role="radio" class="rub-nivel" :aria-checked="escolhas[i] === j" @click="escolhas = { ...escolhas, [i]: j }">
+                <strong>{{ n.nome || `Nível ${j + 1}` }}</strong><span class="num">{{ number(n.pontos) }} pts</span>
+              </button>
+            </div>
+          </div>
+          <p v-if="notaRubrica !== null" class="rub-total">Pela rubrica: <strong class="num">{{ number(notaRubrica) }}</strong>
+            <UiButton v-if="String(notaRubrica) !== String(nota)" label="Usar como nota" variant="ghost" size="sm" @click="nota = String(notaRubrica)" /></p>
+        </section>
+
+        <section v-if="aberta.aluno" class="conversa">
+          <p class="label muted">Conversa particular com {{ aberta.aluno?.name || 'o aluno' }}</p>
+          <ComentariosLista :key="aberta.id" :alvo="{ atividade: atividade.id, aluno: aberta.aluno!.id }" sou-professor placeholder="Escreva só para este aluno…" />
+        </section>
 
         <section class="fechar">
           <label class="ui-field">
@@ -267,6 +309,16 @@ async function devolver() {
   @media (max-width: 30rem) { .linha { grid-template-columns: auto minmax(0, 1fr) 3rem; } .linha :deep(.badge) { display: none; } }
 
   .correcao { display: grid; gap: var(--space-6); }
+  .coment-q { display: block; margin-block-start: var(--space-2); }
+  .coment-q .ui-textarea { min-block-size: 2.4rem; field-sizing: content; font-size: var(--text-sm); }
+  .rubrica, .conversa { display: grid; gap: var(--space-3); padding-block-start: var(--space-4); border-block-start: var(--line); }
+  .rub-linha { display: grid; gap: var(--space-2); }
+  .rub-crit { font-weight: 600; }
+  .rub-niveis { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); }
+  .rub-nivel { display: grid; gap: 2px; padding: var(--space-2) var(--space-3); border: var(--line); border-radius: var(--radius-sm); background: transparent; color: var(--color-text); text-align: start; font-size: var(--text-sm); }
+  .rub-nivel span { color: var(--color-text-muted); font-size: var(--text-xs); }
+  .rub-nivel[aria-checked="true"] { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+  .rub-total { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
   .extra { display: grid; gap: var(--space-2); padding: var(--space-4); border: var(--line); border-radius: var(--radius-md); }
   .texto { white-space: pre-line; }
   .links { display: grid; gap: var(--space-1); font-size: var(--text-sm); }

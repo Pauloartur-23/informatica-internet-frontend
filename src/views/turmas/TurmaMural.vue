@@ -10,10 +10,11 @@ import SkeletonBlock from '@/components/kit/SkeletonBlock.vue'
 import AppIcon from '@/components/kit/AppIcon.vue'
 import ApiStatus from '@/components/app/ApiStatus.vue'
 import CodigoTicket from '@/components/turmas/CodigoTicket.vue'
-import { atividadesApi, avisosApi, turmasApi, type Atividade, type Aviso } from '@/api/sala'
+import ComentariosLista from '@/components/comentarios/ComentariosLista.vue'
+import { arquivosApi, atividadesApi, avisosApi, turmasApi, type Atividade, type Aviso } from '@/api/sala'
 import { errorMessage } from '@/api/errors'
 import { TURMA_KEY, tipoLabel } from '@/composables/turma'
-import { dateAndTime, relative } from '@/composables/format'
+import { bytes, dateAndTime, relative } from '@/composables/format'
 import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
 
@@ -28,6 +29,36 @@ const carregando = ref(true)
 const erro = ref('')
 const texto = ref('')
 const publicando = ref(false)
+const imagem = ref('')
+const enviandoFoto = ref(false)
+const anexos = ref<File[]>([])
+const inputFoto = ref<HTMLInputElement | null>(null)
+const inputAnexo = ref<HTMLInputElement | null>(null)
+const LIMITE = 25 * 1024 * 1024
+
+async function escolherFoto(e: Event) {
+  const f = (e.target as HTMLInputElement).files?.[0]
+  ;(e.target as HTMLInputElement).value = ''
+  if (!f) return
+  if (!f.type.startsWith('image/')) return toast.show('Escolha uma imagem (JPG, PNG, WebP ou GIF).', 'error')
+  if (f.size > LIMITE) return toast.show('A imagem passa de 25 MB.', 'error')
+  enviandoFoto.value = true
+  try {
+    const a = await arquivosApi.enviar(f)
+    imagem.value = a.url ?? ''
+  } catch (err) {
+    toast.show(errorMessage(err), 'error')
+  } finally {
+    enviandoFoto.value = false
+  }
+}
+function escolherAnexos(e: Event) {
+  const fs = [...((e.target as HTMLInputElement).files ?? [])]
+  ;(e.target as HTMLInputElement).value = ''
+  const grandes = fs.filter((f) => f.size > LIMITE)
+  if (grandes.length) toast.show(`Ficaram de fora (mais de 25 MB): ${grandes.map((f) => f.name).join(', ')}`, 'error')
+  anexos.value = [...anexos.value, ...fs.filter((f) => f.size <= LIMITE)].slice(0, 8)
+}
 
 async function carregar() {
   carregando.value = true
@@ -56,9 +87,12 @@ async function publicar() {
   if (!texto.value.trim()) return
   publicando.value = true
   try {
-    const aviso = await turmasApi.publicarAviso(turma.value.id, texto.value.trim())
+    const aviso = await turmasApi.publicarAviso(turma.value.id, { texto: texto.value.trim(), imagem: imagem.value || undefined })
+    for (const f of anexos.value) aviso.anexos.push(await arquivosApi.enviar(f, { aviso: aviso.id }))
     avisos.value = [aviso, ...avisos.value]
     texto.value = ''
+    imagem.value = ''
+    anexos.value = []
     toast.show('Aviso publicado no mural.')
   } catch (e) {
     toast.show(errorMessage(e), 'error')
@@ -120,8 +154,22 @@ async function apagar(aviso: Aviso) {
       <form v-if="souProfessor" class="compor" @submit.prevent="publicar">
         <label for="aviso" class="visually-hidden">Escrever aviso para a turma</label>
         <textarea id="aviso" v-model="texto" class="ui-textarea" rows="3" placeholder="Escreva um aviso para a turma…" />
+        <div v-if="imagem || enviandoFoto" class="compor-foto">
+          <SkeletonBlock v-if="enviandoFoto" height="9rem" />
+          <img v-else :src="imagem" alt="Foto do aviso" />
+          <button v-if="imagem" type="button" class="tirar" aria-label="Tirar foto" title="Tirar foto" @click="imagem = ''"><AppIcon name="x" /></button>
+        </div>
+        <ul v-if="anexos.length" class="anexos" role="list">
+          <li v-for="(f, i) in anexos" :key="i" class="anexo"><AppIcon name="paperclip" /> <span class="anexo-nome">{{ f.name }}</span> <span class="muted">{{ bytes(f.size) }}</span>
+            <button type="button" class="tirar-anexo" :aria-label="`Tirar ${f.name}`" @click="anexos.splice(i, 1)"><AppIcon name="x" /></button></li>
+        </ul>
         <div class="compor-acoes">
-          <UiButton label="Publicar no mural" type="submit" variant="primary" icon="send" :loading="publicando" :disabled="!texto.trim()" />
+          <input ref="inputFoto" type="file" accept="image/*" hidden @change="escolherFoto" />
+          <input ref="inputAnexo" type="file" multiple hidden @change="escolherAnexos" />
+          <UiButton label="Foto" icon="image" variant="ghost" size="sm" :disabled="enviandoFoto" @click="inputFoto?.click()" />
+          <UiButton label="Anexo" icon="paperclip" variant="ghost" size="sm" @click="inputAnexo?.click()" />
+          <span class="compor-espaco" />
+          <UiButton label="Publicar no mural" type="submit" variant="primary" icon="send" :loading="publicando" :disabled="!texto.trim() || enviandoFoto" />
         </div>
       </form>
 
@@ -148,6 +196,11 @@ async function apagar(aviso: Aviso) {
             <UiDropdown v-if="souProfessor" label="Opções do aviso" icon="more" icon-only :items="menu(a)" />
           </header>
           <p class="texto">{{ a.texto }}</p>
+          <a v-if="a.imagem" :href="a.imagem" target="_blank" rel="noopener" class="aviso-foto"><img :src="a.imagem" alt="Foto do aviso" loading="lazy" /></a>
+          <ul v-if="a.anexos?.length" class="anexos" role="list">
+            <li v-for="f in a.anexos" :key="f.id"><a :href="f.url || undefined" class="anexo anexo--link" target="_blank" rel="noopener"><AppIcon name="paperclip" /> <span class="anexo-nome">{{ f.nome }}{{ f.tipo_arquivo ? `.${f.tipo_arquivo}` : '' }}</span> <span class="muted">{{ bytes(f.tamanho) }}</span></a></li>
+          </ul>
+          <ComentariosLista class="aviso-cm" :alvo="{ aviso: a.id }" :sou-professor="souProfessor" :inicial="a.total_comentarios" recolher placeholder="Comentar para a turma…" />
         </article>
 
         <EmptyState
@@ -174,7 +227,19 @@ async function apagar(aviso: Aviso) {
   .ver-tudo { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: 2.75rem; font-size: var(--text-sm); font-weight: 600; color: var(--color-accent-text); }
   .feed { display: grid; gap: var(--space-4); min-inline-size: 0; }
   .compor { display: grid; gap: var(--space-3); padding: var(--space-4); border: var(--line); border-radius: var(--radius-md); background: var(--color-surface); }
-  .compor-acoes { display: flex; justify-content: flex-end; }
+  .compor-acoes { display: flex; align-items: center; gap: var(--space-1); }
+  .compor-espaco { flex: 1; }
+  .compor-foto { position: relative; justify-self: start; max-inline-size: 22rem; }
+  .compor-foto img { display: block; max-block-size: 12rem; border-radius: var(--radius-sm); }
+  .tirar { position: absolute; inset: var(--space-2) var(--space-2) auto auto; display: grid; place-items: center; inline-size: 2rem; aspect-ratio: 1; border: 0; border-radius: 50%; background: oklch(15% 0 0 / 0.7); color: #fff; }
+  .anexos { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; padding: 0; }
+  .anexo { display: inline-flex; align-items: center; gap: var(--space-2); max-inline-size: 100%; min-block-size: 2.3rem; padding: 0 var(--space-3); border: var(--line); border-radius: var(--radius-sm); font-size: var(--text-sm); color: var(--color-text); text-decoration: none; }
+  .anexo-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-inline-size: 16rem; font-weight: 600; }
+  @media (hover: hover) { .anexo--link:hover { border-color: var(--color-accent); } }
+  .tirar-anexo { display: grid; place-items: center; border: 0; background: none; color: var(--color-text-muted); }
+  .aviso-foto { display: block; overflow: hidden; border-radius: var(--radius-sm); border: var(--line); max-inline-size: 40rem; }
+  .aviso-foto img { display: block; inline-size: 100%; max-block-size: 26rem; object-fit: cover; }
+  .aviso-cm { padding-block-start: var(--space-2); border-block-start: var(--line); }
   .item { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-6); border: var(--line); border-radius: var(--radius-md); }
   .item[data-fixado] { border-color: color-mix(in oklch, var(--color-accent) 50%, transparent); }
   .item-head { display: flex; align-items: center; gap: var(--space-3); }

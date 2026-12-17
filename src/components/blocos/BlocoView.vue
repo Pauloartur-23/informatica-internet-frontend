@@ -15,7 +15,7 @@ const props = defineProps<{
   /** Liga os campos de resposta das questões. */
   respondendo?: boolean
   bloqueado?: boolean
-  correcao?: { acertou: boolean | null; pontos: string | null } | null
+  correcao?: { acertou: boolean | null; pontos: string | null; comentario?: string } | null
 }>()
 const resposta = defineModel<unknown>('resposta')
 
@@ -362,11 +362,14 @@ const pontos = computed(() => Number(d.value.pontos ?? 1))
       <pre v-if="d.codigoEsperado"><code>{{ d.codigoEsperado }}</code></pre>
       <p v-if="d.explicacao" class="muted">{{ d.explicacao }}</p>
     </div>
+    <p v-if="correcao?.comentario" class="q-comentario"><span class="label">Professor</span>{{ correcao.comentario }}</p>
   </section>
 </template>
 
 <style scoped>
 @layer components {
+  .q-comentario { display: grid; gap: 2px; margin-block-start: var(--space-3); padding: var(--space-2) var(--space-3); border-inline-start: 2px solid var(--color-accent); background: color-mix(in srgb, var(--color-accent) 7%, transparent); font-size: var(--text-sm); white-space: pre-line; }
+  .q-comentario .label { color: var(--color-accent-text); }
   .b-text { white-space: pre-line; max-inline-size: var(--measure); }
   .b-heading { letter-spacing: -0.035em; line-height: 1.05; margin-block-start: var(--space-4); scroll-margin-block-start: calc(var(--topbar-h, 0px) + var(--space-6)); }
   .b-heading[data-level="h2"] { font-size: var(--text-xl); }

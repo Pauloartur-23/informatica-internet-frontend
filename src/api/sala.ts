@@ -33,7 +33,7 @@ export type TurmaInput = Partial<Pick<Turma, 'nome' | 'descricao' | 'materia' | 
 export type CalculoNotas = 'media_ponderada' | 'media_simples' | 'soma'
 
 export interface Matricula { id: number; usuario: Usuario; papel: Papel; criado_em: string }
-export interface Aviso { id: number; turma: number; autor: number | null; autor_nome: string | null; texto: string; fixado: boolean; criado_em: string }
+export interface Aviso { id: number; turma: number; autor: number | null; autor_nome: string | null; texto: string; imagem: string; fixado: boolean; criado_em: string; anexos: Arquivo[]; total_comentarios: number }
 
 export interface Bloco { id?: number; tipo: string; ordem?: number; dados: Record<string, unknown> }
 
@@ -56,6 +56,7 @@ export interface Atividade {
   publicar_em: string | null
   prazo: string | null
   pontos: string | null
+  rubrica: Criterio[]
   tempo_limite: number | null
   tentativas: number
   embaralhar: boolean
@@ -68,6 +69,7 @@ export interface Atividade {
   atualizado_em: string
   blocos: Bloco[]
 }
+export interface Criterio { criterio: string; niveis: { nome: string; pontos: number }[] }
 export type AtividadeInput = Partial<Omit<Atividade, 'id' | 'turma_nome' | 'autor' | 'autor_nome' | 'total_questoes' | 'criado_em' | 'atualizado_em' | 'resultado_liberado'>>
 
 export interface Entrega {
@@ -81,7 +83,7 @@ export interface Entrega {
   links: string[]
   nota: string | null
   nota_automatica: string | null
-  correcao: Record<string, { acertou: boolean | null; pontos: string | null }> | null
+  correcao: (Record<string, { acertou: boolean | null; pontos: string | null; comentario?: string }> & { _rubrica?: Record<string, number> }) | null
   comentario: string | null
   resultado_visivel?: boolean
   iniciada_em: string
@@ -106,7 +108,7 @@ export const turmasApi = {
   gerenciarPessoa: (id: number, usuario: number, acao: 'remover' | Papel) =>
     http.post<Matricula | undefined>(`/api/turmas/${id}/pessoas/${usuario}/`, { acao }),
   avisos: (id: number) => http.get<Aviso[]>(`/api/turmas/${id}/avisos/`),
-  publicarAviso: (id: number, texto: string) => http.post<Aviso>(`/api/turmas/${id}/avisos/`, { texto }),
+  publicarAviso: (id: number, dados: { texto: string; imagem?: string }) => http.post<Aviso>(`/api/turmas/${id}/avisos/`, dados),
 }
 
 export const avisosApi = {
@@ -146,17 +148,27 @@ export interface ResultadoBusca {
 }
 export const buscar = (q: string) => http.get<ResultadoBusca>(`/api/busca/${query({ q })}`)
 
-export interface Arquivo { id: number; atividade: number | null; entrega: number | null; nome: string; tipo_arquivo: string; tamanho: number; criado_em: string; url: string | null }
+export interface Arquivo { id: number; atividade: number | null; entrega: number | null; aviso?: number | null; nome: string; tipo_arquivo: string; tamanho: number; criado_em: string; url: string | null }
 export const arquivosApi = {
-  enviar(arquivo: File, destino: { atividade?: number; entrega?: number } = {}) {
+  enviar(arquivo: File, destino: { atividade?: number; entrega?: number; aviso?: number } = {}) {
     const form = new FormData()
     form.append('arquivo', arquivo)
+    if (destino.aviso) form.append('aviso', String(destino.aviso))
     if (destino.atividade) form.append('atividade', String(destino.atividade))
     if (destino.entrega) form.append('entrega', String(destino.entrega))
     return http.post<Arquivo>('/api/arquivos/', form)
   },
   listar: (filtro: { atividade?: number; entrega?: number }) => http.get<Arquivo[]>(`/api/arquivos/${query(filtro)}`),
   apagar: (id: number) => http.del(`/api/arquivos/${id}/`),
+}
+
+/* Comentários: no aviso, na atividade (turma) ou conversa particular aluno ↔ professor */
+export interface Comentario { id: number; aviso: number | null; atividade: number | null; aluno: number | null; autor: number | null; autor_nome: string; autor_professor: boolean; texto: string; criado_em: string }
+export type AlvoComentario = { aviso: number } | { atividade: number; aluno?: number; particular?: boolean }
+export const comentariosApi = {
+  listar: (alvo: AlvoComentario) => http.get<Comentario[]>(`/api/comentarios/${query(alvo as Record<string, string | number | boolean>)}`),
+  criar: (dados: { aviso?: number; atividade?: number; aluno?: number | null; texto: string }) => http.post<Comentario>('/api/comentarios/', dados),
+  apagar: (id: number) => http.del(`/api/comentarios/${id}/`),
 }
 
 /* Notas, períodos e boletim */

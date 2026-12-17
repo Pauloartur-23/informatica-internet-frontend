@@ -12,6 +12,7 @@ import EmptyState from '@/components/kit/EmptyState.vue'
 import ApiStatus from '@/components/app/ApiStatus.vue'
 import BlocoView from '@/components/blocos/BlocoView.vue'
 import AreaAluno from '@/components/atividades/AreaAluno.vue'
+import ComentariosLista from '@/components/comentarios/ComentariosLista.vue'
 import PainelEntregas from '@/components/atividades/PainelEntregas.vue'
 import { atividadesApi, turmasApi, type Atividade, type Turma } from '@/api/sala'
 import { ApiError, errorMessage } from '@/api/errors'
@@ -211,6 +212,17 @@ const menu = computed(() => [
         </div>
       </div>
       <AreaAluno v-else :atividade="atividade" @recarregar="recarregarAtividade" />
+
+      <section v-if="atividade.status === 'publicada' && aba === 'conteudo'" class="conversas">
+        <div class="conversa">
+          <h2 class="conversa-tit"><AppIcon name="users" /> Comentários da turma</h2>
+          <ComentariosLista :alvo="{ atividade: atividade.id }" :sou-professor="souProfessor" placeholder="Pergunte ou comente para a turma toda…" />
+        </div>
+        <div v-if="!souProfessor" class="conversa">
+          <h2 class="conversa-tit"><AppIcon name="lock" /> Só com o professor</h2>
+          <ComentariosLista :alvo="{ atividade: atividade.id, particular: true }" placeholder="Mensagem que só o professor vê…" />
+        </div>
+      </section>
         </div>
       <aside v-if="atividade.tipo !== 'material' || sumario.length" class="lado">
         <section v-if="atividade.tipo !== 'material'" class="lado-cartao">
@@ -238,6 +250,9 @@ const menu = computed(() => [
 
 <style scoped>
 @layer components {
+  .conversas { display: grid; gap: var(--space-4); margin-block-start: var(--space-8); }
+  .conversa { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-6); border: var(--line); border-radius: var(--radius-sm); }
+  .conversa-tit { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-md); }
   .barra-leitura { position: fixed; inset: 0 0 auto; z-index: 40; block-size: 3px; pointer-events: none; }
   .barra-leitura span { display: block; block-size: 100%; background: var(--color-accent); transform-origin: left; transition: transform 80ms linear; }
   .fim-leitura { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-block-start: var(--space-6); padding: var(--space-4) var(--space-5, 1.25rem); border: 1px dashed color-mix(in srgb, var(--color-accent) 50%, transparent); border-radius: var(--radius-sm); }

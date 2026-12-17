@@ -17,7 +17,7 @@ import CapaModal from '@/components/atividades/CapaModal.vue'
 import FormatoTexto from '@/components/blocos/FormatoTexto.vue'
 import ImportarQuestoes from '@/components/banco/ImportarQuestoes.vue'
 import EscolherDoBanco from '@/components/banco/EscolherDoBanco.vue'
-import { atividadesApi, notasApi, turmasApi, type Periodo, type Atividade, type AtividadeInput, type Bloco, type TipoAtividade, type Turma } from '@/api/sala'
+import { atividadesApi, notasApi, turmasApi, type Criterio, type Periodo, type Atividade, type AtividadeInput, type Bloco, type TipoAtividade, type Turma } from '@/api/sala'
 import { errorMessage } from '@/api/errors'
 import { BLOCOS, FORMATAVEIS, GRUPOS, chaveLocal, infoBloco, novoBloco, numerarQuestoes, type TipoBloco } from '@/composables/blocos'
 import { tipoLabel } from '@/composables/turma'
@@ -53,6 +53,7 @@ const form = reactive({
   embaralhar: false,
   sortear: '' as string | number,
   periodo: null as number | null,
+  rubrica: [] as Criterio[],
   mostrar_resultado: 'apos_prazo' as Atividade['mostrar_resultado'],
   fixada: false,
   capa: '',
@@ -80,7 +81,7 @@ async function carregar() {
         tipo: a.tipo, titulo: a.titulo, descricao: a.descricao, topico: a.topico,
         prazo: paraInputLocal(a.prazo), publicar_em: paraInputLocal(a.publicar_em),
         pontos: a.pontos ?? '', tempo_limite: a.tempo_limite ?? '', tentativas: a.tentativas,
-        embaralhar: a.embaralhar, sortear: a.sortear ?? '', periodo: a.periodo ?? null, mostrar_resultado: a.mostrar_resultado, fixada: a.fixada, capa: a.capa ?? '',
+        embaralhar: a.embaralhar, sortear: a.sortear ?? '', periodo: a.periodo ?? null, rubrica: structuredClone(a.rubrica ?? []), mostrar_resultado: a.mostrar_resultado, fixada: a.fixada, capa: a.capa ?? '',
       })
       blocos.value = a.blocos.map((b) => ({ ...b, dados: structuredClone(b.dados), _k: chaveLocal() }))
     } else if (form.tipo) {
@@ -234,6 +235,12 @@ function inserir(tipo: TipoBloco, pos = inserirEm.value) {
     el?.querySelector<HTMLElement>('.ed input:not([type=number]), .ed textarea')?.focus({ preventScroll: true })
   })
 }
+/* Rubrica: critérios com níveis (ex.: Ótimo 4, Bom 3, Regular 2) para corrigir trabalhos abertos */
+function novoCriterio() {
+  form.rubrica.push({ criterio: '', niveis: [{ nome: 'Ótimo', pontos: 4 }, { nome: 'Bom', pontos: 3 }, { nome: 'Regular', pontos: 2 }, { nome: 'Insuficiente', pontos: 0 }] })
+}
+const totalRubrica = computed(() => form.rubrica.reduce((s, c) => s + Math.max(0, ...c.niveis.map((n) => Number(n.pontos) || 0)), 0))
+
 /* Questões vindas do banco ou de uma importação entram no fim, como blocos de questão */
 const importando = ref(false)
 const escolhendoBanco = ref(false)
@@ -344,6 +351,7 @@ function payload(status: Atividade['status']): AtividadeInput {
     embaralhar: form.tipo === 'prova' && form.embaralhar,
     sortear: form.tipo === 'prova' ? num(form.sortear) : null,
     periodo: form.tipo === 'material' ? null : form.periodo,
+    rubrica: form.tipo === 'material' ? [] : form.rubrica.filter((c) => c.criterio.trim() || c.niveis.some((n) => n.nome.trim())),
     mostrar_resultado: form.mostrar_resultado,
     blocos: blocos.value.map(({ _k, ...b }) => b),
   }
@@ -592,6 +600,25 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
             </label>
           </section>
 
+          <section v-if="form.tipo !== 'material'" class="painel">
+            <h2 class="painel-titulo">Rubrica</h2>
+            <p v-if="!form.rubrica.length" class="dica">Critérios com níveis para corrigir trabalhos abertos com o mesmo peso para todos.</p>
+            <div v-for="(c, i) in form.rubrica" :key="i" class="rub">
+              <div class="rub-cab">
+                <input v-model="c.criterio" class="ui-input" :placeholder="`Critério ${i + 1} (ex.: Clareza)`" :aria-label="`Nome do critério ${i + 1}`" />
+                <UiButton label="Tirar critério" icon="trash" variant="ghost" size="sm" icon-only @click="form.rubrica.splice(i, 1)" />
+              </div>
+              <div v-for="(n, j) in c.niveis" :key="j" class="rub-nivel">
+                <input v-model="n.nome" class="ui-input" placeholder="Nível" :aria-label="`Nível ${j + 1}`" />
+                <input v-model.number="n.pontos" class="ui-input" type="number" min="0" step="0.5" :aria-label="`Pontos do nível ${j + 1}`" />
+                <button type="button" class="rub-x" :aria-label="`Tirar nível ${j + 1}`" :disabled="c.niveis.length < 2" @click="c.niveis.splice(j, 1)"><AppIcon name="x" /></button>
+              </div>
+              <button v-if="c.niveis.length < 6" type="button" class="rub-mais" @click="c.niveis.push({ nome: '', pontos: 0 })"><AppIcon name="plus" /> Nível</button>
+            </div>
+            <button v-if="form.rubrica.length < 12" type="button" class="rub-mais" @click="novoCriterio"><AppIcon name="plus" /> Adicionar critério</button>
+            <p v-if="form.rubrica.length" class="dica">Somando o maior nível de cada critério: <strong>{{ totalRubrica }}</strong> pontos.</p>
+          </section>
+
           <p v-if="form.tipo === 'prova'" class="sigilo">
             <AppIcon name="lock" />
             <span>As questões só chegam ao aluno quando ele começa, e o gabarito só depois do resultado liberado. Ninguém vê pelo navegador antes.</span>
@@ -626,6 +653,14 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
   .voltar:hover { color: var(--color-text); }
 
   .escolher { display: grid; gap: var(--space-8); padding-block: var(--space-6); }
+  .rub { display: grid; gap: var(--space-2); padding-block: var(--space-3); border-block-end: var(--line); }
+  .rub-cab { display: grid; grid-template-columns: 1fr auto; gap: var(--space-2); align-items: center; }
+  .rub-cab .ui-input { font-weight: 600; }
+  .rub-nivel { display: grid; grid-template-columns: 1fr 4.5rem auto; gap: var(--space-2); align-items: center; }
+  .rub-nivel .ui-input { min-block-size: 2.2rem; font-size: var(--text-sm); }
+  .rub-x { display: grid; place-items: center; inline-size: 1.8rem; aspect-ratio: 1; border: 0; background: none; color: var(--color-text-muted); }
+  .rub-x:disabled { opacity: 0.3; }
+  .rub-mais { justify-self: start; display: inline-flex; align-items: center; gap: var(--space-1); border: 0; background: none; color: var(--color-accent-text); font-weight: 600; font-size: var(--text-sm); }
   .modelos { display: grid; gap: var(--space-3); }
   .modelos-grade { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
   .modelo {

@@ -391,6 +391,12 @@ const quandoSai = computed(() =>
           <p class="label muted">Comentário do professor</p>
           <p>{{ ultima.comentario }}</p>
         </blockquote>
+        <dl v-if="resultadoVisivel && atividade.rubrica?.length && ultima.correcao?._rubrica" class="rub-aluno">
+          <div v-for="(c, i) in atividade.rubrica" :key="i">
+            <dt>{{ c.criterio }}</dt>
+            <dd>{{ c.niveis[ultima.correcao._rubrica[i] ?? -1]?.nome ?? '—' }} <span class="muted num">{{ c.niveis[ultima.correcao._rubrica[i] ?? -1]?.pontos ?? 0 }} pts</span></dd>
+          </div>
+        </dl>
         <UiButton v-if="podeComecar" :label="`Fazer de novo (${restantes} ${restantes === 1 ? 'tentativa' : 'tentativas'})`" icon="repeat" :loading="comecando" @click="comecar()" />
       </section>
 
@@ -483,6 +489,9 @@ const quandoSai = computed(() =>
   .resultado { display: grid; gap: var(--space-6); justify-items: start; padding: var(--space-8); border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); }
   .resultado-titulo { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); font-size: clamp(2rem, 1.4rem + 2.4vw, 3.2rem); letter-spacing: -0.045em; line-height: 1; margin-block: var(--space-2); }
   .de { font-size: var(--text-xl); color: var(--color-text-muted); }
+  .rub-aluno { display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+  .rub-aluno div { display: flex; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-1); border-block-end: var(--line); }
+  .rub-aluno dt { font-weight: 600; }
   .comentario { display: grid; gap: var(--space-2); margin: 0; padding-inline-start: var(--space-6); border-inline-start: 2px solid var(--color-accent); white-space: pre-line; }
 }
 </style>
