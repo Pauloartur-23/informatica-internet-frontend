@@ -11,8 +11,10 @@ export const appNav: AppNavItem[] = [
   { label: 'Arquivos', to: '/arquivos', icon: 'folder' },
 ]
 
-/** Itens presos no pé da sidebar. */
+/** Itens presos no pé da sidebar (logo abaixo do botão Nova turma). */
 export const appNavFim: AppNavItem[] = [
-  { label: 'Turmas arquivadas', to: '/turmas/arquivadas', icon: 'archive' },
   { label: 'Configurações', to: '/configuracoes', icon: 'settings' },
 ]
+
+/** Turmas arquivadas ficam no fim da lista de "Minhas turmas". */
+export const linkArquivadas: AppNavItem = { label: 'Turmas arquivadas', to: '/turmas/arquivadas', icon: 'archive' }

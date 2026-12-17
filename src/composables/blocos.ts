@@ -8,6 +8,7 @@ export type TipoBloco =
   | 'image' | 'gallery' | 'video' | 'pdf' | 'file' | 'embed'
   | 'list' | 'steps' | 'checklist' | 'table' | 'accordion' | 'divider'
   | 'alert' | 'link' | 'links' | 'question'
+  | 'audio' | 'image_text' | 'flashcards' | 'timeline' | 'glossary' | 'compare' | 'button'
 
 export type GrupoBloco = 'texto' | 'codigo' | 'midia' | 'estrutura' | 'interativo'
 
@@ -25,14 +26,19 @@ export const BLOCOS: InfoBloco[] = [
   { tipo: 'question', nome: 'Questão', desc: 'Múltipla escolha, V ou F, discursiva ou código', icone: 'help', grupo: 'interativo' },
   { tipo: 'alert', nome: 'Destaque', desc: 'Caixa de dica, atenção ou erro comum', icone: 'alert', grupo: 'interativo' },
   { tipo: 'link', nome: 'Link', desc: 'Um link com descrição', icone: 'link', grupo: 'interativo' },
+  { tipo: 'button', nome: 'Botão', desc: 'Um botão grande que leva a um link', icone: 'mousePointer', grupo: 'interativo' },
+  { tipo: 'flashcards', nome: 'Cartões de estudo', desc: 'Pergunta na frente, resposta atrás', icone: 'layers', grupo: 'interativo' },
   { tipo: 'links', nome: 'Referências', desc: 'Vários links externos', icone: 'globe', grupo: 'interativo' },
   { tipo: 'text', nome: 'Parágrafo', desc: 'Texto corrido', icone: 'fileText', grupo: 'texto' },
   { tipo: 'heading', nome: 'Título', desc: 'Título de seção', icone: 'heading', grupo: 'texto' },
   { tipo: 'markdown', nome: 'Markdown', desc: 'Texto com negrito, listas e links', icone: 'hash', grupo: 'texto' },
   { tipo: 'quote', nome: 'Citação', desc: 'Citação com autor', icone: 'quote', grupo: 'texto' },
+  { tipo: 'glossary', nome: 'Glossário', desc: 'Termos e o que significam', icone: 'book', grupo: 'texto' },
   { tipo: 'image', nome: 'Imagem', desc: 'Envie ou cole o link de uma imagem', icone: 'image', grupo: 'midia' },
+  { tipo: 'image_text', nome: 'Imagem e texto', desc: 'Imagem de um lado, texto do outro', icone: 'columns', grupo: 'midia' },
   { tipo: 'gallery', nome: 'Galeria', desc: 'Várias imagens com legenda', icone: 'grid', grupo: 'midia' },
   { tipo: 'video', nome: 'Vídeo', desc: 'YouTube, Vimeo ou arquivo', icone: 'play', grupo: 'midia' },
+  { tipo: 'audio', nome: 'Áudio', desc: 'Podcast, gravação ou música', icone: 'music', grupo: 'midia' },
   { tipo: 'pdf', nome: 'PDF', desc: 'Mostra o PDF dentro da atividade', icone: 'fileText', grupo: 'midia' },
   { tipo: 'file', nome: 'Arquivo', desc: 'PDF, slides ou ZIP para baixar', icone: 'download', grupo: 'midia' },
   { tipo: 'embed', nome: 'Incorporar', desc: 'CodePen, Figma, formulário…', icone: 'screen', grupo: 'midia' },
@@ -41,6 +47,8 @@ export const BLOCOS: InfoBloco[] = [
   { tipo: 'checklist', nome: 'Checklist', desc: 'Itens para marcar', icone: 'checkSquare', grupo: 'estrutura' },
   { tipo: 'table', nome: 'Tabela', desc: 'Linhas e colunas', icone: 'grid', grupo: 'estrutura' },
   { tipo: 'accordion', nome: 'Sanfona', desc: 'Itens que abrem e fecham', icone: 'chevronDown', grupo: 'estrutura' },
+  { tipo: 'timeline', nome: 'Linha do tempo', desc: 'Datas e acontecimentos em ordem', icone: 'history', grupo: 'estrutura' },
+  { tipo: 'compare', nome: 'Comparação', desc: 'Dois lados, lado a lado', icone: 'columns', grupo: 'estrutura' },
   { tipo: 'divider', nome: 'Divisor', desc: 'Linha separadora', icone: 'minus', grupo: 'estrutura' },
   { tipo: 'code', nome: 'Código', desc: 'Trecho de código com linguagem', icone: 'code', grupo: 'codigo' },
   { tipo: 'terminal', nome: 'Terminal', desc: 'Comandos para rodar', icone: 'command', grupo: 'codigo' },
@@ -78,7 +86,27 @@ export const FONTES = [
 export const TAMANHOS_TITULO = [{ id: 'g', nome: 'Grande', px: 40 }, { id: 'm', nome: 'Médio', px: 30 }, { id: 'p', nome: 'Pequeno', px: 22 }] as const
 export const TAMANHOS_TEXTO = [{ id: 'g', nome: 'Grande', px: 20 }, { id: 'm', nome: 'Médio', px: 17 }, { id: 'p', nome: 'Pequeno', px: 15 }] as const
 
-/** Estilo inline de fonte e tamanho de um bloco de título ou parágrafo. */
+/** Cores de texto que o professor pode usar (sem verde). */
+export const CORES_TEXTO = [
+  { id: '', nome: 'Padrão', css: '' },
+  { id: 'azul', nome: 'Azul', css: 'oklch(68% 0.16 255)' },
+  { id: 'roxo', nome: 'Roxo', css: 'oklch(66% 0.17 300)' },
+  { id: 'rosa', nome: 'Rosa', css: 'oklch(70% 0.17 350)' },
+  { id: 'vermelho', nome: 'Vermelho', css: 'oklch(64% 0.2 25)' },
+  { id: 'laranja', nome: 'Laranja', css: 'oklch(74% 0.16 55)' },
+  { id: 'amarelo', nome: 'Amarelo', css: 'oklch(84% 0.15 90)' },
+  { id: 'cinza', nome: 'Cinza', css: 'var(--color-text-muted)' },
+] as const
+export const ALINHAMENTOS = [
+  { id: 'start', nome: 'À esquerda', icone: 'alignLeft' },
+  { id: 'center', nome: 'Centralizado', icone: 'alignCenter' },
+  { id: 'end', nome: 'À direita', icone: 'alignRight' },
+  { id: 'justify', nome: 'Justificado', icone: 'alignJustify' },
+] as const satisfies readonly { id: string; nome: string; icone: IconName }[]
+/** Blocos que aceitam fonte, tamanho, negrito, cor e alinhamento. */
+export const FORMATAVEIS: readonly string[] = ['text', 'heading', 'quote', 'list', 'markdown', 'alert', 'steps', 'glossary', 'timeline', 'compare', 'image_text']
+
+/** Estilo inline do texto de um bloco: fonte, tamanho, negrito, itálico, sublinhado, cor e alinhamento. */
 export function estiloTexto(dados: Record<string, unknown>, titulo: boolean): Record<string, string> {
   const out: Record<string, string> = {}
   const fonte = FONTES.find((f) => f.id === dados.fonte)
@@ -87,6 +115,13 @@ export function estiloTexto(dados: Record<string, unknown>, titulo: boolean): Re
   const pronto = lista.find((t) => t.id === dados.tamanho)
   const px = pronto ? pronto.px : Number(dados.tamanho)
   if (Number.isFinite(px) && px >= 10 && px <= 120) out.fontSize = `min(${px}px, calc(${(px * 0.55).toFixed(1)}px + 3vw))`
+  if (dados.negrito === true) out.fontWeight = '700'
+  else if (dados.negrito === false && titulo) out.fontWeight = '500'
+  if (dados.italico) out.fontStyle = 'italic'
+  if (dados.sublinhado) { out.textDecoration = 'underline'; out.textUnderlineOffset = '0.18em' }
+  const cor = CORES_TEXTO.find((c) => c.id && c.id === dados.cor)
+  if (cor) out.color = cor.css
+  if (typeof dados.alinhar === 'string' && ALINHAMENTOS.some((a) => a.id === dados.alinhar)) out.textAlign = dados.alinhar
   return out
 }
 
@@ -114,6 +149,13 @@ const PADRAO: Record<TipoBloco, () => Record<string, unknown>> = {
   alert: () => ({ content: '', tipo: 'info' }),
   link: () => ({ url: '', label: '', desc: '' }),
   links: () => ({ links: [{ title: '', url: '', desc: '' }] }),
+  audio: () => ({ url: '', title: '' }),
+  image_text: () => ({ url: '', alt: '', title: '', content: '', lado: 'esquerda' }),
+  flashcards: () => ({ cards: [{ frente: '', verso: '' }, { frente: '', verso: '' }] }),
+  timeline: () => ({ items: [{ data: '', title: '', desc: '' }] }),
+  glossary: () => ({ items: [{ termo: '', definicao: '' }] }),
+  compare: () => ({ esquerda: { title: '', items: [''] }, direita: { title: '', items: [''] } }),
+  button: () => ({ url: '', label: '', desc: '' }),
   question: () => ({
     enunciado: '', modo: 'multipla_escolha', pontos: 1,
     alternativas: [{ texto: '' }, { texto: '' }, { texto: '' }], correta: 0,

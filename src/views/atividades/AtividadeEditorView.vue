@@ -14,9 +14,10 @@ import ApiStatus from '@/components/app/ApiStatus.vue'
 import BlocoEditor from '@/components/blocos/BlocoEditor.vue'
 import BlocoView from '@/components/blocos/BlocoView.vue'
 import CapaModal from '@/components/atividades/CapaModal.vue'
+import FormatoTexto from '@/components/blocos/FormatoTexto.vue'
 import { atividadesApi, turmasApi, type Atividade, type AtividadeInput, type Bloco, type TipoAtividade, type Turma } from '@/api/sala'
 import { errorMessage } from '@/api/errors'
-import { BLOCOS, GRUPOS, chaveLocal, infoBloco, novoBloco, numerarQuestoes, type TipoBloco } from '@/composables/blocos'
+import { BLOCOS, FORMATAVEIS, GRUPOS, chaveLocal, infoBloco, novoBloco, numerarQuestoes, type TipoBloco } from '@/composables/blocos'
 import { tipoLabel } from '@/composables/turma'
 import { deInputLocal, paraInputLocal } from '@/composables/format'
 import { useToast } from '@/composables/useToast'
@@ -125,7 +126,12 @@ function inserir(tipo: TipoBloco, pos = inserirEm.value) {
 const ativo = ref<string | null>(null)
 const indiceAtivo = computed(() => blocos.value.findIndex((b) => b._k === ativo.value))
 const inserirDepoisDoAtivo = (tipo: TipoBloco) => inserir(tipo, indiceAtivo.value >= 0 ? indiceAtivo.value + 1 : blocos.value.length)
-const ferramentas: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', 'pdf', 'code', 'terminal']
+const ferramentas: TipoBloco[] = ['question', 'heading', 'text', 'image', 'image_text', 'video', 'pdf', 'flashcards', 'code']
+/* Bloco de texto selecionado: é nele que a barra de formatação do topo age */
+const blocoFormatavel = computed(() => {
+  const b = blocos.value[indiceAtivo.value]
+  return b && FORMATAVEIS.includes(b.tipo) ? b : null
+})
 const vazio = (b: BlocoEd) => JSON.stringify(b.dados) === JSON.stringify(novoBloco(b.tipo as TipoBloco).dados)
 
 /* Arrastar e soltar pela alça de cima do bloco */
@@ -290,6 +296,7 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
           <UiButton v-if="!publicada" label="Salvar rascunho" :loading="salvando" @click="salvar('rascunho')" />
           <UiButton :label="publicada ? 'Salvar' : 'Publicar'" :icon="publicada ? 'check' : 'send'" variant="primary" :loading="salvando" @click="salvar('publicada')" />
         </div>
+        <FormatoTexto v-if="!previa" class="topo-fmt" :dados="blocoFormatavel?.dados ?? null" :titulo="blocoFormatavel?.tipo === 'heading'" :nome="blocoFormatavel ? `Formatar ${infoBloco(blocoFormatavel.tipo).nome.toLowerCase()}` : 'Formatar'" />
       </header>
 
       <div class="corpo">
@@ -477,11 +484,12 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
     background: var(--color-bg);
   }
   @media (min-width: 48rem) { .topo { position: sticky; inset-block-start: var(--topbar-h, 0); } }
+  .topo-fmt { flex-basis: 100%; }
   .topo-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
   .salvo { margin-inline-end: var(--space-2); }
 
   .corpo { display: grid; gap: var(--space-8); align-items: start; }
-  @media (min-width: 64rem) { .corpo { grid-template-columns: minmax(0, 1fr) 20rem; } .lateral { position: sticky; inset-block-start: calc(var(--topbar-h, 0px) + 5rem); } }
+  @media (min-width: 64rem) { .corpo { grid-template-columns: minmax(0, 1fr) 20rem; } .lateral { position: sticky; inset-block-start: calc(var(--topbar-h, 0px) + 9.5rem); } }
   .principal { display: grid; gap: var(--space-6); min-inline-size: 0; max-inline-size: 48rem; }
   /* Cartões no estilo Google Forms: o ativo ganha a faixa azul à esquerda */
   .cartao-form {

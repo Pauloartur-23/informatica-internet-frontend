@@ -58,6 +58,13 @@ const numeros = computed(() => numerarQuestoes(atividade.value?.blocos ?? []))
 const aba = ref('conteudo')
 const abas = computed(() => [{ id: 'conteudo', label: 'Conteúdo' }, { id: 'entregas', label: 'Entregas' }])
 
+const sumario = computed(() => (atividade.value?.blocos ?? [])
+  .filter((b) => b.tipo === 'heading' && b.id && String((b.dados as Record<string, unknown>).content ?? '').trim())
+  .map((b) => ({ id: b.id!, texto: String((b.dados as Record<string, unknown>).content), nivel: Number((b.dados as Record<string, unknown>).level) === 3 ? 3 : 2 })))
+function irSecao(id: number) {
+  document.getElementById(`sec-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
 const prazoInfo = computed(() => {
   const p = atividade.value?.prazo
   if (!p) return null
@@ -143,7 +150,7 @@ const menu = computed(() => [
           </div>
         </div>
 
-        <dl v-if="atividade.tipo !== 'material'" class="fatos">
+        <dl v-if="atividade.tipo !== 'material'" class="fatos so-estreito">
           <div v-if="prazoInfo" :data-passou="prazoInfo.passou || undefined"><dt class="label muted">Prazo</dt><dd>{{ prazoInfo.texto }}</dd></div>
           <div v-if="atividade.pontos"><dt class="label muted">Vale</dt><dd>{{ number(Number(atividade.pontos)) }} pts</dd></div>
           <div v-if="atividade.total_questoes"><dt class="label muted">Questões</dt><dd>{{ atividade.total_questoes }}</dd></div>
@@ -153,6 +160,8 @@ const menu = computed(() => [
         <p v-if="atividade.descricao" class="descricao">{{ atividade.descricao }}</p>
       </header>
 
+      <div class="miolo">
+        <div class="principal">
       <!-- Professor -->
       <template v-if="souProfessor">
         <UiTabs v-if="atividade.tipo !== 'material'" v-model="aba" :tabs="abas" label="Visões da atividade" />
@@ -171,15 +180,58 @@ const menu = computed(() => [
         <BlocoView v-for="b in atividade.blocos" :key="b.id" :bloco="b" :numero="numeros.get(b.id!)" respondendo />
       </div>
       <AreaAluno v-else :atividade="atividade" @recarregar="recarregarAtividade" />
+        </div>
+      <aside v-if="atividade.tipo !== 'material' || sumario.length" class="lado">
+        <section v-if="atividade.tipo !== 'material'" class="lado-cartao">
+          <p class="label lado-tit">Sobre a {{ tipoLabel[atividade.tipo].toLowerCase() }}</p>
+          <dl class="lado-fatos">
+            <div v-if="prazoInfo" :data-passou="prazoInfo.passou || undefined"><dt><AppIcon name="calendar" /> Prazo</dt><dd>{{ prazoInfo.texto }}<small>{{ prazoInfo.rel }}</small></dd></div>
+            <div v-if="atividade.pontos"><dt><AppIcon name="star" /> Vale</dt><dd>{{ number(Number(atividade.pontos)) }} pontos</dd></div>
+            <div v-if="atividade.total_questoes"><dt><AppIcon name="help" /> Questões</dt><dd>{{ atividade.total_questoes }}</dd></div>
+            <div v-if="atividade.tempo_limite"><dt><AppIcon name="clock" /> Tempo</dt><dd>{{ atividade.tempo_limite }} minutos</dd></div>
+            <div v-if="atividade.tentativas > 1 || atividade.tipo === 'prova'"><dt><AppIcon name="repeat" /> Tentativas</dt><dd>{{ atividade.tentativas }}</dd></div>
+            <div v-if="atividade.autor_nome"><dt><AppIcon name="user" /> Professor</dt><dd>{{ atividade.autor_nome }}</dd></div>
+          </dl>
+        </section>
+        <nav v-if="sumario.length" class="lado-cartao sumario" aria-label="Nesta página">
+          <p class="label lado-tit">Nesta página</p>
+          <ol role="list">
+            <li v-for="h in sumario" :key="h.id" :data-nivel="h.nivel"><a :href="`#sec-${h.id}`" @click.prevent="irSecao(h.id)">{{ h.texto }}</a></li>
+          </ol>
+        </nav>
+      </aside>
+      </div>
     </template>
   </article>
 </template>
 
 <style scoped>
 @layer components {
-  .capa-atividade { overflow: hidden; aspect-ratio: 4 / 1; min-block-size: 8rem; border-radius: var(--radius-sm); background: var(--color-surface-2); }
+  .capa-atividade { overflow: hidden; aspect-ratio: 5 / 1; min-block-size: 8rem; border-radius: var(--radius-sm); background: var(--color-surface-2); }
   .capa-atividade img { inline-size: 100%; block-size: 100%; object-fit: cover; }
-  .atividade-page { display: grid; gap: var(--space-8); max-inline-size: 52rem; }
+  .atividade-page { display: grid; gap: var(--space-8); max-inline-size: 78rem; }
+  .miolo { display: grid; gap: var(--space-8); align-items: start; }
+  .principal { display: grid; gap: var(--space-6); min-inline-size: 0; }
+  .lado { display: grid; gap: var(--space-4); }
+  .lado-cartao { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-6) var(--space-6); border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); }
+  .lado-tit { color: var(--color-text-muted); padding-block-start: var(--space-2); }
+  .lado-fatos { display: grid; margin: 0; }
+  .lado-fatos > div { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); align-items: baseline; padding-block: var(--space-3); border-block-start: var(--line); }
+  .lado-fatos > div:first-child { border-block-start: 0; }
+  .lado-fatos dt { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); }
+  .lado-fatos dt :deep(svg) { inline-size: 1rem; color: var(--color-accent-text); }
+  .lado-fatos dd { display: grid; margin: 0; justify-items: end; text-align: end; font-weight: 600; font-size: var(--text-sm); }
+  .lado-fatos dd small { color: var(--color-text-muted); font-weight: 400; font-size: var(--text-xs); }
+  .lado-fatos [data-passou] dd { color: var(--color-text-muted); text-decoration: line-through; }
+  .sumario ol { display: grid; gap: 2px; }
+  .sumario a { display: block; padding: var(--space-2) var(--space-3); border-inline-start: 2px solid var(--color-line); color: var(--color-text-muted); font-size: var(--text-sm); text-decoration: none; transition: color var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) var(--ease-ui); }
+  .sumario [data-nivel="3"] a { padding-inline-start: var(--space-6); }
+  @media (hover: hover) { .sumario a:hover { border-color: var(--color-accent); color: var(--color-text); } }
+  @media (min-width: 75rem) {
+    .miolo { grid-template-columns: minmax(0, 1fr) 19rem; }
+    .lado { position: sticky; inset-block-start: calc(var(--topbar-h, 0px) + var(--space-6)); }
+    .so-estreito { display: none; }
+  }
   .voltar { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--text-sm); text-decoration: none; }
   .voltar:hover { color: var(--color-text); }
   .cabeca { display: grid; gap: var(--space-6); padding-block-end: var(--space-8); border-block-end: var(--line); }

@@ -7,7 +7,7 @@ import UiSwitch from '@/components/kit/UiSwitch.vue'
 import type { Bloco } from '@/api/sala'
 import { arquivosApi } from '@/api/sala'
 import { errorMessage } from '@/api/errors'
-import { FONTES, LINGUAGENS, MODOS, TAMANHOS_TEXTO, TAMANHOS_TITULO, TIPOS_DESTAQUE, estiloTexto } from '@/composables/blocos'
+import { LINGUAGENS, MODOS, TIPOS_DESTAQUE, estiloTexto } from '@/composables/blocos'
 import { useToast } from '@/composables/useToast'
 
 const props = defineProps<{ bloco: Bloco; atividadeId?: number }>()
@@ -54,12 +54,14 @@ function removerAlternativa(i: number) {
 
 // Fonte e tamanho (título e parágrafo)
 const ehTitulo = computed(() => props.bloco.tipo === 'heading')
-const tamanhos = computed(() => (ehTitulo.value ? TAMANHOS_TITULO : TAMANHOS_TEXTO))
 const estilo = computed(() => estiloTexto(d.value, ehTitulo.value))
-const pxAtual = computed({
-  get: () => tamanhos.value.find((t) => t.id === d.value.tamanho)?.px ?? (Number(d.value.tamanho) || ''),
-  set: (v: number | string) => { if (v !== '' && Number(v) >= 10 && Number(v) <= 120) d.value.tamanho = Number(v) },
-})
+
+// Comparação
+function lado_(l: 'esquerda' | 'direita'): { title: string; items: string[] } {
+  if (!d.value[l] || typeof d.value[l] !== 'object') d.value[l] = { title: '', items: [''] }
+  if (!Array.isArray(d.value[l].items)) d.value[l].items = []
+  return d.value[l]
+}
 
 // Tabela
 const linhas = computed(() => arr<string[]>('rows'))
@@ -72,24 +74,10 @@ const delColuna = (j: number) => { if ((linhas.value[0]?.length ?? 0) > 1) linha
   <div class="ed">
     <!-- Texto -->
     <template v-if="bloco.tipo === 'text' || bloco.tipo === 'heading'">
-      <div class="formato" role="toolbar" :aria-label="ehTitulo ? 'Formato do título' : 'Formato do parágrafo'">
-        <label class="formato-campo">
-          <span class="visually-hidden">Fonte</span>
-          <AppIcon name="bold" />
-          <select v-model="d.fonte" class="formato-select" aria-label="Fonte">
-            <option v-for="f in FONTES" :key="f.id" :value="f.id" :style="{ fontFamily: f.css }">{{ f.nome }}</option>
-          </select>
-        </label>
-        <span class="formato-seg" role="radiogroup" aria-label="Tamanho">
-          <button v-for="t in tamanhos" :key="t.id" type="button" role="radio" :aria-checked="d.tamanho === t.id" :title="`${t.nome} (${t.px}px)`" @click="d.tamanho = t.id">{{ t.nome[0] }}</button>
-        </span>
-        <label class="formato-campo px">
-          <input v-model="pxAtual" type="number" min="10" max="120" class="formato-num" aria-label="Tamanho exato em pixels" />
-          <span aria-hidden="true">px</span>
-        </label>
-        <select v-if="ehTitulo" v-model.number="d.level" class="formato-select" aria-label="Nível do título">
-          <option :value="2">Seção</option>
-          <option :value="3">Subseção</option>
+      <div v-if="ehTitulo" class="linha">
+        <select v-model.number="d.level" class="ui-select curto" aria-label="Nível do título">
+          <option :value="2">Título de seção</option>
+          <option :value="3">Subtítulo</option>
         </select>
       </div>
       <input v-if="ehTitulo" v-model="d.content" class="ui-input titulo" :style="estilo" placeholder="Título da seção" aria-label="Título" />
@@ -118,7 +106,7 @@ const delColuna = (j: number) => { if ((linhas.value[0]?.length ?? 0) > 1) linha
     </template>
 
     <template v-else-if="bloco.tipo === 'quote'">
-      <textarea v-model="d.content" class="ui-textarea" rows="3" placeholder="Citação" aria-label="Citação" />
+      <textarea v-model="d.content" class="ui-textarea" :style="estilo" rows="3" placeholder="Citação" aria-label="Citação" />
       <input v-model="d.author" class="ui-input" placeholder="Autor (opcional)" aria-label="Autor" />
     </template>
 
@@ -258,7 +246,7 @@ const delColuna = (j: number) => { if ((linhas.value[0]?.length ?? 0) > 1) linha
           <AppIcon :name="t.icone" /> {{ t.nome }}
         </button>
       </div>
-      <textarea v-model="d.content" class="ui-textarea" rows="3" placeholder="O que o aluno precisa saber" aria-label="Texto do destaque" />
+      <textarea v-model="d.content" class="ui-textarea" :style="estilo" rows="3" placeholder="O que o aluno precisa saber" aria-label="Texto do destaque" />
     </template>
 
     <template v-else-if="bloco.tipo === 'link'">
@@ -278,6 +266,80 @@ const delColuna = (j: number) => { if ((linhas.value[0]?.length ?? 0) > 1) linha
       <UiButton label="Link" icon="plus" variant="ghost" size="sm" @click="add('links', { title: '', url: '', desc: '' })" />
     </div>
 
+
+    <!-- Novos -->
+    <template v-else-if="bloco.tipo === 'audio'">
+      <div class="linha">
+        <input v-model="d.url" class="ui-input" type="url" placeholder="Link do áudio (mp3, ogg…)" aria-label="Link do áudio" />
+        <label class="upload" :aria-busy="enviando">
+          <input type="file" class="visually-hidden" accept="audio/*" @change="upload($event, (url, nome) => { d.url = url; if (!d.title) d.title = nome })" />
+          <AppIcon name="upload" /> {{ enviando ? 'Enviando…' : 'Enviar áudio' }}
+        </label>
+      </div>
+      <input v-model="d.title" class="ui-input" placeholder="Título (opcional)" aria-label="Título do áudio" />
+    </template>
+
+    <template v-else-if="bloco.tipo === 'image_text'">
+      <div class="linha">
+        <input v-model="d.url" class="ui-input" type="url" placeholder="Link da imagem" aria-label="Link da imagem" />
+        <label class="upload" :aria-busy="enviando">
+          <input type="file" class="visually-hidden" accept="image/*" @change="upload($event, (url) => (d.url = url))" />
+          <AppIcon name="upload" /> {{ enviando ? 'Enviando…' : 'Enviar imagem' }}
+        </label>
+      </div>
+      <div class="chips" role="radiogroup" aria-label="Lado da imagem">
+        <button v-for="l in [{ id: 'esquerda', nome: 'Imagem à esquerda' }, { id: 'direita', nome: 'Imagem à direita' }]" :key="l.id" type="button" role="radio" class="chip" :aria-checked="(d.lado ?? 'esquerda') === l.id" @click="d.lado = l.id">{{ l.nome }}</button>
+      </div>
+      <input v-model="d.title" class="ui-input" placeholder="Título (opcional)" aria-label="Título" />
+      <textarea v-model="d.content" class="ui-textarea" :style="estilo" rows="4" placeholder="Texto ao lado da imagem" aria-label="Texto" />
+      <input v-model="d.alt" class="ui-input" placeholder="Descrição da imagem (para leitores de tela)" aria-label="Texto alternativo" />
+    </template>
+
+    <div v-else-if="bloco.tipo === 'flashcards'" class="itens">
+      <div v-for="(c, i) in arr<{ frente: string; verso: string }>('cards')" :key="i" class="cartao duas">
+        <textarea v-model="c.frente" class="ui-textarea" rows="2" :placeholder="`Frente do cartão ${i + 1} (pergunta)`" :aria-label="`Frente ${i + 1}`" />
+        <textarea v-model="c.verso" class="ui-textarea" rows="2" placeholder="Verso (resposta)" :aria-label="`Verso ${i + 1}`" />
+        <UiButton label="Remover cartão" icon="x" icon-only variant="ghost" size="sm" @click="del('cards', i)" />
+      </div>
+      <UiButton label="Cartão" icon="plus" variant="ghost" size="sm" @click="add('cards', { frente: '', verso: '' })" />
+    </div>
+
+    <div v-else-if="bloco.tipo === 'timeline'" class="itens">
+      <div v-for="(it, i) in arr<{ data: string; title: string; desc: string }>('items')" :key="i" class="cartao">
+        <div class="linha">
+          <input v-model="it.data" class="ui-input curto" placeholder="Data ou etapa" :aria-label="`Data ${i + 1}`" />
+          <input v-model="it.title" class="ui-input" placeholder="O que aconteceu" :aria-label="`Acontecimento ${i + 1}`" />
+          <UiButton label="Remover item" icon="x" icon-only variant="ghost" size="sm" @click="del('items', i)" />
+        </div>
+        <input v-model="it.desc" class="ui-input" placeholder="Detalhe (opcional)" :aria-label="`Detalhe ${i + 1}`" />
+      </div>
+      <UiButton label="Item" icon="plus" variant="ghost" size="sm" @click="add('items', { data: '', title: '', desc: '' })" />
+    </div>
+
+    <div v-else-if="bloco.tipo === 'glossary'" class="itens">
+      <div v-for="(it, i) in arr<{ termo: string; definicao: string }>('items')" :key="i" class="linha">
+        <input v-model="it.termo" class="ui-input curto" placeholder="Termo" :aria-label="`Termo ${i + 1}`" />
+        <input v-model="it.definicao" class="ui-input" placeholder="O que significa" :aria-label="`Definição ${i + 1}`" />
+        <UiButton label="Remover termo" icon="x" icon-only variant="ghost" size="sm" @click="del('items', i)" />
+      </div>
+      <UiButton label="Termo" icon="plus" variant="ghost" size="sm" @click="add('items', { termo: '', definicao: '' })" />
+    </div>
+
+    <div v-else-if="bloco.tipo === 'compare'" class="comparar">
+      <div v-for="lado in (['esquerda', 'direita'] as const)" :key="lado" class="cartao">
+        <input v-model="lado_(lado).title" class="ui-input" :placeholder="lado === 'esquerda' ? 'Título do lado A' : 'Título do lado B'" :aria-label="`Título ${lado}`" />
+        <div v-for="(_, i) in lado_(lado).items" :key="i" class="linha">
+          <input v-model="lado_(lado).items[i]" class="ui-input" placeholder="Item" :aria-label="`Item ${i + 1} ${lado}`" />
+          <UiButton label="Remover item" icon="x" icon-only variant="ghost" size="sm" @click="lado_(lado).items.splice(i, 1)" />
+        </div>
+        <UiButton label="Item" icon="plus" variant="ghost" size="sm" @click="lado_(lado).items.push('')" />
+      </div>
+    </div>
+
+    <template v-else-if="bloco.tipo === 'button'">
+      <input v-model="d.label" class="ui-input" placeholder="Texto do botão (ex.: Abrir o exercício)" aria-label="Texto do botão" />
+      <input v-model="d.url" class="ui-input" type="url" placeholder="https://…" aria-label="Link do botão" />
+    </template>
     <!-- Questão -->
     <div v-else-if="bloco.tipo === 'question'" class="questao">
       <div class="chips" role="radiogroup" aria-label="Tipo de questão">
@@ -359,6 +421,9 @@ const delColuna = (j: number) => { if ((linhas.value[0]?.length ?? 0) > 1) linha
   .previa { max-block-size: 12rem; inline-size: auto; max-inline-size: 100%; border-radius: var(--radius-sm); justify-self: start; }
   .passo { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-3); align-items: start; }
   .passo-n { padding-block-start: 0.4rem; font: italic 400 var(--text-xl) / 1 var(--font-serif); color: var(--color-accent-text); }
+  .comparar { display: grid; gap: var(--space-3); }
+  @media (min-width: 40rem) { .comparar { grid-template-columns: 1fr 1fr; } }
+  .cartao.duas { grid-template-columns: 1fr 1fr auto; align-items: start; }
   .cartao { display: grid; gap: var(--space-2); padding: var(--space-3); border: var(--line); border-radius: var(--radius-sm); }
   .tabela { overflow-x: auto; }
   .tabela table { border-collapse: separate; border-spacing: var(--space-1); }

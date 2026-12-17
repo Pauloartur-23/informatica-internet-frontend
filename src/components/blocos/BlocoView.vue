@@ -28,6 +28,13 @@ const estilo = computed(() => estiloTexto(d.value, props.bloco.tipo === 'heading
 const pdf = computed(() => urlSegura(d.value.url))
 const nivel = computed(() => (Number(d.value.level) === 3 ? 'h3' : 'h2'))
 const marcados = ref<Set<number>>(new Set())
+const virados = ref<Set<number>>(new Set())
+const virar = (i: number) => {
+  const s = new Set(virados.value)
+  if (s.has(i)) s.delete(i)
+  else s.add(i)
+  virados.value = s
+}
 const alternar = (i: number) => {
   const s = new Set(marcados.value)
   if (s.has(i)) s.delete(i)
@@ -58,11 +65,11 @@ const pontos = computed(() => Number(d.value.pontos ?? 1))
 <template>
   <!-- Texto -->
   <p v-if="bloco.tipo === 'text'" class="b-text" :style="estilo">{{ d.content }}</p>
-  <component :is="nivel" v-else-if="bloco.tipo === 'heading'" class="b-heading" :data-level="nivel" :style="estilo">{{ d.content }}</component>
+  <component :is="nivel" v-else-if="bloco.tipo === 'heading'" :id="bloco.id ? `sec-${bloco.id}` : undefined" class="b-heading" :data-level="nivel" :style="estilo">{{ d.content }}</component>
   <!-- eslint-disable-next-line vue/no-v-html -- renderMarkdown escapa o HTML antes -->
-  <div v-else-if="bloco.tipo === 'markdown'" class="b-md prose" v-html="md" />
+  <div v-else-if="bloco.tipo === 'markdown'" class="b-md prose" :style="estilo" v-html="md" />
   <figure v-else-if="bloco.tipo === 'quote'" class="b-quote">
-    <blockquote>{{ d.content }}</blockquote>
+    <blockquote :style="estilo">{{ d.content }}</blockquote>
     <figcaption v-if="d.author" class="label">{{ d.author }}</figcaption>
   </figure>
 
@@ -121,10 +128,10 @@ const pontos = computed(() => Number(d.value.pontos ?? 1))
   </figure>
 
   <!-- Estrutura -->
-  <component :is="d.ordered ? 'ol' : 'ul'" v-else-if="bloco.tipo === 'list'" class="b-list">
+  <component :is="d.ordered ? 'ol' : 'ul'" v-else-if="bloco.tipo === 'list'" class="b-list" :style="estilo">
     <li v-for="(it, i) in lista<string>(d.items)" :key="i">{{ it }}</li>
   </component>
-  <ol v-else-if="bloco.tipo === 'steps'" class="b-steps" role="list">
+  <ol v-else-if="bloco.tipo === 'steps'" class="b-steps" role="list" :style="estilo">
     <li v-for="(s, i) in lista<{ title: string; desc?: string }>(d.steps)" :key="i">
       <span class="step-n" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</span>
       <div><strong>{{ s.title }}</strong><p v-if="s.desc" class="muted">{{ s.desc }}</p></div>
@@ -156,7 +163,7 @@ const pontos = computed(() => Number(d.value.pontos ?? 1))
   <!-- Interativo -->
   <aside v-else-if="bloco.tipo === 'alert'" class="b-alert" :data-tipo="destaque.id">
     <AppIcon :name="destaque.icone" class="alert-ico" />
-    <div><p class="label">{{ destaque.nome }}</p><p>{{ d.content }}</p></div>
+    <div><p class="label">{{ destaque.nome }}</p><p :style="estilo">{{ d.content }}</p></div>
   </aside>
   <a v-else-if="bloco.tipo === 'link'" class="b-link" :href="urlSegura(d.url) || undefined" target="_blank" rel="noopener">
     <span><strong>{{ d.label || d.url }}</strong><span v-if="d.desc" class="muted">{{ d.desc }}</span></span>
@@ -171,6 +178,51 @@ const pontos = computed(() => Number(d.value.pontos ?? 1))
     </li>
   </ul>
 
+
+  <!-- Novos -->
+  <figure v-else-if="bloco.tipo === 'audio'" class="b-audio">
+    <span class="b-audio-ico" aria-hidden="true"><AppIcon name="music" /></span>
+    <figcaption><strong>{{ d.title || 'Áudio' }}</strong></figcaption>
+    <audio v-if="urlSegura(d.url)" :src="urlSegura(d.url)" controls preload="metadata" />
+    <p v-else class="muted">Nenhum áudio escolhido ainda.</p>
+  </figure>
+  <section v-else-if="bloco.tipo === 'image_text'" class="b-imgtxt" :data-lado="d.lado === 'direita' ? 'direita' : 'esquerda'">
+    <img v-if="urlSegura(d.url)" :src="urlSegura(d.url)" :alt="d.alt || ''" loading="lazy" />
+    <div v-else class="vazio"><AppIcon name="image" /> Sem imagem</div>
+    <div class="b-imgtxt-txt" :style="estilo">
+      <h3 v-if="d.title">{{ d.title }}</h3>
+      <p>{{ d.content }}</p>
+    </div>
+  </section>
+  <div v-else-if="bloco.tipo === 'flashcards'" class="b-cards">
+    <button
+      v-for="(c, i) in lista<{ frente: string; verso: string }>(d.cards)" :key="i" type="button" class="b-card"
+      :data-virado="virados.has(i) || undefined" :aria-pressed="virados.has(i)" @click="virar(i)"
+    >
+      <span class="b-card-face frente"><span class="label">Cartão {{ i + 1 }}</span><span class="b-card-txt">{{ c.frente || '…' }}</span><span class="b-card-dica">Toque para ver a resposta</span></span>
+      <span class="b-card-face verso"><span class="label">Resposta</span><span class="b-card-txt">{{ c.verso || '…' }}</span></span>
+    </button>
+  </div>
+  <ol v-else-if="bloco.tipo === 'timeline'" class="b-timeline" role="list" :style="estilo">
+    <li v-for="(it, i) in lista<{ data: string; title: string; desc?: string }>(d.items)" :key="i">
+      <span class="b-tl-data">{{ it.data }}</span>
+      <div><strong>{{ it.title }}</strong><p v-if="it.desc" class="muted">{{ it.desc }}</p></div>
+    </li>
+  </ol>
+  <dl v-else-if="bloco.tipo === 'glossary'" class="b-glossario" :style="estilo">
+    <div v-for="(it, i) in lista<{ termo: string; definicao: string }>(d.items)" :key="i">
+      <dt>{{ it.termo }}</dt><dd>{{ it.definicao }}</dd>
+    </div>
+  </dl>
+  <div v-else-if="bloco.tipo === 'compare'" class="b-compare" :style="estilo">
+    <section v-for="lado in (['esquerda', 'direita'] as const)" :key="lado" :data-lado="lado">
+      <h3>{{ d[lado]?.title || (lado === 'esquerda' ? 'Lado A' : 'Lado B') }}</h3>
+      <ul role="list"><li v-for="(it, i) in lista<string>(d[lado]?.items)" :key="i">{{ it }}</li></ul>
+    </section>
+  </div>
+  <a v-else-if="bloco.tipo === 'button'" class="b-botao volume volume--cheio" :href="urlSegura(d.url) || undefined" target="_blank" rel="noopener">
+    <span>{{ d.label || 'Abrir' }}</span><AppIcon name="arrowRight" />
+  </a>
   <!-- Questão -->
   <section
     v-else-if="bloco.tipo === 'question'" class="b-question"
@@ -232,7 +284,7 @@ const pontos = computed(() => Number(d.value.pontos ?? 1))
 <style scoped>
 @layer components {
   .b-text { white-space: pre-line; max-inline-size: var(--measure); }
-  .b-heading { letter-spacing: -0.035em; line-height: 1.05; margin-block-start: var(--space-4); }
+  .b-heading { letter-spacing: -0.035em; line-height: 1.05; margin-block-start: var(--space-4); scroll-margin-block-start: calc(var(--topbar-h, 0px) + var(--space-6)); }
   .b-heading[data-level="h2"] { font-size: var(--text-xl); }
   .b-heading[data-level="h3"] { font-size: var(--text-lg); }
   .b-md { max-inline-size: var(--measure); }
@@ -308,6 +360,53 @@ const pontos = computed(() => Number(d.value.pontos ?? 1))
   .b-alert .label { color: var(--c); margin-block-end: var(--space-1); }
   .b-alert p:last-child { white-space: pre-line; }
   .alert-ico { color: var(--c); margin-block-start: 2px; }
+
+  .b-audio { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--space-2) var(--space-4); margin: 0; padding: var(--space-4); border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); }
+  .b-audio-ico { grid-row: span 2; display: grid; place-items: center; inline-size: 3rem; aspect-ratio: 1; border-radius: var(--radius-sm); background: linear-gradient(135deg, oklch(62% 0.17 255), oklch(52% 0.18 290)); color: #fff; }
+  .b-audio audio { inline-size: 100%; block-size: 2.5rem; }
+  .b-imgtxt { display: grid; gap: var(--space-6); align-items: center; }
+  .b-imgtxt img { inline-size: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); }
+  .b-imgtxt-txt { display: grid; gap: var(--space-2); }
+  .b-imgtxt-txt h3 { font-size: var(--text-lg); letter-spacing: -0.02em; }
+  .b-imgtxt-txt p { white-space: pre-line; color: var(--color-text-muted); }
+  @media (min-width: 40rem) {
+    .b-imgtxt { grid-template-columns: 1fr 1fr; }
+    .b-imgtxt[data-lado="direita"] > :first-child { order: 2; }
+  }
+  .b-cards { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); }
+  .b-card { display: grid; min-block-size: 10rem; padding: 0; border: 0; background: none; perspective: 900px; text-align: start; cursor: pointer; }
+  .b-card-face {
+    grid-area: 1 / 1; display: grid; align-content: space-between; gap: var(--space-2); padding: var(--space-4);
+    border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); backface-visibility: hidden;
+    transition: rotate 0.5s var(--ease-soft);
+  }
+  .b-card-face.verso { rotate: y 180deg; background: color-mix(in oklch, var(--color-accent) 14%, var(--color-surface)); border-color: color-mix(in oklch, var(--color-accent) 50%, transparent); }
+  .b-card[data-virado] .frente { rotate: y -180deg; }
+  .b-card[data-virado] .verso { rotate: y 0deg; }
+  .b-card .label { color: var(--color-accent-text); }
+  .b-card-txt { font-weight: 600; font-size: var(--text-md); white-space: pre-line; }
+  .b-card-dica { color: var(--color-text-muted); font-size: var(--text-xs); }
+  .b-card:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+  .b-timeline { display: grid; gap: 0; padding-inline-start: var(--space-4); border-inline-start: 2px solid color-mix(in oklch, var(--color-accent) 40%, transparent); }
+  .b-timeline li { position: relative; display: grid; gap: var(--space-1); padding: var(--space-2) 0 var(--space-4) var(--space-4); }
+  .b-timeline li::before { content: ""; position: absolute; inset: 0.85rem auto auto calc(var(--space-4) * -1 - 7px); inline-size: 12px; aspect-ratio: 1; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 0 4px var(--color-bg); }
+  .b-tl-data { color: var(--color-accent-text); font: 600 var(--text-xs) / 1.3 var(--font-mono); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+  .b-glossario { display: grid; margin: 0; border: var(--line); border-radius: var(--radius-sm); }
+  .b-glossario > div { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); }
+  .b-glossario > div + div { border-block-start: var(--line); }
+  .b-glossario dt { font-weight: 700; }
+  .b-glossario dd { margin: 0; color: var(--color-text-muted); }
+  @media (min-width: 40rem) { .b-glossario > div { grid-template-columns: 12rem 1fr; gap: var(--space-4); } }
+  .b-compare { display: grid; gap: var(--space-3); }
+  @media (min-width: 40rem) { .b-compare { grid-template-columns: 1fr 1fr; } }
+  .b-compare section { display: grid; align-content: start; gap: var(--space-3); padding: var(--space-4); border: var(--line); border-block-start: 4px solid var(--c); border-radius: var(--radius-sm); background: var(--color-surface); }
+  .b-compare [data-lado="esquerda"] { --c: oklch(66% 0.16 255); }
+  .b-compare [data-lado="direita"] { --c: oklch(72% 0.16 55); }
+  .b-compare h3 { font-size: var(--text-md); }
+  .b-compare ul { display: grid; gap: var(--space-2); }
+  .b-compare li { display: flex; gap: var(--space-2); }
+  .b-compare li::before { content: ""; flex: none; align-self: flex-start; inline-size: 7px; block-size: 7px; margin-block-start: 0.55em; border-radius: 50%; background: var(--c); }
+  .b-botao { display: inline-flex; align-items: center; justify-self: start; gap: var(--space-2); min-block-size: 3rem; padding: 0 var(--space-6); border-radius: var(--radius-sm); font-weight: 700; text-decoration: none; }
 
   .b-question { display: grid; gap: var(--space-4); padding: var(--space-6); border: var(--line); border-radius: var(--radius-lg); background: var(--color-surface); }
   .b-question[data-resultado="certa"] { border-color: color-mix(in oklch, var(--color-success) 60%, transparent); }
