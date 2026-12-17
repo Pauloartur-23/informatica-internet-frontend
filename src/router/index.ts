@@ -64,6 +64,8 @@ export const router = createRouter({
     { path: '/turmas/arquivadas', name: 'turmas-arquivadas', component: () => import('@/views/painel/ArquivadasView.vue'), meta: { ...app, title: 'Turmas arquivadas' } },
     { path: '/calendario', name: 'calendario', component: () => import('@/views/painel/CalendarioView.vue'), meta: { ...app, title: 'Calendário' } },
     { path: '/a-fazer', name: 'a-fazer', component: () => import('@/views/painel/AFazerView.vue'), meta: { ...app, title: 'A fazer' } },
+    { path: '/boletim', name: 'boletim', component: () => import('@/views/painel/BoletimView.vue'), meta: { ...app, title: 'Boletim' } },
+    { path: '/banco', name: 'banco', component: () => import('@/views/banco/BancoView.vue'), meta: { ...app, title: 'Banco de questões' } },
     { path: '/arquivos', name: 'arquivos', component: () => import('@/views/painel/ArquivosView.vue'), meta: { ...app, title: 'Arquivos' } },
     { path: '/configuracoes', name: 'configuracoes', component: () => import('@/views/painel/ConfiguracoesView.vue'), meta: { ...app, title: 'Configurações' } },
     { path: '/convite/:codigo', name: 'convite', component: () => import('@/views/turmas/ConviteView.vue'), props: true, meta: { ...app, title: 'Entrar na turma' } },
@@ -75,6 +77,7 @@ export const router = createRouter({
       children: [
         { path: '', name: 'turma', component: () => import('@/views/turmas/TurmaMural.vue'), meta: { ...app, title: 'Mural' } },
         { path: 'atividades', name: 'turma-atividades', component: () => import('@/views/turmas/TurmaAtividades.vue'), meta: { ...app, title: 'Atividades' } },
+        { path: 'notas', name: 'turma-notas', component: () => import('@/views/turmas/TurmaNotas.vue'), meta: { ...app, title: 'Notas' } },
         { path: 'pessoas', name: 'turma-pessoas', component: () => import('@/views/turmas/TurmaPessoas.vue'), meta: { ...app, title: 'Pessoas' } },
         { path: 'ajustes', name: 'turma-ajustes', component: () => import('@/views/turmas/TurmaAjustes.vue'), meta: { ...app, title: 'Ajustes' } },
       ],

@@ -53,6 +53,7 @@ const souProfessor = computed(() => turma.value?.papel === 'professor')
 const abas = computed(() => [
   { to: `/turmas/${props.id}`, label: 'Mural', name: 'turma' },
   { to: `/turmas/${props.id}/atividades`, label: 'Atividades', name: 'turma-atividades' },
+  { to: `/turmas/${props.id}/notas`, label: 'Notas', name: 'turma-notas' },
   { to: `/turmas/${props.id}/pessoas`, label: 'Pessoas', name: 'turma-pessoas' },
   ...(souProfessor.value ? [{ to: `/turmas/${props.id}/ajustes`, label: 'Ajustes', name: 'turma-ajustes' }] : []),
 ])
@@ -107,7 +108,8 @@ provide(TURMA_KEY, {
 
 <style scoped>
 @layer components {
-  .turma-page { display: grid; gap: var(--space-6); }
+  .turma-page { display: grid; gap: var(--space-6); min-inline-size: 0; }
+  .turma-page > * { min-inline-size: 0; }
   .banner {
     position: relative; display: grid; overflow: hidden; min-block-size: clamp(9.5rem, 16vw, 12.5rem);
     border-radius: var(--radius-sm); color: oklch(97% 0.01 var(--h));

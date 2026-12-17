@@ -23,6 +23,7 @@ const lerAberto = () => { try { return localStorage.getItem(CHAVE) !== '0' } cat
 const aberto = ref(lerAberto())
 watch(aberto, (v) => { try { localStorage.setItem(CHAVE, v ? '1' : '0') } catch { /* sem storage */ } })
 
+const navTopo = computed(() => appNav.filter((i) => !i.soProfessor || turmas.ensino.length))
 const ativo = (item: AppNavItem) => route.path === item.to
 const turmaAtual = computed(() => (route.params.id ? Number(route.params.id) : null))
 const grupos = computed(() => [
@@ -36,7 +37,7 @@ const dentroDeTurmas = computed(() => route.path === '/turmas/todas' || turmaAtu
   <div class="sidebar" :data-collapsed="collapsed || undefined">
     <nav class="topo" aria-label="Área logada">
       <ul role="list">
-        <li v-for="item in appNav" :key="item.to">
+        <li v-for="item in navTopo" :key="item.to">
           <RouterLink :to="item.to" class="link" :aria-current="ativo(item) ? 'page' : undefined" :title="collapsed ? item.label : undefined" @click="emit('navigate')">
             <AppIcon :name="item.icon" /><span class="hide-c grow">{{ item.label }}</span>
           </RouterLink>

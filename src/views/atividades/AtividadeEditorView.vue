@@ -15,7 +15,9 @@ import BlocoEditor from '@/components/blocos/BlocoEditor.vue'
 import BlocoView from '@/components/blocos/BlocoView.vue'
 import CapaModal from '@/components/atividades/CapaModal.vue'
 import FormatoTexto from '@/components/blocos/FormatoTexto.vue'
-import { atividadesApi, turmasApi, type Atividade, type AtividadeInput, type Bloco, type TipoAtividade, type Turma } from '@/api/sala'
+import ImportarQuestoes from '@/components/banco/ImportarQuestoes.vue'
+import EscolherDoBanco from '@/components/banco/EscolherDoBanco.vue'
+import { atividadesApi, notasApi, turmasApi, type Periodo, type Atividade, type AtividadeInput, type Bloco, type TipoAtividade, type Turma } from '@/api/sala'
 import { errorMessage } from '@/api/errors'
 import { BLOCOS, FORMATAVEIS, GRUPOS, chaveLocal, infoBloco, novoBloco, numerarQuestoes, type TipoBloco } from '@/composables/blocos'
 import { tipoLabel } from '@/composables/turma'
@@ -48,11 +50,14 @@ const form = reactive({
   tempo_limite: '' as string | number,
   tentativas: 1,
   embaralhar: false,
+  sortear: '' as string | number,
+  periodo: null as number | null,
   mostrar_resultado: 'apos_prazo' as Atividade['mostrar_resultado'],
   fixada: false,
   capa: '',
 })
 const blocos = ref<BlocoEd[]>([])
+const periodos = ref<Periodo[]>([])
 const instantaneo = ref('')
 const estado = () => JSON.stringify([form, blocos.value.map(({ _k, ...b }) => b)])
 const sujo = computed(() => !carregando.value && instantaneo.value !== estado())
@@ -63,6 +68,7 @@ async function carregar() {
   try {
     const [t, a] = await Promise.all([turmasApi.obter(props.turmaId), props.atividadeId ? atividadesApi.obter(props.atividadeId) : null])
     turma.value = t
+    notasApi.periodos(t.id).then((c) => (periodos.value = c.periodos)).catch(() => {})
     if (t.papel !== 'professor') {
       router.replace(`/turmas/${t.id}/atividades`)
       return
@@ -73,7 +79,7 @@ async function carregar() {
         tipo: a.tipo, titulo: a.titulo, descricao: a.descricao, topico: a.topico,
         prazo: paraInputLocal(a.prazo), publicar_em: paraInputLocal(a.publicar_em),
         pontos: a.pontos ?? '', tempo_limite: a.tempo_limite ?? '', tentativas: a.tentativas,
-        embaralhar: a.embaralhar, mostrar_resultado: a.mostrar_resultado, fixada: a.fixada, capa: a.capa ?? '',
+        embaralhar: a.embaralhar, sortear: a.sortear ?? '', periodo: a.periodo ?? null, mostrar_resultado: a.mostrar_resultado, fixada: a.fixada, capa: a.capa ?? '',
       })
       blocos.value = a.blocos.map((b) => ({ ...b, dados: structuredClone(b.dados), _k: chaveLocal() }))
     } else if (form.tipo) {
@@ -122,6 +128,17 @@ function inserir(tipo: TipoBloco, pos = inserirEm.value) {
     el?.querySelector<HTMLElement>('.ed input:not([type=number]), .ed textarea')?.focus({ preventScroll: true })
   })
 }
+/* Questões vindas do banco ou de uma importação entram no fim, como blocos de questão */
+const importando = ref(false)
+const escolhendoBanco = ref(false)
+function inserirQuestoes(lista: Record<string, unknown>[]) {
+  const novos = lista.map((dados) => ({ tipo: 'question', dados: structuredClone(dados), _k: chaveLocal() }))
+  blocos.value.push(...novos)
+  toast.show(`${novos.length} ${novos.length === 1 ? 'questão adicionada' : 'questões adicionadas'}.`)
+  requestAnimationFrame(() => document.getElementById(`bloco-${novos[0]?._k}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+}
+const totalQuestoes = computed(() => numeros.value.size)
+
 /* Bloco ativo (como no Google Forms): só ele mostra os campos; os outros mostram a prévia */
 const ativo = ref<string | null>(null)
 const indiceAtivo = computed(() => blocos.value.findIndex((b) => b._k === ativo.value))
@@ -219,6 +236,8 @@ function payload(status: Atividade['status']): AtividadeInput {
     tempo_limite: form.tipo === 'prova' ? num(form.tempo_limite) : null,
     tentativas: form.tipo === 'material' ? 1 : Math.max(1, Number(form.tentativas) || 1),
     embaralhar: form.tipo === 'prova' && form.embaralhar,
+    sortear: form.tipo === 'prova' ? num(form.sortear) : null,
+    periodo: form.tipo === 'material' ? null : form.periodo,
     mostrar_resultado: form.mostrar_resultado,
     blocos: blocos.value.map(({ _k, ...b }) => b),
   }
@@ -383,6 +402,8 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
                 <AppIcon :name="infoBloco(t).icone" /> {{ infoBloco(t).nome }}
               </button>
               <button type="button" class="rapido volume" @click="abrirPaleta(blocos.length)"><AppIcon name="apps" /> Todos os blocos</button>
+              <button v-if="form.tipo !== 'material'" type="button" class="rapido volume" @click="importando = true"><AppIcon name="upload" /> Importar questões</button>
+              <button v-if="form.tipo !== 'material'" type="button" class="rapido volume" @click="escolhendoBanco = true"><AppIcon name="database" /> Do banco</button>
             </div>
           </template>
         </main>
@@ -423,6 +444,18 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
               <span class="com-sufixo"><input v-model="form.tempo_limite" class="ui-input" type="number" min="1" placeholder="Sem limite" /><span class="sufixo">min</span></span>
             </label>
             <UiSwitch v-if="form.tipo === 'prova'" v-model="form.embaralhar" label="Embaralhar questões" description="Cada aluno recebe uma ordem diferente." />
+            <label v-if="form.tipo === 'prova'" class="ui-field">
+              <span class="ui-label">Sortear por aluno</span>
+              <span class="com-sufixo"><input v-model="form.sortear" class="ui-input" type="number" min="1" :max="totalQuestoes || undefined" placeholder="Todas" /><span class="sufixo">de {{ totalQuestoes }}</span></span>
+              <span class="dica">Cada aluno recebe essa quantidade de questões, escolhidas ao acaso. A nota vira proporcional.</span>
+            </label>
+            <label v-if="periodos.length" class="ui-field">
+              <span class="ui-label">Conta no período</span>
+              <select v-model="form.periodo" class="ui-select">
+                <option :value="null">Pela data do prazo</option>
+                <option v-for="p in periodos" :key="p.id" :value="p.id">{{ p.nome }}</option>
+              </select>
+            </label>
             <label class="ui-field">
               <span class="ui-label">Aluno vê a nota</span>
               <select v-model="form.mostrar_resultado" class="ui-select">
@@ -441,6 +474,8 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
       </div>
     </template>
 
+    <ImportarQuestoes v-model="importando" @questoes="inserirQuestoes" />
+    <EscolherDoBanco v-model="escolhendoBanco" @questoes="inserirQuestoes" />
     <CapaModal v-model="capaAberta" v-model:capa="form.capa" :atividade-id="original?.id" />
     <UiModal v-model="paleta" title="Adicionar bloco" size="lg">
       <div class="paleta">
