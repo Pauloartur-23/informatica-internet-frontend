@@ -20,7 +20,14 @@
   html[data-espacamento] body { letter-spacing: 0.02em; word-spacing: 0.08em; }
   html[data-espacamento] p, html[data-espacamento] li { line-height: 1.8; }
 
-  html[data-foco-forte] :focus-visible { outline: 3px solid var(--color-focus) !important; outline-offset: 3px !important; box-shadow: 0 0 0 6px color-mix(in oklab, var(--color-focus) 30%, transparent) !important; }
+  /* Contorno de foco reforçado: grosso e amarelo, bem visível sobre o azul, no que estiver selecionado pelo Tab
+     e também em qualquer campo de texto em que se clicar */
+  html[data-foco-forte] :is(:focus-visible, input:focus, textarea:focus, select:focus, [contenteditable]:focus) {
+    outline: 3px solid oklch(86% 0.17 90) !important; outline-offset: 3px !important;
+    box-shadow: 0 0 0 7px oklch(20% 0.02 265 / 0.85) !important;
+  }
+  /* Com o contraste alto, os cartões voltam a ter contorno */
+  html[data-contraste] :is(.card, .tcard) { box-shadow: inset 0 0 0 1px var(--color-line); }
 
   html[data-densidade="compacta"] { --space-6: 1.1rem; --space-8: 1.5rem; --card-pad: 0.9rem; }
 }

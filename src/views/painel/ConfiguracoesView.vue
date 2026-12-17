@@ -265,7 +265,11 @@ function sair() {
         <UiSwitch v-model="ui.a11y.contraste" label="Contraste alto" description="Textos secundários e linhas mais fortes." />
         <UiSwitch v-model="ui.a11y.espacamento" label="Mais espaço entre letras e linhas" description="Ajuda quem tem dislexia ou cansa a vista lendo." />
         <UiSwitch v-model="ui.a11y.sublinharLinks" label="Sublinhar links" description="Para saber o que é clicável sem depender da cor." />
-        <UiSwitch v-model="ui.a11y.focoForte" label="Contorno de foco reforçado" description="Para quem navega pelo teclado (Tab)." />
+        <UiSwitch v-model="ui.a11y.focoForte" label="Contorno de foco reforçado" description="Um contorno grosso e amarelo no item selecionado pelo Tab e no campo em que você está digitando." />
+        <div v-if="ui.a11y.focoForte" class="foco-amostra">
+          <span class="foco-exemplo">Assim fica o item selecionado</span>
+          <span class="ui-hint">Aperte Tab em qualquer página para ir de item em item.</span>
+        </div>
         <UiSwitch v-model="ui.a11y.semMovimento" label="Reduzir movimento" description="Tira animações e transições." />
       </section>
       <section class="bloco">
@@ -332,6 +336,11 @@ function sair() {
   .tamanhos { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--space-2); }
   .tamanho { display: grid; justify-items: start; gap: var(--space-1); padding: var(--space-3); border: var(--line); border-radius: var(--radius-sm); cursor: pointer; }
   .tamanho:has(:checked) { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent); }
+  .foco-amostra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); padding: var(--space-2) 0 var(--space-2) var(--space-3); }
+  .foco-exemplo {
+    padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm); background: var(--color-surface-2); font-size: var(--text-sm); font-weight: 600;
+    outline: 3px solid oklch(86% 0.17 90); outline-offset: 3px; box-shadow: 0 0 0 7px oklch(20% 0.02 265 / 0.85);
+  }
   .tamanho:has(:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
   .tamanho-aa { font-family: var(--font-display); font-weight: 700; line-height: 1; }
   .tamanho-nome { font-size: var(--text-sm); font-weight: 600; }

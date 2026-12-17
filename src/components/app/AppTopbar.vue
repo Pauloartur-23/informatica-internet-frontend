@@ -134,8 +134,8 @@ function logout() {
 
 <template>
   <header class="topbar">
-    <button type="button" class="icon-btn only-mobile" aria-label="Abrir menu" @click="emit('menu')"><AppIcon name="menu" /></button>
-    <button type="button" class="icon-btn only-desktop" :aria-label="collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'" :aria-pressed="collapsed" :title="collapsed ? 'Expandir menu' : 'Recolher menu'" @click="emit('collapse')"><AppIcon name="sidebar" /></button>
+    <button type="button" class="icon-btn moldura only-mobile" aria-label="Abrir menu" @click="emit('menu')"><AppIcon name="menu" /></button>
+    <button type="button" class="icon-btn moldura only-desktop" :aria-label="collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'" :aria-pressed="collapsed" :title="collapsed ? 'Expandir menu' : 'Recolher menu'" @click="emit('collapse')"><AppIcon name="sidebar" /></button>
     <RouterLink to="/turmas" class="brand"><span class="mark" aria-hidden="true">§</span>{{ site.name }}</RouterLink>
     <span class="sep" aria-hidden="true" />
 
@@ -249,18 +249,29 @@ function logout() {
     display: flex; align-items: center; gap: var(--space-2); block-size: var(--topbar-h); padding: 0 var(--space-4);
     background: var(--color-bg);
   }
-  /* Todos os controles do topo têm a mesma altura (--ctl) e o mesmo contorno, como o botão de tema da página pública */
+  /* Todos os controles do topo têm a mesma altura (--ctl) e o mesmo hover do botão de tema da página pública:
+     contorno fino, e no hover enche de azul em degradê, sobe 2px e ganha uma sombra neutra */
   .topbar { --ctl: 2.75rem; }
   .icon-btn {
     position: relative; display: grid; place-items: center; flex: none; inline-size: var(--ctl); aspect-ratio: 1; border: var(--line); border-radius: 50%;
-    color: var(--color-text); transition: background-color var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui);
+    color: var(--color-text);
+    transition: border-color var(--dur-fast) var(--ease-ui), background-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui), translate 0.35s cubic-bezier(0.34, 1.5, 0.5, 1), box-shadow 0.35s var(--ease-soft);
   }
-  .icon-btn :deep(svg) { inline-size: 1.15rem; }
-  .icon-btn[data-aberto] { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
-  @media (hover: hover) { .icon-btn:not([data-aberto]):hover { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); } }
-  .icon-btn:active { scale: 0.96; }
-  /* Os dois botões do menu ficam sem contorno: são da moldura, não ações */
-  .icon-btn.only-mobile, .icon-btn.only-desktop { border-color: transparent; color: var(--color-text-muted); }
+  .icon-btn :deep(svg) { inline-size: 1.15rem; transition: rotate 0.5s cubic-bezier(0.34, 1.5, 0.5, 1); }
+  .icon-btn[data-aberto], .icon-btn:not(.moldura):hover {
+    border-color: var(--color-accent); color: var(--color-on-accent);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 82%, white), color-mix(in srgb, var(--color-accent) 86%, oklch(35% 0.2 264)));
+    box-shadow: inset 0 1px 0 oklch(100% 0 0 / 0.4), 0 6px 14px -8px oklch(0% 0 0 / 0.55);
+  }
+  @media (hover: hover) {
+    .icon-btn:not(.moldura):hover { translate: 0 -2px; }
+    .icon-btn:not(.moldura):hover :deep(svg) { rotate: -12deg; }
+  }
+  @media (hover: none) { .icon-btn:not(.moldura):not([data-aberto]):hover { border-color: var(--color-line); background: none; color: var(--color-text); box-shadow: none; } }
+  .icon-btn:active { translate: 0 0; scale: 0.96; }
+  /* Os dois botões do menu são da moldura: sem contorno, só clareiam no hover */
+  .icon-btn.moldura { border-color: transparent; color: var(--color-text-muted); }
+  @media (hover: hover) { .icon-btn.moldura:hover { color: var(--color-text); background: var(--color-surface); } }
   .brand { display: flex; align-items: center; gap: var(--space-2); padding-inline: var(--space-2); font: 800 var(--text-lg) / 1 var(--font-display); letter-spacing: -0.03em; white-space: nowrap; }
   .mark { color: var(--color-accent); }
   .sep { inline-size: 1px; block-size: 1.5rem; margin-inline: var(--space-2); background: var(--color-line); }
@@ -268,10 +279,14 @@ function logout() {
   .crumbs ol { display: flex; align-items: center; gap: var(--space-2); overflow: hidden; white-space: nowrap; font-size: var(--text-sm); }
   .crumbs li { display: flex; align-items: center; gap: var(--space-2); min-inline-size: 0; color: var(--color-text-muted); }
   .crumbs li:not(:last-child)::after { content: "/"; opacity: 0.5; }
-  .crumbs a { padding: 0.3rem 0.55rem; margin: -0.3rem -0.55rem; border-radius: var(--radius-full); transition: background-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui); }
+  /* Trilha: link com sublinhado azul que cresce da esquerda, igual ao menu da página pública */
+  .crumbs a { position: relative; padding-block: 0.3rem; color: var(--color-text-muted); text-decoration: none; transition: color var(--dur-fast) var(--ease-ui); }
+  .crumbs a::after { content: ""; position: absolute; inset: auto 0 0; block-size: 2px; border-radius: 2px; background: var(--color-accent); scale: 0 1; transform-origin: right; transition: scale var(--dur-base) var(--ease-soft); }
   .crumbs [aria-current] { color: var(--color-text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
-  @media (hover: hover) { .crumbs a:hover { background: color-mix(in srgb, var(--color-accent) 12%, transparent); color: var(--color-text); } }
-
+  @media (hover: hover) {
+    .crumbs a:hover { color: var(--color-text); }
+    .crumbs a:hover::after { scale: 1 1; transform-origin: left; }
+  }
   /* Busca */
   .busca { position: relative; display: none; align-items: center; flex: 0 1 24rem; min-inline-size: 12rem; }
   .busca-ico { position: absolute; inset-inline-start: 0.9rem; inline-size: 1.05rem; color: var(--color-text-muted); pointer-events: none; }
@@ -306,9 +321,11 @@ function logout() {
   /* Ações: mesmo tamanho e mesmo espaço entre todas; a conta é só a foto, redonda, como na página pública */
   .actions { display: flex; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
   .grupo-acoes { display: contents; }
-  .acc :deep(.trigger) { display: grid; place-items: center; inline-size: var(--ctl); aspect-ratio: 1; padding: 0; border-radius: 50%; transition: box-shadow var(--dur-fast) var(--ease-ui); }
-  .acc :deep(.trigger .avatar), .acc :deep(.trigger > *) { inline-size: var(--ctl); block-size: var(--ctl); }
-  @media (hover: hover) { .acc :deep(.trigger:hover) { box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-accent); } }
+  /* A foto só cresce um pouco no hover, como o avatar da página pública */
+  .acc :deep(.trigger) { display: grid; place-items: center; inline-size: var(--ctl); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; }
+  .acc :deep(.trigger > *) { inline-size: var(--ctl); block-size: var(--ctl); transition: scale 0.35s cubic-bezier(0.34, 1.5, 0.5, 1), filter var(--dur-fast) var(--ease-ui); }
+  @media (hover: hover) { .acc :deep(.trigger:hover > *) { scale: 1.08; filter: brightness(1.08); } }
+  .acc :deep(.trigger:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 
   /* Sino e contador */
   .sino { position: relative; }
