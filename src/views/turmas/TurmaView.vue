@@ -196,7 +196,7 @@ provide(TURMA_KEY, {
   .aba-badge { display: inline-grid; place-items: center; min-inline-size: 1.05rem; block-size: 1.05rem; padding: 0 4px; border-radius: var(--radius-full); background: var(--color-accent); color: var(--color-on-accent); font: 600 0.6rem / 1 var(--font-mono); }
   .aba-chamada { margin-inline-start: auto; color: var(--color-accent-text); }
   .aba-chamada :deep(svg) { inline-size: 1rem; block-size: 1rem; }
-  .ao-vivo--chamada { background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-accent); }
+  .ao-vivo--chamada { background: var(--color-surface); color: var(--color-text); }
   .ao-vivo--chamada .ao-vivo-pulso { background: oklch(64% 0.2 25); }
   .ao-vivo--chamada .ao-vivo-cta { color: var(--color-accent-text); }
   .aba[aria-current="page"]::after { content: ""; position: absolute; inset: auto var(--space-2) -1px; block-size: 2px; background: var(--color-accent); }

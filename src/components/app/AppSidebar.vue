@@ -115,7 +115,7 @@ const dentroDeTurmas = computed(() => route.path === '/turmas/todas' || turmaAtu
   .topo { padding-block-end: var(--space-3); }
 
   /* Minhas turmas */
-  .turmas { display: grid; grid-template-rows: auto minmax(0, 1fr); min-block-size: 0; padding-block-start: var(--space-3); border-block-start: var(--line); }
+  .turmas { display: grid; grid-template-rows: auto minmax(0, 1fr); min-block-size: 0; padding-block-start: var(--space-3); }
   .turmas-cab { position: relative; display: flex; align-items: center; }
   .turmas-cab .link { flex: 1; padding-inline-end: 2.75rem; }
   .conta { padding: 0.1rem 0.45rem; border-radius: var(--radius-sm); background: var(--color-surface-2); color: var(--color-text-muted); font: 600 var(--text-xs) / 1.4 var(--font-mono); }
@@ -147,7 +147,7 @@ const dentroDeTurmas = computed(() => route.path === '/turmas/todas' || turmaAtu
   .vazio { padding: var(--space-2) var(--space-3); color: var(--color-text-muted); font-size: var(--text-sm); }
 
   /* Pé: Nova turma em cima de Configurações */
-  .pe { display: grid; gap: var(--space-2); padding-block-start: var(--space-3); border-block-start: var(--line); }
+  .pe { display: grid; gap: var(--space-2); padding-block-start: var(--space-3); }
   .nova {
     display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-block-size: 2.75rem;
     border: 1px solid transparent; border-radius: var(--radius-sm); font-weight: 700; text-decoration: none;

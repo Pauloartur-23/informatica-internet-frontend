@@ -107,11 +107,11 @@ import { foiLido, sincronizarLeituras } from '@/composables/leitura'
   .chip[aria-pressed="true"] { border-color: var(--color-text); background: var(--color-text); color: var(--color-bg); }
   .chip[aria-pressed="true"] .muted { color: inherit; opacity: 0.7; }
   .grupo { display: grid; gap: var(--space-3); }
-  .grupo-titulo { padding-block-end: var(--space-2); border-block-end: var(--line); font-size: var(--text-lg); letter-spacing: -0.03em; }
+  .grupo-titulo { padding-block: var(--space-2) 0; font-size: var(--text-lg); letter-spacing: -0.03em; }
   .lista { display: grid; gap: var(--space-2); }
   .linha {
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-4);
-    padding: var(--space-3) var(--space-4); border: var(--line); border-radius: var(--radius-md); color: inherit; text-decoration: none;
+    padding: var(--space-3) var(--space-4); background: var(--color-surface); border-radius: var(--radius-md); color: inherit; text-decoration: none;
     transition: border-color var(--dur-fast) var(--ease-ui), background-color var(--dur-fast) var(--ease-ui);
   }
   @media (hover: hover) { .linha:hover { border-color: color-mix(in oklch, var(--color-accent) 55%, transparent); background: var(--color-surface); } }

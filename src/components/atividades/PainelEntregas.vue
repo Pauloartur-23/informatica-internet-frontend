@@ -296,7 +296,7 @@ import ComentariosLista from '@/components/comentarios/ComentariosLista.vue'
   .lista { display: grid; gap: var(--space-2); }
   .linha {
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto 3.5rem; align-items: center; gap: var(--space-3);
-    inline-size: 100%; padding: var(--space-3) var(--space-4); border: var(--line); border-radius: var(--radius-md); text-align: start;
+    inline-size: 100%; padding: var(--space-3) var(--space-4); background: var(--color-surface); border-radius: var(--radius-md); text-align: start;
   }
   button.linha { transition: border-color var(--dur-fast) var(--ease-ui); }
   @media (hover: hover) { button.linha:hover { border-color: var(--color-accent); } }
@@ -319,7 +319,7 @@ import ComentariosLista from '@/components/comentarios/ComentariosLista.vue'
   .rub-nivel span { color: var(--color-text-muted); font-size: var(--text-xs); }
   .rub-nivel[aria-checked="true"] { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, transparent); }
   .rub-total { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-  .extra { display: grid; gap: var(--space-2); padding: var(--space-4); border: var(--line); border-radius: var(--radius-md); }
+  .extra { display: grid; gap: var(--space-2); padding: var(--space-4); background: var(--color-surface); border-radius: var(--radius-md); }
   .texto { white-space: pre-line; }
   .links { display: grid; gap: var(--space-1); font-size: var(--text-sm); }
   .links a { display: inline-flex; align-items: center; gap: var(--space-2); word-break: break-all; }

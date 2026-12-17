@@ -134,7 +134,7 @@ async function apagar() {
 <style scoped>
 @layer components {
   .ajustes { display: grid; gap: var(--space-8); max-inline-size: 48rem; }
-  .bloco { display: grid; gap: var(--space-4); padding: var(--space-6); border: var(--line); border-radius: var(--radius-md); }
+  .bloco { display: grid; gap: var(--space-4); padding: var(--space-6); background: var(--color-surface); border-radius: var(--radius-md); }
   .bloco-titulo { font-size: var(--text-lg); letter-spacing: -0.03em; }
   .perigo { border-color: color-mix(in oklch, var(--color-danger) 40%, transparent); }
   .linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-3); border-block-start: var(--line); }

@@ -272,7 +272,7 @@ async function apagarQuestao(q: QuestaoBanco) {
   .bq-bancos { display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: thin; }
   .bq-banco {
     flex: none; display: flex; align-items: center; gap: var(--space-3); min-inline-size: 15rem; padding: var(--space-3);
-    border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); text-align: start;
+    border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); text-align: start;
     transition: border-color var(--dur-fast) var(--ease-ui), background-color var(--dur-fast) var(--ease-ui);
   }
   .bq-banco[aria-current] { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface)); }

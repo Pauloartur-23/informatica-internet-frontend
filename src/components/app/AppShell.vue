@@ -55,7 +55,7 @@ import { modoFoco } from '@/composables/leitura'
   @media (width >= 64rem) {
     .corpo { grid-template-columns: var(--sidebar-w) minmax(0, 1fr); transition: grid-template-columns var(--dur-base) var(--ease-soft); }
     .shell[data-collapsed] .corpo { grid-template-columns: var(--sidebar-w-collapsed) minmax(0, 1fr); }
-    .side { position: sticky; inset-block-start: var(--topbar-h); display: block; block-size: calc(100dvh - var(--topbar-h)); border-inline-end: var(--line); background: var(--color-bg); }
+    .side { position: sticky; inset-block-start: var(--topbar-h); display: block; block-size: calc(100dvh - var(--topbar-h)); background: var(--color-bg); }
     .content { padding-inline: clamp(var(--space-6), 3vw, var(--space-12)); }
   }
 }

@@ -93,7 +93,7 @@ function confirmar() {
   .eb-banco { flex: 1 1 16rem; }
   .eb-todas { min-block-size: var(--control-h, 2.5rem); padding: 0 var(--space-3); border: var(--line); border-radius: var(--radius-sm); background: transparent; color: var(--color-text); font-weight: 600; font-size: var(--text-sm); }
   .eb-lista { display: grid; gap: var(--space-2); list-style: none; padding: 0; max-block-size: 52vh; overflow: auto; }
-  .eb-item { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); align-items: start; padding: var(--space-3) var(--space-4); border: var(--line); border-radius: var(--radius-sm); }
+  .eb-item { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); align-items: start; padding: var(--space-3) var(--space-4); background: var(--color-surface); border-radius: var(--radius-sm); }
   .eb-item[data-off] { opacity: 0.5; }
   .eb-q { cursor: pointer; min-inline-size: 0; }
   .eb-vazio { color: var(--color-text-muted); }

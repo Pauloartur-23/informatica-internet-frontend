@@ -161,7 +161,7 @@ async function sair() {
   .bio { margin-block-start: var(--space-1); color: var(--color-text); font-size: var(--text-sm); line-height: var(--leading-snug); }
   .pessoas { display: grid; gap: var(--space-6); align-items: start; }
   .lado { display: grid; gap: var(--space-4); }
-  .numeros { display: flex; gap: var(--space-8); padding: var(--space-4); border: var(--line); border-radius: var(--radius-sm); }
+  .numeros { display: flex; gap: var(--space-8); padding: var(--space-4); background: var(--color-surface); border-radius: var(--radius-sm); }
   .numeros div { display: grid; gap: 2px; }
   .numeros dd { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.03em; }
   .principal { display: grid; gap: var(--space-8); min-inline-size: 0; }
@@ -170,7 +170,7 @@ async function sair() {
   .grupo-titulo { display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--text-lg); letter-spacing: -0.02em; }
   .busca { max-inline-size: 16rem; min-block-size: 2.4rem; }
   .profs { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-  .prof, .aluno { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); }
+  .prof, .aluno { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--color-surface); }
   .prof { min-inline-size: min(100%, 20rem); border-color: color-mix(in srgb, var(--color-accent) 40%, transparent); }
   .grade { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
   .quem { display: grid; gap: 1px; flex: 1; min-inline-size: 0; }

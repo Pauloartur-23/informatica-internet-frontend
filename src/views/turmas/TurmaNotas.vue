@@ -154,7 +154,7 @@ const minha = computed(() => dados.value?.alunos[0] ?? null)
 @layer components {
   .tn { display: grid; gap: var(--space-4); min-inline-size: 0; }
   .tn > * { min-inline-size: 0; }
-  .tn-caixa { padding: var(--space-6); border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); }
+  .tn-caixa { padding: var(--space-6); border-radius: var(--radius-sm); background: var(--color-surface); }
   .tn-regra { display: flex; gap: var(--space-2); align-items: baseline; flex-wrap: wrap; font-size: var(--text-sm); }
   .tn-regra a { color: var(--color-accent-text); font-weight: 600; }
   .tn-topo { display: flex; justify-content: space-between; align-items: end; gap: var(--space-4); flex-wrap: wrap; }
@@ -171,7 +171,7 @@ const minha = computed(() => dados.value?.alunos[0] ?? null)
   .tn-filtros { display: flex; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; align-items: center; }
   .tn-ordem { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
   .tn-ordem .ui-select { inline-size: auto; }
-  .tn-tabela-caixa { overflow-x: auto; border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); }
+  .tn-tabela-caixa { overflow-x: auto; border-radius: var(--radius-sm); background: var(--color-surface); }
   .tn-tabela { inline-size: 100%; border-collapse: collapse; font-size: var(--text-sm); }
   .tn-tabela th, .tn-tabela td { padding: var(--space-3) var(--space-4); border-block-end: var(--line); text-align: start; white-space: nowrap; }
   .tn-tabela thead th { vertical-align: bottom; font: 600 var(--text-xs) / 1.2 var(--font-mono); text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--color-text-muted); background: var(--color-surface-2); }

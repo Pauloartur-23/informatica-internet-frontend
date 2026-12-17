@@ -81,7 +81,7 @@ const contadas = computed(() => props.linha.atividades.filter((a) => a.nota !== 
   .cn-sit { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; font-size: var(--text-sm); }
   .cn-falta { font-size: var(--text-sm); color: var(--color-text-muted); }
   .cn-periodos { display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); list-style: none; padding: 0; }
-  .cn-periodo { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: var(--space-1) var(--space-2); padding: var(--space-3); border: var(--line); border-radius: var(--radius-sm); }
+  .cn-periodo { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: var(--space-1) var(--space-2); padding: var(--space-3); background: var(--color-surface); border-radius: var(--radius-sm); }
   .cn-p-nome { font-weight: 600; font-size: var(--text-sm); }
   .cn-p-peso { grid-column: 2; grid-row: 1; }
   .cn-p-nota { grid-column: 1 / -1; font-size: var(--text-xl); font-weight: 700; }

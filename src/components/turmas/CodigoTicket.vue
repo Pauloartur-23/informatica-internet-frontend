@@ -41,8 +41,8 @@ async function copiar(o: 'codigo' | 'link') {
 @layer components {
   .ticket {
     position: relative; display: grid; gap: var(--space-3); padding: var(--space-6) var(--space-6) var(--space-4);
-    border: 1px dashed color-mix(in oklch, var(--color-accent) 55%, transparent); border-radius: var(--radius-md);
-    background: color-mix(in oklch, var(--color-accent) 6%, var(--color-surface));
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
   }
   /* Picotes do ingresso */
   .ticket::before, .ticket::after {
@@ -53,7 +53,7 @@ async function copiar(o: 'codigo' | 'link') {
   .ticket::after { inset-inline-end: -0.6rem; }
   .code { font: 600 clamp(2rem, 1.4rem + 2.6vw, 3.25rem) / 1 var(--font-mono); letter-spacing: 0.08em; color: var(--color-accent-text); }
   .ticket[data-compact] .code { font-size: var(--text-xl); }
-  .acts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); padding-block-start: var(--space-3); border-block-start: var(--line); }
+  .acts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); padding-block-start: var(--space-1); }
   .act { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: 2.75rem; padding: 0 var(--space-4); border-radius: var(--radius-md); font-size: var(--text-sm); font-weight: 600; }
 }
 </style>

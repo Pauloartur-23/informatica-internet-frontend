@@ -88,7 +88,7 @@ function icone(a: Arquivo): IconName {
 <style scoped>
 @layer components {
   .barra { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-block-end: calc(var(--space-4) * -1); }
-  .busca { display: flex; align-items: center; gap: var(--space-2); min-inline-size: min(100%, 18rem); padding: 0 var(--space-3); border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text-muted); }
+  .busca { display: flex; align-items: center; gap: var(--space-2); min-inline-size: min(100%, 18rem); padding: 0 var(--space-3); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text-muted); }
   .busca:focus-within { border-color: var(--color-accent); }
   .busca input { flex: 1; min-block-size: 2.4rem; border: 0; background: transparent; color: var(--color-text); font: inherit; outline: none; }
   .lista { display: grid; gap: var(--space-2); }

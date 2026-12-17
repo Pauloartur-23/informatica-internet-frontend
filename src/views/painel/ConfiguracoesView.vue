@@ -335,7 +335,7 @@ function sair() {
   .tamanho:has(:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
   .tamanho-aa { font-family: var(--font-display); font-weight: 700; line-height: 1; }
   .tamanho-nome { font-size: var(--text-sm); font-weight: 600; }
-  .bloco { display: grid; gap: var(--space-4); padding: var(--space-6); border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); }
+  .bloco { display: grid; gap: var(--space-4); padding: var(--space-6); border-radius: var(--radius-sm); background: var(--color-surface); }
   .bloco-titulo { font-size: var(--text-lg); letter-spacing: -0.03em; }
   .perfil { padding-block-start: 0; overflow: hidden; }
   .capa {

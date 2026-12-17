@@ -699,7 +699,7 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
   @media (min-width: 64rem) { .tipos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .tipo {
     position: relative; display: grid; gap: var(--space-3); align-content: start; padding: var(--space-6); min-block-size: 12rem; text-align: start;
-    border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface);
+    border-radius: var(--radius-sm); background: var(--color-surface);
     transition: border-color var(--dur-fast) var(--ease-ui), translate var(--dur-base) var(--ease-soft);
   }
   @media (hover: hover) { .tipo:hover { border-color: var(--color-accent); translate: 0 -3px; } }
@@ -723,7 +723,7 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
   .principal { display: grid; gap: var(--space-6); min-inline-size: 0; max-inline-size: 48rem; }
   /* Cartões no estilo Google Forms: o ativo ganha a faixa azul à esquerda */
   .cartao-form {
-    position: relative; border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface);
+    position: relative; border-radius: var(--radius-sm); background: var(--color-surface);
     box-shadow: 0 1px 0 oklch(0% 0 0 / 0.08); transition: border-color var(--dur-fast) var(--ease-ui), box-shadow var(--dur-base) var(--ease-soft);
   }
   .cartao-form::before {
@@ -780,7 +780,7 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
 
   .ferramentas {
     display: flex; flex-wrap: wrap; gap: 2px; padding: var(--space-1); justify-self: start;
-    border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); box-shadow: 0 14px 30px -18px oklch(0% 0 0 / 0.6);
+    border-radius: var(--radius-sm); background: var(--color-surface); box-shadow: 0 14px 30px -18px oklch(0% 0 0 / 0.6);
   }
   /* No desktop a barra fica numa calha reservada à direita dos cartões, sem invadir o painel lateral */
   @media (min-width: 64rem) {
@@ -797,7 +797,7 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
   .previa-desc { color: var(--color-text-muted); white-space: pre-line; }
 
   .lateral { display: grid; gap: var(--space-4); }
-  .painel { display: grid; gap: var(--space-4); padding: var(--space-6); border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); }
+  .painel { display: grid; gap: var(--space-4); padding: var(--space-6); border-radius: var(--radius-sm); background: var(--color-surface); }
   .painel-titulo { font: 600 var(--text-xs) / 1 var(--font-mono); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-muted); }
   .painel-destaque { border-inline-start: 3px solid var(--color-accent); }
   .painel-destaque .painel-titulo { color: var(--color-accent-text); }

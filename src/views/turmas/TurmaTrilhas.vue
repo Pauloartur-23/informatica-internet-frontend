@@ -314,7 +314,7 @@ const abertoProgresso = computed({ get: () => !!vendo.value, set: (v) => { if (!
   @media (hover: hover) { a.passo-texto:hover strong { color: var(--color-accent-text); text-decoration: underline; } }
 
   .ed { display: grid; gap: var(--space-4); }
-  .ed-chaves { display: grid; gap: var(--space-3); padding: var(--space-4); border: var(--line); border-radius: var(--radius-sm); }
+  .ed-chaves { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--color-surface); border-radius: var(--radius-sm); }
   .ed-colunas { display: grid; gap: var(--space-4); }
   @media (width >= 48rem) { .ed-colunas { grid-template-columns: 1fr 1fr; } }
   .ed-col { display: grid; align-content: start; gap: var(--space-2); min-inline-size: 0; }

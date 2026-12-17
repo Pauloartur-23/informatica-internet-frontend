@@ -133,7 +133,7 @@ const secoes = computed(() => [
     position: relative; isolation: isolate; overflow: hidden;
     display: grid; align-items: center; gap: var(--space-4);
     padding: clamp(var(--space-6), 3vw, var(--space-12));
-    border: var(--line); border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: linear-gradient(110deg, var(--color-surface) 45%, color-mix(in oklch, var(--color-accent) 14%, var(--color-surface)));
     color: var(--color-text);
   }
@@ -154,14 +154,14 @@ const secoes = computed(() => [
   .prazos { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
   .prazo {
     display: grid; gap: var(--space-1); block-size: 100%; padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) + 4px);
-    border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); color: inherit; text-decoration: none;
+    border-radius: var(--radius-sm); background: var(--color-surface); color: inherit; text-decoration: none;
     box-shadow: inset 4px 0 0 oklch(62% 0.14 var(--h)); transition: border-color var(--dur-fast) var(--ease-ui), translate var(--dur-base) var(--ease-soft);
   }
   .prazo-quando { color: oklch(76% 0.12 var(--h)); }
   .prazo-titulo { font-size: var(--text-md); }
   .small { font-size: var(--text-sm); }
   @media (hover: hover) { .prazo:hover { border-color: oklch(62% 0.14 var(--h)); translate: 0 -2px; } }
-  .secao-titulo { padding-block-end: var(--space-2); border-block-end: var(--line); }
+  .secao-titulo { font-size: var(--text-lg); letter-spacing: -0.02em; }
   .grid-turmas { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
   .vazio { display: grid; gap: var(--space-8); padding-block: var(--space-8); }
   .vazio-titulo { font-size: var(--text-2xl); letter-spacing: -0.04em; line-height: 0.95; }
@@ -169,7 +169,7 @@ const secoes = computed(() => [
   .escolhas { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
   .escolha {
     position: relative; display: grid; gap: var(--space-2); justify-items: start; padding: var(--space-6);
-    border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); text-align: start;
+    border-radius: var(--radius-sm); background: var(--color-surface); text-align: start;
     transition: border-color var(--dur-fast) var(--ease-ui);
   }
   .escolha strong { font: 700 var(--text-lg) / 1.1 var(--font-display); letter-spacing: -0.03em; }

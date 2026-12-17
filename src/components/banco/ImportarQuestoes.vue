@@ -136,7 +136,7 @@ function confirmarEscolha() {
   .imp-conta { color: var(--color-text-muted); }
   .imp-conta strong { color: var(--color-text); }
   .imp-lista { display: grid; gap: var(--space-2); list-style: none; padding: 0; max-block-size: 55vh; overflow: auto; }
-  .imp-item { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); align-items: start; padding: var(--space-3) var(--space-4); border: var(--line); border-radius: var(--radius-sm); transition: opacity var(--dur-fast) var(--ease-ui); }
+  .imp-item { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); align-items: start; padding: var(--space-3) var(--space-4); background: var(--color-surface); border-radius: var(--radius-sm); transition: opacity var(--dur-fast) var(--ease-ui); }
   .imp-item[data-off] { opacity: 0.5; }
   .imp-item .ui-check { margin-block-start: 3px; }
   .imp-q { cursor: pointer; min-inline-size: 0; }

@@ -123,9 +123,6 @@ function abrirAvisos() {
   if (avisosAbertos.value) avisos.carregar(true)
 }
 watch(busca, () => (realce.value = 0))
-function emBreve() {
-  toast.show('Os atalhos de apps chegam em breve.', 'info')
-}
 
 function logout() {
   auth.logout()
@@ -234,14 +231,11 @@ function logout() {
             </section>
           </Transition>
         </div>
-        <button type="button" class="icon-btn" aria-label="Apps" title="Apps" @click="emBreve"><AppIcon name="apps" /></button>
         <button type="button" class="icon-btn" :aria-label="dark ? 'Usar tema claro' : 'Usar tema escuro'" :title="dark ? 'Tema claro' : 'Tema escuro'" @click="ui.toggleTheme()"><AppIcon :name="dark ? 'sun' : 'moon'" /></button>
       </div>
       <UiDropdown v-if="auth.user" label="Conta" :items="account" class="acc">
         <template #trigger>
           <UserAvatar :name="auth.displayName" :foto="auth.user?.foto" size="sm" />
-          <span class="acc-nome">{{ auth.displayName.split(' ')[0] }}</span>
-          <AppIcon name="chevronDown" class="acc-seta" />
         </template>
       </UiDropdown>
     </div>
@@ -253,17 +247,20 @@ function logout() {
   .topbar {
     position: sticky; inset-block-start: 0; z-index: var(--z-header);
     display: flex; align-items: center; gap: var(--space-2); block-size: var(--topbar-h); padding: 0 var(--space-4);
-    border-block-end: var(--line); background: var(--color-surface);
+    background: var(--color-bg);
   }
-  /* Botões de ícone redondos, com hover azul em círculo */
+  /* Todos os controles do topo têm a mesma altura (--ctl) e o mesmo contorno, como o botão de tema da página pública */
+  .topbar { --ctl: 2.75rem; }
   .icon-btn {
-    position: relative; display: grid; place-items: center; flex: none; inline-size: 2.5rem; aspect-ratio: 1; border-radius: 50%;
-    color: var(--color-text-muted); transition: background-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui), scale var(--dur-fast) var(--ease-ui);
+    position: relative; display: grid; place-items: center; flex: none; inline-size: var(--ctl); aspect-ratio: 1; border: var(--line); border-radius: 50%;
+    color: var(--color-text); transition: background-color var(--dur-fast) var(--ease-ui), border-color var(--dur-fast) var(--ease-ui), color var(--dur-fast) var(--ease-ui);
   }
-  .icon-btn :deep(svg) { inline-size: 1.2rem; }
-  .icon-btn[data-aberto] { background: var(--color-accent); color: var(--color-on-accent); }
-  @media (hover: hover) { .icon-btn:not([data-aberto]):hover { background: color-mix(in srgb, var(--color-accent) 18%, transparent); color: var(--color-accent-text); } }
-  .icon-btn:active { scale: 0.94; }
+  .icon-btn :deep(svg) { inline-size: 1.15rem; }
+  .icon-btn[data-aberto] { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); }
+  @media (hover: hover) { .icon-btn:not([data-aberto]):hover { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-on-accent); } }
+  .icon-btn:active { scale: 0.96; }
+  /* Os dois botões do menu ficam sem contorno: são da moldura, não ações */
+  .icon-btn.only-mobile, .icon-btn.only-desktop { border-color: transparent; color: var(--color-text-muted); }
   .brand { display: flex; align-items: center; gap: var(--space-2); padding-inline: var(--space-2); font: 800 var(--text-lg) / 1 var(--font-display); letter-spacing: -0.03em; white-space: nowrap; }
   .mark { color: var(--color-accent); }
   .sep { inline-size: 1px; block-size: 1.5rem; margin-inline: var(--space-2); background: var(--color-line); }
@@ -279,14 +276,14 @@ function logout() {
   .busca { position: relative; display: none; align-items: center; flex: 0 1 24rem; min-inline-size: 12rem; }
   .busca-ico { position: absolute; inset-inline-start: 0.9rem; inline-size: 1.05rem; color: var(--color-text-muted); pointer-events: none; }
   .busca-campo {
-    inline-size: 100%; block-size: 2.5rem; padding: 0 2.6rem 0 2.6rem; border: var(--line); border-radius: var(--radius-full);
-    background: var(--color-bg); color: var(--color-text); font-size: var(--text-sm);
+    inline-size: 100%; block-size: var(--ctl); padding: 0 2.6rem 0 2.6rem; border: var(--line); border-radius: var(--radius-full);
+    background: transparent; color: var(--color-text); font-size: var(--text-sm);
     transition: border-color var(--dur-fast) var(--ease-ui), box-shadow var(--dur-fast) var(--ease-ui);
   }
   .busca-campo::placeholder { color: var(--color-text-muted); }
   .busca-campo::-webkit-search-cancel-button { display: none; }
   .busca-campo:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent); }
-  .busca-kbd { position: absolute; inset-inline-end: 0.7rem; display: grid; place-items: center; min-inline-size: 1.4rem; block-size: 1.4rem; border: var(--line); border-radius: 0.35rem; color: var(--color-text-muted); font: 600 var(--text-xs) / 1 var(--font-mono); pointer-events: none; }
+  .busca-kbd { position: absolute; inset-inline-end: 0.7rem; display: grid; place-items: center; min-inline-size: 1.4rem; block-size: 1.4rem; background: var(--color-surface-2); border-radius: 0.35rem; color: var(--color-text-muted); font: 600 var(--text-xs) / 1 var(--font-mono); pointer-events: none; }
   .busca[data-aberta] .busca-kbd { opacity: 0; }
   .busca-lista {
     position: absolute; inset: calc(100% + var(--space-2)) 0 auto 0; z-index: var(--z-dropdown, 40); display: grid; gap: 2px; padding: var(--space-2);
@@ -306,24 +303,19 @@ function logout() {
   .chip--pagina { background: var(--color-surface-2); color: var(--color-text-muted); }
   .chip--pagina :deep(svg) { inline-size: 1rem; }
 
-  /* Ações: os ícones ficam juntos numa cápsula; a conta mostra foto, nome e seta */
-  .actions { display: flex; align-items: center; gap: var(--space-3); margin-inline-start: auto; }
-  .grupo-acoes { display: flex; align-items: center; gap: 2px; padding: 3px; border: var(--line); border-radius: var(--radius-full); background: var(--color-bg); }
-  .acc :deep(.trigger) {
-    display: flex; align-items: center; gap: var(--space-2); block-size: 2.75rem; padding: 0 var(--space-3) 0 4px;
-    border: var(--line); border-radius: var(--radius-full); background: var(--color-bg); color: var(--color-text); font-weight: 600;
-    transition: border-color var(--dur-fast) var(--ease-ui), background-color var(--dur-fast) var(--ease-ui);
-  }
-  @media (hover: hover) { .acc :deep(.trigger:hover) { border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, var(--color-bg)); } }
-  .acc-nome { max-inline-size: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); }
-  .acc-seta { inline-size: 1rem; color: var(--color-text-muted); }
+  /* Ações: mesmo tamanho e mesmo espaço entre todas; a conta é só a foto, redonda, como na página pública */
+  .actions { display: flex; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
+  .grupo-acoes { display: contents; }
+  .acc :deep(.trigger) { display: grid; place-items: center; inline-size: var(--ctl); aspect-ratio: 1; padding: 0; border-radius: 50%; transition: box-shadow var(--dur-fast) var(--ease-ui); }
+  .acc :deep(.trigger .avatar), .acc :deep(.trigger > *) { inline-size: var(--ctl); block-size: var(--ctl); }
+  @media (hover: hover) { .acc :deep(.trigger:hover) { box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px var(--color-accent); } }
 
   /* Sino e contador */
   .sino { position: relative; }
   .contador {
     position: absolute; inset: 3px 2px auto auto; display: grid; place-items: center; min-inline-size: 0.95rem; block-size: 0.95rem; padding-inline: 0.22rem;
     border-radius: var(--radius-full); background: oklch(60% 0.2 25); color: #fff; font: 500 0.58rem / 1 var(--font-mono); letter-spacing: -0.02em;
-    box-shadow: 0 0 0 1.5px var(--color-surface); animation: pulo 0.5s var(--ease-soft);
+    box-shadow: 0 0 0 2px var(--color-bg); animation: pulo 0.5s var(--ease-soft);
   }
   @keyframes pulo { from { scale: 0.4; } to { scale: 1; } }
   @media (prefers-reduced-motion: reduce) { .contador { animation: none; } }
@@ -380,12 +372,10 @@ function logout() {
   .only-desktop { display: none; }
   @media (width < 40rem) {
     .topbar { gap: 0; padding-inline: var(--space-2); }
-    .crumbs, .sep, .acc-nome, .acc-seta { display: none; }
+    .topbar { --ctl: 2.4rem; }
+    .crumbs, .sep { display: none; }
     .actions { gap: var(--space-1); }
-    .grupo-acoes { padding: 0; border: 0; background: none; }
     .grupo-acoes > .icon-btn:first-child { display: none; }
-    .icon-btn { inline-size: 2.3rem; }
-    .acc :deep(.trigger) { padding: 0; border: 0; background: none; block-size: auto; }
     .brand { padding-inline: var(--space-1); }
     .avisos { position: fixed; inset: calc(var(--topbar-h) + 6px) 0.75rem auto 0.75rem; inline-size: auto; }
   }

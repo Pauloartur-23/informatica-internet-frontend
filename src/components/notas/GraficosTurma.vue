@@ -80,7 +80,7 @@ const atividades = computed(() => {
 <style scoped>
 @layer components {
   .gt { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
-  .gt-caixa { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-4) var(--space-5, 1.25rem); border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); }
+  .gt-caixa { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-4) var(--space-5, 1.25rem); border-radius: var(--radius-sm); background: var(--color-surface); }
   .gt-cab { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
   .gt-obs { font-size: var(--text-xs); }
   .gt-hist { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-2); block-size: 9.5rem; align-items: end; }

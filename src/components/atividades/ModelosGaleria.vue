@@ -103,7 +103,7 @@ function usar(m: Modelo) {
   .grade { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); margin: 0; padding: 0; }
   .modelo {
     display: grid; grid-template-rows: auto auto 1fr auto; gap: var(--space-2); padding: var(--space-5, 1.25rem);
-    border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface);
+    border-radius: var(--radius-sm); background: var(--color-surface);
     transition: border-color var(--dur-fast, 0.2s);
   }
   @media (hover: hover) { .modelo:hover { border-color: color-mix(in oklch, var(--color-text) 35%, transparent); } }

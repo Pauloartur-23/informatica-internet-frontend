@@ -115,7 +115,7 @@ function tecla(e: KeyboardEvent) {
   .cm-form { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-3); align-items: center; }
   .cm-campo {
     min-block-size: 2.5rem; max-block-size: 9rem; padding: 0.55rem var(--space-4); resize: none; field-sizing: content;
-    border: var(--line); border-radius: var(--radius-full); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-sm);
+    border-radius: var(--radius-full); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: var(--text-sm);
   }
   .cm-campo:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
   .cm-enviar { display: grid; place-items: center; inline-size: 2.5rem; aspect-ratio: 1; border: 0; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); }
