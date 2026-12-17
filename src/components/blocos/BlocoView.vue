@@ -59,6 +59,47 @@ const estadoVf = (v: boolean) => {
   return undefined
 }
 const letra = (i: number) => String.fromCharCode(65 + i)
+
+// Ligar colunas
+const paresGabarito = computed(() => lista<{ a: string; b: string }>(d.value.pares))
+const colunaA = computed(() => (paresGabarito.value.length ? paresGabarito.value.map((p) => p.a) : lista<string>(d.value.colunaA)))
+const colunaB = computed(() => (d.value.colunaB ? lista<string>(d.value.colunaB) : [...paresGabarito.value.map((p) => p.b)].sort((x, y) => x.localeCompare(y))))
+const respostaObj = computed<Record<string, unknown>>(() => (resposta.value && typeof resposta.value === 'object' && !Array.isArray(resposta.value) ? (resposta.value as Record<string, unknown>) : {}))
+const definirPar = (i: number, b: string) => { resposta.value = { ...respostaObj.value, [String(i)]: b } }
+const normal = (t: unknown) => String(t ?? '').trim().toLowerCase()
+const estadoPar = (i: number) => {
+  if (!paresGabarito.value.length || props.respondendo || resposta.value === undefined) return undefined
+  return normal(respostaObj.value[String(i)]) === normal(paresGabarito.value[i]?.b) ? 'certa' : 'errada'
+}
+
+// Lacunas
+const respostaLista = computed<unknown[]>(() => (Array.isArray(resposta.value) ? resposta.value : []))
+const textoLacunas = computed(() => String(d.value.textoLacunas ?? String(d.value.texto ?? '').replace(/\[\[.+?\]\]/g, '[[]]')))
+const partesLacunas = computed(() => textoLacunas.value.split('[[]]'))
+const respostasLacunas = computed(() => [...String(d.value.texto ?? '').matchAll(/\[\[(.+?)\]\]/g)].map((m) => m[1]!.split('|').join(' / ')))
+const definirLacuna = (i: number, v: string) => {
+  const nova = [...respostaLista.value]
+  while (nova.length < partesLacunas.value.length - 1) nova.push('')
+  nova[i] = v
+  resposta.value = nova
+}
+
+// Ordenar
+const itensOrdem = computed<string[]>(() => {
+  if (Array.isArray(resposta.value) && resposta.value.length) return resposta.value as string[]
+  if (!props.respondendo && Array.isArray(d.value.itens)) return d.value.itens as string[]
+  return lista<string>(d.value.itensEmbaralhados)
+})
+function mover(i: number, delta: number) {
+  const nova = [...itensOrdem.value]
+  const [item] = nova.splice(i, 1)
+  nova.splice(i + delta, 0, item!)
+  resposta.value = nova
+}
+const estadoOrdem = (i: number) => {
+  if (props.respondendo || !Array.isArray(d.value.itens) || !Array.isArray(resposta.value)) return undefined
+  return normal((resposta.value as string[])[i]) === normal((d.value.itens as string[])[i]) ? 'certa' : 'errada'
+}
 const pontos = computed(() => Number(d.value.pontos ?? 1))
 </script>
 
@@ -262,6 +303,49 @@ const pontos = computed(() => Number(d.value.pontos ?? 1))
       </label>
     </fieldset>
 
+    <!-- Ligar colunas: cada item da coluna A escolhe o par na coluna B -->
+    <div v-else-if="modo === 'associacao'" class="q-assoc">
+      <div v-for="(a, i) in colunaA" :key="i" class="q-assoc-linha" :data-estado="estadoPar(i)">
+        <span class="q-letra" aria-hidden="true">{{ i + 1 }}</span>
+        <span class="q-assoc-a">{{ a }}</span>
+        <AppIcon name="arrowRight" class="muted" />
+        <select
+          v-if="respondendo || !temGabarito" class="ui-select" :value="(respostaObj[String(i)] as string) ?? ''" :disabled="!respondendo || bloqueado"
+          :aria-label="`Par de ${a}`" @change="definirPar(i, ($event.target as HTMLSelectElement).value)"
+        >
+          <option value="">Escolha…</option>
+          <option v-for="b in colunaB" :key="b" :value="b">{{ b }}</option>
+        </select>
+        <span v-else class="q-assoc-b">{{ paresGabarito[i]?.b }}<small v-if="respostaObj[String(i)] && respostaObj[String(i)] !== paresGabarito[i]?.b" class="q-sua"> (marcou: {{ respostaObj[String(i)] }})</small></span>
+      </div>
+    </div>
+
+    <!-- Completar lacunas -->
+    <p v-else-if="modo === 'lacunas'" class="q-lacunas">
+      <template v-for="(parte, i) in partesLacunas" :key="i">
+        <span>{{ parte }}</span>
+        <template v-if="i < partesLacunas.length - 1">
+          <input
+            v-if="respondendo || !temGabarito" class="q-lacuna" :value="(respostaLista[i] as string) ?? ''" :readonly="!respondendo || bloqueado"
+            :aria-label="`Lacuna ${i + 1}`" :size="Math.max(6, String(respostaLista[i] ?? '').length + 1)" @input="definirLacuna(i, ($event.target as HTMLInputElement).value)"
+          />
+          <mark v-else class="q-lacuna-certa">{{ respostasLacunas[i] }}</mark>
+        </template>
+      </template>
+    </p>
+
+    <!-- Ordenar: o aluno sobe e desce os itens -->
+    <ol v-else-if="modo === 'ordenar'" class="q-ordenar" role="list">
+      <li v-for="(item, i) in itensOrdem" :key="item + i" :data-estado="estadoOrdem(i)">
+        <span class="q-letra" aria-hidden="true">{{ i + 1 }}</span>
+        <span class="q-ordenar-txt">{{ item }}</span>
+        <span v-if="respondendo && !bloqueado" class="q-ordenar-acoes">
+          <button type="button" :disabled="i === 0" :aria-label="`Subir ${item}`" @click="mover(i, -1)"><AppIcon name="arrowUp" /></button>
+          <button type="button" :disabled="i === itensOrdem.length - 1" :aria-label="`Descer ${item}`" @click="mover(i, 1)"><AppIcon name="arrowDown" /></button>
+        </span>
+      </li>
+    </ol>
+
     <label v-else class="q-aberta">
       <span class="visually-hidden">Sua resposta</span>
       <textarea
@@ -434,6 +518,26 @@ const pontos = computed(() => Number(d.value.pontos ?? 1))
   .q-opcao[data-estado="errada"] { border-color: var(--color-danger); background: color-mix(in oklch, var(--color-danger) 10%, var(--color-bg)); }
   .q-opcao[data-estado="certa"] .q-marca { color: var(--color-success); }
   .q-opcao[data-estado="errada"] .q-marca { color: var(--color-danger); }
+  .q-assoc, .q-ordenar { display: grid; gap: var(--space-2); }
+  .q-assoc-linha, .q-ordenar li {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-3);
+    padding: var(--space-2) var(--space-3); border: var(--line); border-radius: var(--radius-md); background: var(--color-bg);
+  }
+  .q-ordenar li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .q-assoc-a, .q-ordenar-txt { font-weight: 600; }
+  .q-sua { color: var(--color-danger); font-weight: 400; }
+  :is(.q-assoc-linha, .q-ordenar li)[data-estado="certa"] { border-color: var(--color-success); }
+  :is(.q-assoc-linha, .q-ordenar li)[data-estado="errada"] { border-color: var(--color-danger); }
+  .q-ordenar-acoes { display: flex; gap: 2px; }
+  .q-ordenar-acoes button { display: grid; place-items: center; inline-size: 2.25rem; aspect-ratio: 1; border-radius: var(--radius-sm); color: var(--color-text-muted); }
+  .q-ordenar-acoes button:disabled { opacity: 0.3; }
+  @media (hover: hover) { .q-ordenar-acoes button:not(:disabled):hover { background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text); } }
+  .q-lacunas { line-height: 2.4; font-size: var(--text-md); }
+  .q-lacuna { margin-inline: 0.25em; padding: 0.2em 0.5em; border: 0; border-block-end: 2px solid var(--color-accent); border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: color-mix(in srgb, var(--color-accent) 10%, transparent); color: var(--color-text); font: inherit; font-weight: 600; }
+  .q-lacuna:focus { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  .q-lacuna-certa { margin-inline: 0.2em; padding: 0.1em 0.45em; border-radius: var(--radius-sm); background: color-mix(in oklch, var(--color-accent) 20%, transparent); color: var(--color-text); font-weight: 600; }
+  @media (max-width: 40rem) { .q-assoc-linha { grid-template-columns: auto minmax(0, 1fr); } .q-assoc-linha > :nth-child(3) { display: none; } .q-assoc-linha > :last-child { grid-column: 1 / -1; } }
+
   .q-aberta { display: grid; }
   .mono { font-family: var(--font-mono); font-size: var(--text-sm); }
   .q-gabarito { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px dashed color-mix(in oklch, var(--color-accent) 50%, transparent); border-radius: var(--radius-md); }

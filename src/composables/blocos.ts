@@ -57,10 +57,13 @@ export const BLOCOS: InfoBloco[] = [
 export const infoBloco = (tipo: string): InfoBloco =>
   BLOCOS.find((b) => b.tipo === tipo) ?? { tipo: tipo as TipoBloco, nome: tipo, desc: '', icone: 'fileText', grupo: 'texto' }
 
-export type ModoQuestao = 'multipla_escolha' | 'verdadeiro_falso' | 'discursiva' | 'programacao'
+export type ModoQuestao = 'multipla_escolha' | 'verdadeiro_falso' | 'associacao' | 'lacunas' | 'ordenar' | 'discursiva' | 'programacao'
 export const MODOS: { id: ModoQuestao; nome: string; automatica: boolean }[] = [
   { id: 'multipla_escolha', nome: 'Múltipla escolha', automatica: true },
   { id: 'verdadeiro_falso', nome: 'Verdadeiro ou falso', automatica: true },
+  { id: 'associacao', nome: 'Ligar colunas', automatica: true },
+  { id: 'lacunas', nome: 'Completar lacunas', automatica: true },
+  { id: 'ordenar', nome: 'Ordenar', automatica: true },
   { id: 'discursiva', nome: 'Discursiva', automatica: false },
   { id: 'programacao', nome: 'Programação', automatica: false },
 ]

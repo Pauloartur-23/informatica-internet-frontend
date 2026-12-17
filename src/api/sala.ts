@@ -23,10 +23,14 @@ export interface Turma {
   dono_nome: string | null
   papel: Papel | null
   total_alunos: number
+  calculo_notas: CalculoNotas
+  nota_maxima: string
+  media_aprovacao: string
   criado_em: string
   atualizado_em: string
 }
 export type TurmaInput = Partial<Pick<Turma, 'nome' | 'descricao' | 'materia' | 'capa' | 'cor' | 'aceita_novos' | 'arquivada'>>
+export type CalculoNotas = 'media_ponderada' | 'media_simples' | 'soma'
 
 export interface Matricula { id: number; usuario: Usuario; papel: Papel; criado_em: string }
 export interface Aviso { id: number; turma: number; autor: number | null; autor_nome: string | null; texto: string; fixado: boolean; criado_em: string }
@@ -55,6 +59,8 @@ export interface Atividade {
   tempo_limite: number | null
   tentativas: number
   embaralhar: boolean
+  sortear: number | null
+  periodo: number | null
   mostrar_resultado: QuandoResultado
   resultado_liberado: boolean
   total_questoes: number
@@ -151,4 +157,43 @@ export const arquivosApi = {
   },
   listar: (filtro: { atividade?: number; entrega?: number }) => http.get<Arquivo[]>(`/api/arquivos/${query(filtro)}`),
   apagar: (id: number) => http.del(`/api/arquivos/${id}/`),
+}
+
+/* Notas, períodos e boletim */
+export interface Periodo { id?: number; nome: string; peso: string | number; inicio: string | null; fim: string | null; ordem?: number }
+export interface ConfigNotas { turma: number; turma_nome: string; calculo_notas: CalculoNotas; nota_maxima: string; media_aprovacao: string; periodos: Periodo[] }
+export type SituacaoNota = 'aprovado' | 'abaixo_da_media' | 'reprovado' | 'sem_notas'
+export type EstadoNota = 'corrigida' | 'aguardando' | 'perdida' | 'pendente'
+export interface NotaAtividade { id: number; titulo: string; tipo: TipoAtividade; pontos: string; prazo: string | null; periodo: number | null; nota: string | null; estado: EstadoNota }
+export interface LinhaNotas { notas_periodos: Record<string, string | null>; final: string | null; situacao: SituacaoNota; atividades: NotaAtividade[] }
+export interface NotasTurma extends ConfigNotas { alunos: (LinhaNotas & { aluno: { id: number; nome: string; email: string } })[] }
+export interface BoletimTurma extends ConfigNotas, LinhaNotas { arquivada: boolean; professor: string }
+
+export const notasApi = {
+  turma: (id: number) => http.get<NotasTurma>(`/api/turmas/${id}/notas/`),
+  periodos: (id: number) => http.get<ConfigNotas>(`/api/turmas/${id}/periodos/`),
+  salvarPeriodos: (id: number, dados: Partial<Omit<ConfigNotas, 'turma' | 'turma_nome'>>) => http.put<ConfigNotas>(`/api/turmas/${id}/periodos/`, dados),
+  boletim: () => http.get<BoletimTurma[]>('/api/boletim/'),
+}
+
+/* Banco de questões */
+export interface Banco { id: number; nome: string; descricao: string; total: number; criado_em: string; atualizado_em: string }
+export interface QuestaoBanco { id: number; banco: number; dados: Record<string, unknown>; tags: string[]; ordem: number; criado_em: string }
+export const bancosApi = {
+  listar: () => http.get<Banco[]>('/api/bancos/'),
+  criar: (dados: Pick<Banco, 'nome'> & Partial<Pick<Banco, 'descricao'>>) => http.post<Banco>('/api/bancos/', dados),
+  atualizar: (id: number, dados: Partial<Pick<Banco, 'nome' | 'descricao'>>) => http.patch<Banco>(`/api/bancos/${id}/`, dados),
+  apagar: (id: number) => http.del(`/api/bancos/${id}/`),
+  questoes: (id: number) => http.get<QuestaoBanco[]>(`/api/bancos/${id}/questoes/`),
+  adicionar: (id: number, questoes: Record<string, unknown>[]) => http.post<QuestaoBanco[]>(`/api/bancos/${id}/questoes/`, { questoes }),
+  atualizarQuestao: (id: number, dados: Record<string, unknown>) => http.patch<QuestaoBanco>(`/api/questoes/${id}/`, { dados }),
+  apagarQuestao: (id: number) => http.del(`/api/questoes/${id}/`),
+  analisar(entrada: { texto?: string; arquivo?: File }) {
+    if (entrada.arquivo) {
+      const form = new FormData()
+      form.append('arquivo', entrada.arquivo)
+      return http.post<{ questoes: Record<string, unknown>[]; total: number }>('/api/bancos/analisar/', form)
+    }
+    return http.post<{ questoes: Record<string, unknown>[]; total: number }>('/api/bancos/analisar/', { texto: entrada.texto ?? '' })
+  },
 }

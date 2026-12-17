@@ -44,6 +44,9 @@ const modo = computed(() => String(d.value.modo ?? 'discursiva'))
 function trocarModo(m: string) {
   d.value.modo = m
   if (m === 'multipla_escolha' && !Array.isArray(d.value.alternativas)) d.value.alternativas = [{ texto: '' }, { texto: '' }]
+  if (m === 'associacao' && !Array.isArray(d.value.pares)) d.value.pares = [{ a: '', b: '' }, { a: '', b: '' }]
+  if (m === 'ordenar' && !Array.isArray(d.value.itens)) d.value.itens = ['', '', '']
+  if (m === 'lacunas' && typeof d.value.texto !== 'string') d.value.texto = ''
 }
 function removerAlternativa(i: number) {
   del('alternativas', i)
@@ -368,6 +371,33 @@ const delColuna = (j: number) => { if ((linhas.value[0]?.length ?? 0) > 1) linha
         </button>
       </div>
 
+      <div v-else-if="modo === 'associacao'" class="itens">
+        <p class="label muted">Escreva cada par certo. O aluno vê a segunda coluna embaralhada.</p>
+        <div v-for="(p, i) in arr<{ a: string; b: string }>('pares')" :key="i" class="linha par">
+          <input v-model="p.a" class="ui-input" :placeholder="`Item ${i + 1}`" :aria-label="`Coluna A, item ${i + 1}`" />
+          <AppIcon name="arrowRight" class="muted" />
+          <input v-model="p.b" class="ui-input" placeholder="Combina com…" :aria-label="`Coluna B, item ${i + 1}`" />
+          <UiButton label="Remover par" icon="x" icon-only variant="ghost" size="sm" :disabled="arr('pares').length <= 2" @click="del('pares', i)" />
+        </div>
+        <UiButton v-if="arr('pares').length < 10" label="Par" icon="plus" variant="ghost" size="sm" @click="add('pares', { a: '', b: '' })" />
+      </div>
+
+      <div v-else-if="modo === 'lacunas'" class="itens">
+        <p class="label muted">Coloque as respostas entre [[ ]]. Para aceitar mais de uma, separe com |</p>
+        <textarea v-model="d.texto" class="ui-textarea" rows="3" placeholder="O laço [[for|para]] repete instruções e o [[if]] toma decisões." aria-label="Texto com lacunas" />
+        <p class="muted dica-lacunas">{{ ((d.texto as string) || '').match(/\[\[.+?\]\]/g)?.length ?? 0 }} lacuna(s)</p>
+      </div>
+
+      <div v-else-if="modo === 'ordenar'" class="itens">
+        <p class="label muted">Escreva os itens na ordem certa. O aluno recebe embaralhado.</p>
+        <div v-for="(_, i) in arr<string>('itens')" :key="i" class="linha">
+          <span class="passo-n pequeno" aria-hidden="true">{{ i + 1 }}</span>
+          <input v-model="arr<string>('itens')[i]" class="ui-input" :placeholder="`Item ${i + 1}`" :aria-label="`Item ${i + 1}`" />
+          <UiButton label="Remover item" icon="x" icon-only variant="ghost" size="sm" :disabled="arr('itens').length <= 2" @click="del('itens', i)" />
+        </div>
+        <UiButton v-if="arr('itens').length < 10" label="Item" icon="plus" variant="ghost" size="sm" @click="add('itens', '')" />
+      </div>
+
       <template v-else-if="modo === 'programacao'">
         <select v-model="d.linguagem" class="ui-select curto" aria-label="Linguagem">
           <option v-for="l in LINGUAGENS" :key="l" :value="l">{{ l }}</option>
@@ -420,6 +450,8 @@ const delColuna = (j: number) => { if ((linhas.value[0]?.length ?? 0) > 1) linha
   .upload:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
   .previa { max-block-size: 12rem; inline-size: auto; max-inline-size: 100%; border-radius: var(--radius-sm); justify-self: start; }
   .passo { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-3); align-items: start; }
+  .passo-n.pequeno { padding: 0; font-size: var(--text-md); inline-size: 1.5rem; text-align: center; }
+  .dica-lacunas { font-size: var(--text-xs); }
   .passo-n { padding-block-start: 0.4rem; font: italic 400 var(--text-xl) / 1 var(--font-serif); color: var(--color-accent-text); }
   .comparar { display: grid; gap: var(--space-3); }
   @media (min-width: 40rem) { .comparar { grid-template-columns: 1fr 1fr; } }
