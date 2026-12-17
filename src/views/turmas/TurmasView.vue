@@ -14,7 +14,7 @@ import { atividadesApi, type Atividade } from '@/api/sala'
 import { tipoLabel, turmaHue } from '@/composables/turma'
 import { dateAndTime, relative } from '@/composables/format'
 import { useAuthStore } from '@/stores/auth'
-import { ilustracoesHome } from '@/data/desenhos'
+import { ilustracaoBoasVindas } from '@/data/desenhos'
 
 const route = useRoute()
 const turmas = useTurmasStore()
@@ -40,7 +40,7 @@ const corDa = (id: number) => {
   return t ? turmaHue(t) : 255
 }
 
-const desenho = ilustracoesHome.turma
+const desenho = ilustracaoBoasVindas
 const primeiroNome = computed(() => auth.displayName.split(' ')[0])
 const secoes = computed(() => [
   { id: 'ensino', titulo: 'Turmas em que você dá aula', lista: turmas.ensino },
@@ -145,10 +145,11 @@ const secoes = computed(() => [
   .bv-texto { display: grid; gap: var(--space-3); max-inline-size: 34rem; }
   .bv-titulo { font-size: clamp(1.8rem, 1.2rem + 1.6vw, 2.6rem); letter-spacing: -0.04em; line-height: 1; }
   .bv-texto p { font-size: var(--text-md); color: oklch(20% 0.05 264 / 0.9); }
-  .bv-desenho { inline-size: min(100%, 26rem); block-size: auto; justify-self: center; }
+  .bv-desenho { inline-size: min(100%, 17rem); block-size: auto; justify-self: center; align-self: end; }
   @media (width >= 56rem) {
-    .boas-vindas { grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); min-block-size: 13rem; padding-block: var(--space-6); }
-    .bv-desenho { margin-block: calc(var(--space-6) * -0.5); }
+    .boas-vindas { grid-template-columns: minmax(0, 1fr) minmax(0, 17rem); min-block-size: 13rem; padding-block: var(--space-6) 0; }
+    .bv-desenho { margin-block-start: calc(var(--space-6) * -0.5); }
+    .bv-texto { padding-block-end: var(--space-6); }
   }
 
   .suas { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; margin-block-end: calc(var(--space-4) * -1); }

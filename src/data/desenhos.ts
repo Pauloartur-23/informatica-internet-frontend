@@ -8,6 +8,7 @@ import turma from '@/assets/desenhos/turma.svg'
 import ilHero from '@/assets/ilustracoes/hero.webp'
 import ilProva from '@/assets/ilustracoes/prova.webp'
 import ilTurma from '@/assets/ilustracoes/turma.webp'
+import ilBoasVindas from '@/assets/ilustracoes/boas-vindas.webp'
 import ilAuthEntrar from '@/assets/ilustracoes/auth-entrar.webp'
 import ilAuthCadastro from '@/assets/ilustracoes/auth-cadastro.webp'
 
@@ -25,6 +26,9 @@ export const ilustracoesHome = {
   duvida: undefined as { src: string; width: number; height: number; alt: string } | undefined,
   turma: { src: ilTurma, width: 1672, height: 664, alt: 'Ilustração de três alunos estudando juntos numa mesa redonda, um deles levantando a mão.' },
 }
+
+/** Banner "Bem-vindo(a) à Sala" da área logada: aluno de moletom azul acenando na porta da sala. */
+export const ilustracaoBoasVindas = { src: ilBoasVindas, width: 775, height: 675, alt: 'Ilustração de um aluno de moletom azul acenando na porta da sala de aula.' }
 
 /**
  * Desenhos das telas de acesso (chave = meta.authVisual.foto da rota).
