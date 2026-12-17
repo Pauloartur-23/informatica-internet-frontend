@@ -54,7 +54,7 @@ export const site = {
     /** line: "── CARDÁPIO" (Urban). code: "// 01 — Sobre" (portfólio). plain: só o texto. */
     eyebrow: 'code' as EyebrowStyle,
     /** Como a palavra em destaque do título aparece: cor de acento (Urban), serifada itálica (portfólio) ou vazada. */
-    highlight: 'serif' as HighlightStyle,
+    highlight: 'accent' as HighlightStyle,
   },
 
   contact: {

@@ -14,7 +14,7 @@ withDefaults(defineProps<{ title?: string; highlight?: string; label?: string; t
 <template>
   <section class="section cta-band" data-theme="light">
     <div class="container inner">
-      <SectionHeading :title="title" :highlight="highlight" highlight-style="serif" reveal="slow" />
+      <SectionHeading :title="title" :highlight="highlight" highlight-style="accent" reveal="slow" />
       <BaseButton :to="to" :label="label" variant="pill" />
     </div>
   </section>
