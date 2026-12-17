@@ -321,9 +321,9 @@ function logout() {
   /* Sino e contador */
   .sino { position: relative; }
   .contador {
-    position: absolute; inset: -2px -3px auto auto; display: grid; place-items: center; min-inline-size: 1.2rem; block-size: 1.2rem; padding-inline: 0.3rem;
-    border-radius: var(--radius-full); background: oklch(62% 0.21 25); color: #fff; font: 700 0.66rem / 1 var(--font-text);
-    box-shadow: 0 0 0 2px var(--color-bg); animation: pulo 0.5s var(--ease-soft);
+    position: absolute; inset: 3px 2px auto auto; display: grid; place-items: center; min-inline-size: 0.95rem; block-size: 0.95rem; padding-inline: 0.22rem;
+    border-radius: var(--radius-full); background: oklch(60% 0.2 25); color: #fff; font: 500 0.58rem / 1 var(--font-mono); letter-spacing: -0.02em;
+    box-shadow: 0 0 0 1.5px var(--color-surface); animation: pulo 0.5s var(--ease-soft);
   }
   @keyframes pulo { from { scale: 0.4; } to { scale: 1; } }
   @media (prefers-reduced-motion: reduce) { .contador { animation: none; } }

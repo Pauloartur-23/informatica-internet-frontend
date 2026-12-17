@@ -67,7 +67,7 @@ export const router = createRouter({
     { path: '/boletim', name: 'boletim', component: () => import('@/views/painel/BoletimView.vue'), meta: { ...app, title: 'Boletim' } },
     { path: '/banco', name: 'banco', component: () => import('@/views/banco/BancoView.vue'), meta: { ...app, title: 'Banco de questões' } },
     { path: '/arquivos', name: 'arquivos', component: () => import('@/views/painel/ArquivosView.vue'), meta: { ...app, title: 'Arquivos' } },
-    { path: '/configuracoes', name: 'configuracoes', component: () => import('@/views/painel/ConfiguracoesView.vue'), meta: { ...app, title: 'Configurações' } },
+    { path: '/configuracoes/:secao?', name: 'configuracoes', component: () => import('@/views/painel/ConfiguracoesView.vue'), props: (r) => ({ secao: r.params.secao || 'perfil' }), meta: { ...app, title: 'Configurações' } },
     { path: '/convite/:codigo', name: 'convite', component: () => import('@/views/turmas/ConviteView.vue'), props: true, meta: { ...app, title: 'Entrar na turma' } },
     {
       path: '/turmas/:id(\\d+)',

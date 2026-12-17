@@ -137,7 +137,7 @@ provide(TURMA_KEY, {
   .turma-page { display: grid; gap: var(--space-6); min-inline-size: 0; }
   .turma-page > * { min-inline-size: 0; }
   .banner {
-    position: relative; display: grid; overflow: hidden; min-block-size: clamp(9.5rem, 16vw, 12.5rem);
+    position: relative; display: grid; overflow: hidden; min-block-size: clamp(11rem, 22vw, 17rem);
     border-radius: var(--radius-sm); color: oklch(97% 0.01 var(--h));
   }
   .trocar-capa {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Configurações: conta (nome), aparência (tema) e sessão. Substitui a antiga página de perfil. */
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import PaginaTopo from '@/components/app/PaginaTopo.vue'
 import UiButton from '@/components/kit/UiButton.vue'
 import UserAvatar from '@/components/kit/UserAvatar.vue'
@@ -16,6 +16,15 @@ import UiSwitch from '@/components/kit/UiSwitch.vue'
 import { avisarNoAparelho, ligarAvisoNoAparelho, suportaAvisoNoAparelho } from '@/composables/avisos'
 import './painel.css'
 
+const props = withDefaults(defineProps<{ secao?: string }>(), { secao: 'perfil' })
+const SECOES = [
+  { id: 'perfil', label: 'Perfil', icon: 'user', texto: 'Foto, capa, nome e o que aparece para as turmas.' },
+  { id: 'notificacoes', label: 'Notificações', icon: 'bell', texto: 'O que avisar, por e-mail e neste aparelho.' },
+  { id: 'acessibilidade', label: 'Acessibilidade', icon: 'eye', texto: 'Tamanho do texto, contraste, movimento e foco.' },
+  { id: 'aparencia', label: 'Aparência', icon: 'palette', texto: 'Tema claro, escuro ou igual ao sistema.' },
+  { id: 'conta', label: 'Conta e segurança', icon: 'shield', texto: 'Senha e sessão.' },
+] as const
+const atual = computed(() => SECOES.find((x) => x.id === props.secao) ?? SECOES[0])
 const auth = useAuthStore()
 const turmas = useTurmasStore()
 const ui = useUiStore()
@@ -89,6 +98,25 @@ const noAparelho = computed({
   },
 })
 
+const TAMANHOS = [
+  { id: 'p', label: 'Menor', amostra: '0.95rem' }, { id: 'm', label: 'Padrão', amostra: '1.15rem' },
+  { id: 'g', label: 'Maior', amostra: '1.35rem' }, { id: 'gg', label: 'Bem maior', amostra: '1.6rem' },
+] as const
+const DENSIDADES = [{ id: 'confortavel', label: 'Confortável', texto: 'Mais respiro' }, { id: 'compacta', label: 'Compacta', texto: 'Mais coisa por tela' }] as const
+const enviandoSenha = ref(false)
+async function trocarSenha() {
+  if (!auth.user) return
+  enviandoSenha.value = true
+  try {
+    await auth.pedirTrocaDeSenha(auth.user.email)
+    toast.show('Link enviado. Confira seu e-mail.')
+  } catch (e) {
+    toast.show(errorMessage(e), 'error')
+  } finally {
+    enviandoSenha.value = false
+  }
+}
+
 function sair() {
   auth.logout()
   turmas.limpar()
@@ -98,9 +126,18 @@ function sair() {
 
 <template>
   <div class="painel conf">
-    <PaginaTopo title="Configurações" text="Sua conta, a aparência da Sala e a sessão." />
+    <PaginaTopo title="Configurações" text="Sua conta, notificações, acessibilidade e aparência." />
 
-    <section class="bloco perfil">
+    <div class="conf-grade">
+    <nav class="conf-nav" aria-label="Seções das configurações">
+      <RouterLink v-for="x in SECOES" :key="x.id" :to="`/configuracoes/${x.id}`" class="conf-link" :aria-current="atual.id === x.id ? 'page' : undefined">
+        <AppIcon :name="x.icon" /><span>{{ x.label }}</span>
+      </RouterLink>
+    </nav>
+    <div class="conf-conteudo">
+    <header class="conf-cab"><h2 class="conf-titulo">{{ atual.label }}</h2><p class="muted">{{ atual.texto }}</p></header>
+
+    <section v-if="atual.id === 'perfil'" class="bloco perfil">
       <h2 class="visually-hidden">Perfil</h2>
       <div class="capa" :style="auth.user?.capa ? { backgroundImage: `url(${auth.user.capa})` } : undefined" :data-vazia="!auth.user?.capa || undefined">
         <div class="capa-acoes">
@@ -144,15 +181,47 @@ function sair() {
       </form>
     </section>
 
-    <section class="bloco">
-      <h2 class="bloco-titulo">Notificações</h2>
+    <section v-if="atual.id === 'notificacoes'" class="bloco">
+      <h3 class="bloco-titulo">Como avisar</h3>
       <UiSwitch v-model="lembretes" label="Lembrete de prazo por e-mail" description="Um e-mail no dia anterior ao prazo das tarefas e provas que você ainda não entregou." />
       <UiSwitch v-if="suportaAvisoNoAparelho" v-model="noAparelho" label="Avisar neste aparelho" description="Notificação do sistema quando sair atividade nova ou um prazo estiver perto. Funciona melhor com a Sala instalada como app." />
       <p v-if="permissaoNegada" class="ui-hint">O navegador está bloqueando as notificações da Sala. Libere no cadeado ao lado do endereço.</p>
     </section>
 
-    <section class="bloco">
-      <h2 class="bloco-titulo">Aparência</h2>
+    <template v-if="atual.id === 'acessibilidade'">
+      <section class="bloco">
+        <h3 class="bloco-titulo">Tamanho do texto</h3>
+        <div class="tamanhos" role="radiogroup" aria-label="Tamanho do texto">
+          <label v-for="t in TAMANHOS" :key="t.id" class="tamanho">
+            <input v-model="ui.a11y.texto" type="radio" name="texto" :value="t.id" class="visually-hidden" />
+            <span class="tamanho-aa" :style="{ fontSize: t.amostra }" aria-hidden="true">Aa</span>
+            <span class="tamanho-nome">{{ t.label }}</span>
+          </label>
+        </div>
+        <p class="ui-hint">Muda o texto e o espaço de toda a Sala, só neste aparelho.</p>
+      </section>
+      <section class="bloco">
+        <h3 class="bloco-titulo">Leitura e foco</h3>
+        <UiSwitch v-model="ui.a11y.contraste" label="Contraste alto" description="Textos secundários e linhas mais fortes." />
+        <UiSwitch v-model="ui.a11y.espacamento" label="Mais espaço entre letras e linhas" description="Ajuda quem tem dislexia ou cansa a vista lendo." />
+        <UiSwitch v-model="ui.a11y.sublinharLinks" label="Sublinhar links" description="Para saber o que é clicável sem depender da cor." />
+        <UiSwitch v-model="ui.a11y.focoForte" label="Contorno de foco reforçado" description="Para quem navega pelo teclado (Tab)." />
+        <UiSwitch v-model="ui.a11y.semMovimento" label="Reduzir movimento" description="Tira animações e transições." />
+      </section>
+      <section class="bloco">
+        <h3 class="bloco-titulo">Densidade</h3>
+        <div class="tamanhos" role="radiogroup" aria-label="Densidade">
+          <label v-for="d in DENSIDADES" :key="d.id" class="tamanho">
+            <input v-model="ui.a11y.densidade" type="radio" name="densidade" :value="d.id" class="visually-hidden" />
+            <span class="tamanho-nome">{{ d.label }}</span><span class="ui-hint">{{ d.texto }}</span>
+          </label>
+        </div>
+        <div><UiButton label="Voltar ao padrão" icon="refresh" variant="ghost" @click="ui.restaurarAcessibilidade()" /></div>
+      </section>
+    </template>
+
+    <section v-if="atual.id === 'aparencia'" class="bloco">
+      <h3 class="bloco-titulo">Tema</h3>
       <p class="muted">Escolha o tema da área logada e do site.</p>
       <div class="temas" role="radiogroup" aria-label="Tema">
         <label v-for="t in temas" :key="t.id" class="tema" :data-tema="t.id">
@@ -163,17 +232,45 @@ function sair() {
       </div>
     </section>
 
-    <section class="bloco">
-      <h2 class="bloco-titulo">Sessão</h2>
-      <p class="muted">Sair desconecta a sua conta deste navegador.</p>
-      <div><UiButton label="Sair da conta" icon="logout" variant="danger" @click="sair" /></div>
-    </section>
+    <template v-if="atual.id === 'conta'">
+      <section class="bloco">
+        <h3 class="bloco-titulo">Senha</h3>
+        <p class="muted">Mandamos um link para <strong>{{ auth.user?.email }}</strong> para você criar uma senha nova.</p>
+        <div><UiButton label="Enviar link para trocar a senha" icon="key" :loading="enviandoSenha" @click="trocarSenha" /></div>
+      </section>
+      <section class="bloco">
+        <h3 class="bloco-titulo">Sessão</h3>
+        <p class="muted">Sair desconecta a sua conta deste navegador.</p>
+        <div><UiButton label="Sair da conta" icon="logout" variant="danger" @click="sair" /></div>
+      </section>
+    </template>
+    </div>
+    </div>
   </div>
 </template>
 
 <style scoped>
 @layer components {
-  .conf { max-inline-size: 46rem; gap: var(--space-6); }
+  .conf { gap: var(--space-6); }
+  .conf-grade { display: grid; gap: var(--space-6); }
+  @media (width >= 60rem) { .conf-grade { grid-template-columns: 15rem minmax(0, 46rem); align-items: start; } }
+  .conf-nav { display: flex; gap: var(--space-1); overflow-x: auto; scrollbar-width: none; }
+  @media (width >= 60rem) { .conf-nav { position: sticky; inset-block-start: calc(var(--topbar-h) + var(--space-4)); flex-direction: column; } }
+  .conf-link {
+    display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm);
+    color: var(--color-text-muted); font-weight: 600; font-size: var(--text-sm); text-decoration: none; white-space: nowrap;
+  }
+  @media (hover: hover) { .conf-link:hover { background: var(--color-surface); color: var(--color-text); } }
+  .conf-link[aria-current="page"] { background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text); }
+  .conf-conteudo { display: grid; gap: var(--space-4); min-inline-size: 0; }
+  .conf-cab { display: grid; gap: var(--space-1); }
+  .conf-titulo { font-size: var(--text-xl); letter-spacing: -0.03em; }
+  .tamanhos { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--space-2); }
+  .tamanho { display: grid; justify-items: start; gap: var(--space-1); padding: var(--space-3); border: var(--line); border-radius: var(--radius-sm); cursor: pointer; }
+  .tamanho:has(:checked) { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent); }
+  .tamanho:has(:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  .tamanho-aa { font-family: var(--font-display); font-weight: 700; line-height: 1; }
+  .tamanho-nome { font-size: var(--text-sm); font-weight: 600; }
   .bloco { display: grid; gap: var(--space-4); padding: var(--space-6); border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); }
   .bloco-titulo { font-size: var(--text-lg); letter-spacing: -0.03em; }
   .perfil { padding-block-start: 0; overflow: hidden; }

@@ -1,0 +1,26 @@
+/* Preferências de acessibilidade (Configurações > Acessibilidade). Aplicadas como atributos no <html>. */
+@layer utilities {
+  html[data-texto="p"] { font-size: 93.75%; }
+  html[data-texto="g"] { font-size: 112.5%; }
+  html[data-texto="gg"] { font-size: 125%; }
+
+  html[data-contraste] {
+    --color-text-muted: color-mix(in oklab, var(--color-text) 88%, var(--color-bg));
+    --color-line: color-mix(in oklab, var(--color-text) 45%, var(--color-bg));
+    --line: 1px solid var(--color-line);
+  }
+
+  html[data-sem-movimento] *, html[data-sem-movimento] *::before, html[data-sem-movimento] *::after {
+    animation-duration: 0.001ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important; scroll-behavior: auto !important;
+  }
+
+  html[data-sublinhar-links] a:not([class*="btn"]):not([role="tab"]) { text-decoration: underline; text-underline-offset: 0.2em; }
+
+  html[data-espacamento] body { letter-spacing: 0.02em; word-spacing: 0.08em; }
+  html[data-espacamento] p, html[data-espacamento] li { line-height: 1.8; }
+
+  html[data-foco-forte] :focus-visible { outline: 3px solid var(--color-focus) !important; outline-offset: 3px !important; box-shadow: 0 0 0 6px color-mix(in oklab, var(--color-focus) 30%, transparent) !important; }
+
+  html[data-densidade="compacta"] { --space-6: 1.1rem; --space-8: 1.5rem; --card-pad: 0.9rem; }
+}

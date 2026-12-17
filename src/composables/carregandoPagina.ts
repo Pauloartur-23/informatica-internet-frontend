@@ -9,8 +9,8 @@ import type { Router } from 'vue-router'
 export const carregando = ref(true)
 export const textoCarregando = ref('')
 
-const MINIMO = 450
-const ATRASO_NO_PAINEL = 220
+const MINIMO = 120
+const ATRASO_NO_PAINEL = 120
 let desde = 0
 let atraso = 0
 let fim = 0
