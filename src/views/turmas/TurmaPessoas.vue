@@ -8,6 +8,7 @@ import EmptyState from '@/components/kit/EmptyState.vue'
 import UiButton from '@/components/kit/UiButton.vue'
 import ApiStatus from '@/components/app/ApiStatus.vue'
 import CodigoTicket from '@/components/turmas/CodigoTicket.vue'
+import ConvidarModal from '@/components/turmas/ConvidarModal.vue'
 import { notasApi, turmasApi, type LinhaNotas, type Matricula } from '@/api/sala'
 import UiBadge from '@/components/kit/UiBadge.vue'
 import { SITUACAO, fmtNota } from '@/composables/notas'
@@ -29,6 +30,7 @@ const pessoas = ref<Matricula[]>([])
 const carregando = ref(true)
 const erro = ref('')
 const busca = ref('')
+const convidando = ref(false)
 const notas = ref(new Map<number, LinhaNotas>())
 const notaMaxima = ref('10')
 
@@ -103,6 +105,8 @@ async function sair() {
   <div class="pessoas">
     <aside class="lado">
       <CodigoTicket v-if="souProfessor" :codigo="turma.codigo" :nome="turma.nome" compact />
+      <UiButton v-if="souProfessor" label="Convidar por e-mail" icon="mail" variant="primary" block @click="convidando = true" />
+      <ConvidarModal v-if="souProfessor" v-model="convidando" :turma-id="turma.id" :turma-nome="turma.nome" :codigo="turma.codigo" />
       <dl class="numeros">
         <div><dt class="label muted">Alunos</dt><dd class="num">{{ carregando ? '—' : totalAlunos }}</dd></div>
         <div><dt class="label muted">Professores</dt><dd class="num">{{ carregando ? '—' : professores.length }}</dd></div>

@@ -17,11 +17,13 @@ import CapaModal from '@/components/atividades/CapaModal.vue'
 import FormatoTexto from '@/components/blocos/FormatoTexto.vue'
 import ImportarQuestoes from '@/components/banco/ImportarQuestoes.vue'
 import EscolherDoBanco from '@/components/banco/EscolherDoBanco.vue'
-import { atividadesApi, notasApi, turmasApi, type Criterio, type Periodo, type Atividade, type AtividadeInput, type Bloco, type TipoAtividade, type Turma } from '@/api/sala'
+import { atividadesApi, notasApi, turmasApi, type Criterio, type Periodo, type Atividade, type AtividadeInput, type Bloco, type TipoAtividade, type FormatoAtividade, type Turma } from '@/api/sala'
 import { errorMessage } from '@/api/errors'
 import { BLOCOS, FORMATAVEIS, GRUPOS, chaveLocal, infoBloco, novoBloco, numerarQuestoes, type TipoBloco } from '@/composables/blocos'
-import { tipoLabel } from '@/composables/turma'
-import { MODELOS, blocosDoModelo, type Modelo } from '@/composables/modelos'
+import { formatoLabel, tipoLabel } from '@/composables/turma'
+import type { IconName } from '@/components/kit/icons'
+import { blocosDoModelo, type Modelo } from '@/composables/modelos'
+import ModelosGaleria from '@/components/atividades/ModelosGaleria.vue'
 import { deInputLocal, paraInputLocal } from '@/composables/format'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
@@ -42,6 +44,9 @@ const previa = ref(false)
 
 const form = reactive({
   tipo: (props.tipoInicial ?? null) as TipoAtividade | null,
+  formato: 'padrao' as FormatoAtividade,
+  inicio_em: '',
+  duracao: 50 as string | number,
   titulo: '',
   descricao: '',
   topico: '',
@@ -78,7 +83,7 @@ async function carregar() {
     if (a) {
       original.value = a
       Object.assign(form, {
-        tipo: a.tipo, titulo: a.titulo, descricao: a.descricao, topico: a.topico,
+        tipo: a.tipo, formato: a.formato ?? 'padrao', inicio_em: paraInputLocal(a.inicio_em), duracao: a.duracao ?? 50, titulo: a.titulo, descricao: a.descricao, topico: a.topico,
         prazo: paraInputLocal(a.prazo), publicar_em: paraInputLocal(a.publicar_em),
         pontos: a.pontos ?? '', tempo_limite: a.tempo_limite ?? '', tentativas: a.tentativas,
         embaralhar: a.embaralhar, sortear: a.sortear ?? '', periodo: a.periodo ?? null, rubrica: structuredClone(a.rubrica ?? []), mostrar_resultado: a.mostrar_resultado, fixada: a.fixada, capa: a.capa ?? '',
@@ -98,9 +103,17 @@ async function carregar() {
 }
 watch(() => [props.turmaId, props.atividadeId], carregar, { immediate: true })
 
-function aplicarPadroes(tipo: TipoAtividade) {
+function aplicarPadroes(tipo: TipoAtividade, formato: FormatoAtividade = 'padrao') {
   form.tipo = tipo
-  if (tipo === 'prova') {
+  form.formato = formato
+  if (formato === 'videoaula' && !blocos.value.length) blocos.value = [novoBloco('video'), novoBloco('summary'), novoBloco('spoiler')]
+  if (formato === 'aula_ao_vivo' && !blocos.value.length) blocos.value = [novoBloco('objectives'), novoBloco('text')]
+  if (formato === 'prova_ao_vivo' && !blocos.value.length) {
+    blocos.value = [novoBloco('question'), novoBloco('question'), novoBloco('question')]
+  }
+  if (formato === 'prova_ao_vivo') {
+    Object.assign(form, { pontos: '', tempo_limite: '', tentativas: 1, embaralhar: false, mostrar_resultado: 'imediato' })
+  } else if (tipo === 'prova') {
     Object.assign(form, { pontos: 10, tempo_limite: 40, tentativas: 1, embaralhar: true, mostrar_resultado: 'apos_prazo' })
     if (!blocos.value.length) blocos.value = [novoBloco('question')]
   } else if (tipo === 'tarefa') {
@@ -114,7 +127,7 @@ function aplicarPadroes(tipo: TipoAtividade) {
   zerarHistorico()
 }
 function usarModelo(m: Modelo) {
-  aplicarPadroes(m.tipo)
+  aplicarPadroes(m.tipo, m.formato ?? 'padrao')
   blocos.value = blocosDoModelo(m)
   if (!form.titulo) form.titulo = m.nome
   zerarHistorico()
@@ -329,6 +342,10 @@ const problemas = computed(() => {
     }
   })
   if (form.tipo === 'prova' && !numeros.value.size) lista.push('Uma prova precisa de pelo menos uma questão.')
+  if (form.formato === 'aula_ao_vivo' && !form.inicio_em) lista.push('Escolha o dia e a hora da aula ao vivo.')
+  if (form.formato === 'prova_ao_vivo' && blocos.value.some((b) => b.tipo === 'question' && !['multipla_escolha', 'verdadeiro_falso'].includes(String(b.dados.modo)))) {
+    lista.push('Na prova ao vivo, use só questões de múltipla escolha ou verdadeiro ou falso.')
+  }
   return lista
 })
 
@@ -337,6 +354,9 @@ function payload(status: Atividade['status']): AtividadeInput {
   return {
     turma: props.turmaId,
     tipo: form.tipo!,
+    formato: form.formato,
+    inicio_em: form.formato === 'aula_ao_vivo' ? deInputLocal(form.inicio_em) : null,
+    duracao: form.formato === 'aula_ao_vivo' ? num(form.duracao) : null,
     titulo: form.titulo.trim(),
     descricao: form.descricao,
     topico: form.topico.trim(),
@@ -395,11 +415,18 @@ onBeforeRouteLeave(async () => {
 })
 
 const publicada = computed(() => original.value?.status === 'publicada')
+const rotuloCabeca = computed(() => {
+  const f = form.formato !== 'padrao' ? formatoLabel[form.formato] : tipoLabel[form.tipo!]
+  return original.value ? f : `${f === 'Material' ? 'Novo' : 'Nova'} ${f.toLowerCase()}`
+})
 const voltar = computed(() => (original.value ? `/turmas/${props.turmaId}/atividades/${original.value.id}` : `/turmas/${props.turmaId}/atividades`))
-const tipos: { id: TipoAtividade; titulo: string; texto: string; icone: 'book' | 'edit' | 'checkSquare' }[] = [
-  { id: 'material', titulo: 'Material', texto: 'Aula, apostila, vídeo, links. Só para ler e estudar.', icone: 'book' },
-  { id: 'tarefa', titulo: 'Tarefa', texto: 'Exercícios com prazo. O aluno responde, anexa arquivos e você corrige.', icone: 'edit' },
-  { id: 'prova', titulo: 'Prova', texto: 'Questões escondidas até começar, cronômetro e correção automática.', icone: 'checkSquare' },
+const tipos: { id: TipoAtividade; formato: FormatoAtividade; titulo: string; texto: string; icone: IconName }[] = [
+  { id: 'material', formato: 'padrao', titulo: 'Material', texto: 'Aula, apostila, links e imagens. Para ler e estudar.', icone: 'book' },
+  { id: 'tarefa', formato: 'padrao', titulo: 'Tarefa', texto: 'Exercícios com prazo. O aluno responde, anexa arquivos e você corrige.', icone: 'edit' },
+  { id: 'prova', formato: 'padrao', titulo: 'Prova', texto: 'O aluno abre, responde no tempo dele e a nota sai na hora.', icone: 'checkSquare' },
+  { id: 'material', formato: 'videoaula', titulo: 'Videoaula', texto: 'Um vídeo no centro, com resumo e perguntas para conferir.', icone: 'play' },
+  { id: 'material', formato: 'aula_ao_vivo', titulo: 'Aula ao vivo', texto: 'Videochamada no próprio site em dia e hora marcados.', icone: 'video' },
+  { id: 'prova', formato: 'prova_ao_vivo', titulo: 'Prova ao vivo', texto: 'Você projeta as perguntas e a turma responde pelo celular.', icone: 'zap' },
 ]
 const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', 'pdf', 'code', 'terminal', 'list']
 </script>
@@ -414,26 +441,14 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
       <RouterLink :to="voltar" class="voltar"><AppIcon name="arrowLeft" /> {{ turma?.nome }}</RouterLink>
       <h1 id="escolher-titulo" class="escolher-titulo">O que você vai lançar?</h1>
       <div class="tipos">
-        <button v-for="(t, i) in tipos" :key="t.id" type="button" class="tipo" :data-tipo="t.id" @click="aplicarPadroes(t.id)">
+        <button v-for="(t, i) in tipos" :key="t.titulo" type="button" class="tipo" :data-tipo="t.id" @click="aplicarPadroes(t.id, t.formato)">
           <span class="tipo-n" aria-hidden="true">{{ String(i + 1).padStart(2, '0') }}</span>
           <span class="tipo-ico" aria-hidden="true"><AppIcon :name="t.icone" /></span>
           <strong>{{ t.titulo }}</strong>
           <span class="muted">{{ t.texto }}</span>
         </button>
       </div>
-      <section class="modelos" aria-labelledby="modelos-titulo">
-        <h2 id="modelos-titulo" class="label muted">Ou comece de um modelo pronto</h2>
-        <div class="modelos-grade">
-          <button v-for="m in MODELOS" :key="m.id" type="button" class="modelo" @click="usarModelo(m)">
-            <span class="modelo-ico" aria-hidden="true"><AppIcon :name="m.icone" /></span>
-            <span class="modelo-texto">
-              <strong>{{ m.nome }}</strong>
-              <span class="muted">{{ m.desc }}</span>
-            </span>
-            <span class="modelo-tipo label">{{ tipoLabel[m.tipo] }} · {{ m.partes.length }} blocos</span>
-          </button>
-        </div>
-      </section>
+      <ModelosGaleria class="modelos" @usar="usarModelo" />
     </section>
 
     <template v-else>
@@ -464,7 +479,7 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
             </div>
             <div class="cabeca-dentro">
               <div class="cabeca-linha">
-                <p class="label accent">{{ original ? tipoLabel[form.tipo] : form.tipo === 'material' ? 'Novo material' : form.tipo === 'tarefa' ? 'Nova tarefa' : 'Nova prova' }}</p>
+                <p class="label accent">{{ rotuloCabeca }}</p>
                 <button v-if="!form.capa" type="button" class="add-capa" @click.stop="capaAberta = true"><AppIcon name="image" /> Adicionar capa</button>
               </div>
               <textarea
@@ -543,6 +558,22 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
         </main>
 
         <aside class="lateral" aria-label="Ajustes da atividade">
+          <section v-if="form.formato === 'aula_ao_vivo'" class="painel painel-destaque">
+            <h2 class="painel-titulo">Aula ao vivo</h2>
+            <label class="ui-field">
+              <span class="ui-label">Começa em</span>
+              <input v-model="form.inicio_em" class="ui-input" type="datetime-local" :aria-invalid="tentouSalvar && !form.inicio_em" />
+            </label>
+            <label class="ui-field">
+              <span class="ui-label">Duração</span>
+              <span class="com-sufixo"><input v-model="form.duracao" class="ui-input" type="number" min="10" max="300" step="5" /><span class="sufixo">min</span></span>
+            </label>
+            <p class="dica">A chamada acontece aqui no site, com câmera, tela compartilhada, mão levantada e chat. A turma recebe o aviso e o horário entra na agenda.</p>
+          </section>
+          <section v-if="form.formato === 'prova_ao_vivo'" class="painel painel-destaque">
+            <h2 class="painel-titulo">Prova ao vivo</h2>
+            <p class="dica">Na hora da aula, abra a prova e clique em "Começar ao vivo". As perguntas aparecem na sua tela, cada aluno responde pelo celular e o placar sai no fim. Use questões de múltipla escolha ou verdadeiro ou falso.</p>
+          </section>
           <section class="painel">
             <h2 class="painel-titulo">Organização</h2>
             <label class="ui-field">
@@ -557,7 +588,7 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
             </label>
           </section>
 
-          <section v-if="form.tipo !== 'material'" class="painel">
+          <section v-if="form.tipo !== 'material' && form.formato !== 'prova_ao_vivo'" class="painel">
             <h2 class="painel-titulo">{{ form.tipo === 'prova' ? 'Regras da prova' : 'Entrega' }}</h2>
             <label class="ui-field">
               <span class="ui-label">{{ form.tipo === 'prova' ? 'Fecha em' : 'Prazo' }}</span>
@@ -600,7 +631,7 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
             </label>
           </section>
 
-          <section v-if="form.tipo !== 'material'" class="painel">
+          <section v-if="form.tipo !== 'material' && form.formato !== 'prova_ao_vivo'" class="painel">
             <h2 class="painel-titulo">Rubrica</h2>
             <p v-if="!form.rubrica.length" class="dica">Critérios com níveis para corrigir trabalhos abertos com o mesmo peso para todos.</p>
             <div v-for="(c, i) in form.rubrica" :key="i" class="rub">
@@ -661,29 +692,19 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
   .rub-x { display: grid; place-items: center; inline-size: 1.8rem; aspect-ratio: 1; border: 0; background: none; color: var(--color-text-muted); }
   .rub-x:disabled { opacity: 0.3; }
   .rub-mais { justify-self: start; display: inline-flex; align-items: center; gap: var(--space-1); border: 0; background: none; color: var(--color-accent-text); font-weight: 600; font-size: var(--text-sm); }
-  .modelos { display: grid; gap: var(--space-3); }
-  .modelos-grade { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
-  .modelo {
-    display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); align-content: start; padding: var(--space-4);
-    border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); text-align: start;
-    transition: border-color var(--dur-fast) var(--ease-ui), transform var(--dur-fast) var(--ease-ui);
-  }
-  @media (hover: hover) { .modelo:hover { border-color: var(--color-accent); transform: translateY(-2px); } }
-  .modelo-ico { grid-row: span 2; display: grid; place-items: center; inline-size: 2.4rem; aspect-ratio: 1; border-radius: var(--radius-sm); background: var(--color-surface-2); color: var(--color-accent-text); }
-  .modelo-texto { display: grid; gap: 2px; font-size: var(--text-sm); }
-  .modelo-texto strong { font-size: var(--text-md); }
-  .modelo-tipo { grid-column: 2; color: var(--color-text-muted); font-size: var(--text-xs); }
+  .modelos { padding-block-start: var(--space-8); border-block-start: var(--line); }
   .hist { display: inline-flex; gap: 2px; }
   .escolher-titulo { font-size: clamp(2.2rem, 1.4rem + 3vw, 3.8rem); letter-spacing: -0.045em; line-height: 0.95; }
-  .tipos { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+  .tipos { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+  @media (min-width: 64rem) { .tipos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .tipo {
-    position: relative; display: grid; gap: var(--space-3); align-content: start; padding: var(--space-6); min-block-size: 15rem; text-align: start;
+    position: relative; display: grid; gap: var(--space-3); align-content: start; padding: var(--space-6); min-block-size: 12rem; text-align: start;
     border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface);
     transition: border-color var(--dur-fast) var(--ease-ui), translate var(--dur-base) var(--ease-soft);
   }
   @media (hover: hover) { .tipo:hover { border-color: var(--color-accent); translate: 0 -3px; } }
   .tipo strong { font: 700 var(--text-xl) / 1 var(--font-display); letter-spacing: -0.03em; margin-block-start: auto; }
-  .tipo-n { position: absolute; inset: var(--space-4) var(--space-6) auto auto; font: italic 400 var(--text-xl) / 1 var(--font-serif); color: var(--color-text-muted); opacity: 0.5; }
+  .tipo-n { position: absolute; inset: var(--space-4) var(--space-6) auto auto; font: 500 var(--text-xs) / 1 var(--font-mono); color: var(--color-text-muted); }
   .tipo-ico { display: grid; place-items: center; inline-size: 3rem; aspect-ratio: 1; border-radius: var(--radius-md); background: var(--color-surface-2); }
   .tipo[data-tipo="prova"] .tipo-ico { background: color-mix(in oklch, var(--color-accent) 20%, transparent); color: var(--color-accent-text); }
 
@@ -778,6 +799,8 @@ const rapidos: TipoBloco[] = ['question', 'heading', 'text', 'image', 'video', '
   .lateral { display: grid; gap: var(--space-4); }
   .painel { display: grid; gap: var(--space-4); padding: var(--space-6); border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); }
   .painel-titulo { font: 600 var(--text-xs) / 1 var(--font-mono); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-muted); }
+  .painel-destaque { border-inline-start: 3px solid var(--color-accent); }
+  .painel-destaque .painel-titulo { color: var(--color-accent-text); }
   .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
   .dica { color: var(--color-text-muted); font-size: var(--text-xs); }
   .com-sufixo { position: relative; display: block; }

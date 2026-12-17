@@ -77,6 +77,7 @@ export const router = createRouter({
       children: [
         { path: '', name: 'turma', component: () => import('@/views/turmas/TurmaMural.vue'), meta: { ...app, title: 'Mural' } },
         { path: 'atividades', name: 'turma-atividades', component: () => import('@/views/turmas/TurmaAtividades.vue'), meta: { ...app, title: 'Atividades' } },
+        { path: 'grupo', name: 'turma-grupo', component: () => import('@/views/turmas/TurmaGrupo.vue'), meta: { ...app, title: 'Grupo' } },
         { path: 'trilhas', name: 'turma-trilhas', component: () => import('@/views/turmas/TurmaTrilhas.vue'), meta: { ...app, title: 'Trilhas' } },
         { path: 'notas', name: 'turma-notas', component: () => import('@/views/turmas/TurmaNotas.vue'), meta: { ...app, title: 'Notas' } },
         { path: 'pessoas', name: 'turma-pessoas', component: () => import('@/views/turmas/TurmaPessoas.vue'), meta: { ...app, title: 'Pessoas' } },
@@ -108,6 +109,7 @@ export const router = createRouter({
 
     // Telas de sistema
     { path: '/certificado/:codigo', name: 'certificado', component: () => import('@/views/CertificadoView.vue'), props: true, meta: { title: 'Certificado', layout: 'bare' } },
+    { path: '/chamada/:id(\\d+)', name: 'chamada', component: () => import('@/views/ChamadaView.vue'), props: (r) => ({ id: Number(r.params.id) }), meta: { title: 'Chamada', layout: 'bare', requiresAuth: true } },
     { path: '/aovivo/:id(\\d+)', name: 'aovivo', component: () => import('@/views/AoVivoView.vue'), props: (r) => ({ id: Number(r.params.id) }), meta: { title: 'Quiz ao vivo', layout: 'bare', requiresAuth: true } },
     { path: '/403', name: '403', component: () => import('@/views/system/ForbiddenView.vue'), meta: { title: 'Sem permissão', layout: 'bare' } },
     { path: '/500', name: '500', component: () => import('@/views/system/ServerErrorView.vue'), meta: { title: 'Erro no servidor', layout: 'bare' } },

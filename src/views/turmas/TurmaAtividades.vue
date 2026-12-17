@@ -10,7 +10,7 @@ import AppIcon from '@/components/kit/AppIcon.vue'
 import ApiStatus from '@/components/app/ApiStatus.vue'
 import { atividadesApi, type Atividade, type TipoAtividade } from '@/api/sala'
 import { errorMessage } from '@/api/errors'
-import { TURMA_KEY, statusLabel, tipoLabel } from '@/composables/turma'
+import { TURMA_KEY, statusLabel, tipoLabel, nomeAtividade } from '@/composables/turma'
 import { dateAndTime } from '@/composables/format'
 
 const { turma, souProfessor } = inject(TURMA_KEY)!
@@ -82,7 +82,7 @@ import { foiLido, sincronizarLeituras } from '@/composables/leitura'
             <span class="texto">
               <strong class="titulo">{{ a.titulo }}</strong>
               <span class="meta muted">
-                <span>{{ tipoLabel[a.tipo] }}</span>
+                <span>{{ nomeAtividade(a) }}</span>
                 <span v-if="a.total_questoes">{{ a.total_questoes }} {{ a.total_questoes === 1 ? 'questão' : 'questões' }}</span>
                 <span v-if="a.tempo_limite">{{ a.tempo_limite }} min</span>
                 <span v-if="a.prazo">Prazo {{ dateAndTime(a.prazo) }}</span>

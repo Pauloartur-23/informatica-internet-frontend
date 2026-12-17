@@ -9,13 +9,23 @@ export type TipoBloco =
   | 'list' | 'steps' | 'checklist' | 'table' | 'accordion' | 'divider'
   | 'alert' | 'link' | 'links' | 'question'
   | 'audio' | 'image_text' | 'flashcards' | 'timeline' | 'glossary' | 'compare' | 'button'
+  | TipoExtra
 
-export type GrupoBloco = 'texto' | 'codigo' | 'midia' | 'estrutura' | 'interativo'
+/** Blocos didáticos mais novos; o formulário e a exibição ficam em BlocoEditorExtra/BlocoViewExtra. */
+export const EXTRAS = [
+  'summary', 'objectives', 'definition', 'formula', 'highlight', 'tabs', 'columns', 'cards',
+  'stats', 'faq', 'spoiler', 'person', 'mindmap', 'countdown', 'map', 'practice',
+] as const
+export type TipoExtra = (typeof EXTRAS)[number]
+export const ehExtra = (t: string): t is TipoExtra => (EXTRAS as readonly string[]).includes(t)
+
+export type GrupoBloco = 'texto' | 'codigo' | 'midia' | 'estrutura' | 'interativo' | 'didatico'
 
 export interface InfoBloco { tipo: TipoBloco; nome: string; desc: string; icone: IconName; grupo: GrupoBloco }
 
 export const GRUPOS: { id: GrupoBloco; nome: string }[] = [
   { id: 'interativo', nome: 'Questões e destaques' },
+  { id: 'didatico', nome: 'Para explicar' },
   { id: 'texto', nome: 'Texto' },
   { id: 'midia', nome: 'Mídia' },
   { id: 'estrutura', nome: 'Estrutura' },
@@ -29,6 +39,22 @@ export const BLOCOS: InfoBloco[] = [
   { tipo: 'button', nome: 'Botão', desc: 'Um botão grande que leva a um link', icone: 'mousePointer', grupo: 'interativo' },
   { tipo: 'flashcards', nome: 'Cartões de estudo', desc: 'Pergunta na frente, resposta atrás', icone: 'layers', grupo: 'interativo' },
   { tipo: 'links', nome: 'Referências', desc: 'Vários links externos', icone: 'globe', grupo: 'interativo' },
+  { tipo: 'summary', nome: 'Resumo', desc: 'Os pontos principais em poucas linhas', icone: 'list', grupo: 'didatico' },
+  { tipo: 'objectives', nome: 'Objetivos', desc: 'O que o aluno vai aprender', icone: 'target', grupo: 'didatico' },
+  { tipo: 'definition', nome: 'Definição', desc: 'Um conceito, o que é e um exemplo', icone: 'book', grupo: 'didatico' },
+  { tipo: 'formula', nome: 'Fórmula', desc: 'Expressão grande com o significado de cada símbolo', icone: 'hash', grupo: 'didatico' },
+  { tipo: 'highlight', nome: 'Frase em destaque', desc: 'Uma ideia grande para não esquecer', icone: 'quote', grupo: 'didatico' },
+  { tipo: 'spoiler', nome: 'Resposta escondida', desc: 'Pergunta com a resposta que abre ao clicar', icone: 'eye', grupo: 'didatico' },
+  { tipo: 'faq', nome: 'Perguntas frequentes', desc: 'Dúvidas comuns e as respostas', icone: 'help', grupo: 'didatico' },
+  { tipo: 'practice', nome: 'Atividade prática', desc: 'Objetivo, materiais, passos e o que entregar', icone: 'wrench', grupo: 'didatico' },
+  { tipo: 'mindmap', nome: 'Mapa de ideias', desc: 'Um tema no centro e os ramos em volta', icone: 'folderTree', grupo: 'didatico' },
+  { tipo: 'stats', nome: 'Números', desc: 'Dados em destaque, como 70% ou 1.200', icone: 'chart', grupo: 'didatico' },
+  { tipo: 'person', nome: 'Pessoa', desc: 'Autor, cientista ou convidado com foto', icone: 'user', grupo: 'didatico' },
+  { tipo: 'countdown', nome: 'Contagem regressiva', desc: 'Quanto falta para uma data', icone: 'clock', grupo: 'didatico' },
+  { tipo: 'tabs', nome: 'Abas', desc: 'Conteúdos lado a lado, um de cada vez', icone: 'sidebar', grupo: 'estrutura' },
+  { tipo: 'columns', nome: 'Colunas', desc: 'Duas ou três colunas de texto', icone: 'columns', grupo: 'estrutura' },
+  { tipo: 'cards', nome: 'Cartões', desc: 'Grade de cartões com título, texto e link', icone: 'apps', grupo: 'estrutura' },
+  { tipo: 'map', nome: 'Mapa', desc: 'Um lugar no mapa', icone: 'pin', grupo: 'midia' },
   { tipo: 'text', nome: 'Parágrafo', desc: 'Texto corrido', icone: 'fileText', grupo: 'texto' },
   { tipo: 'heading', nome: 'Título', desc: 'Título de seção', icone: 'heading', grupo: 'texto' },
   { tipo: 'markdown', nome: 'Markdown', desc: 'Texto com negrito, listas e links', icone: 'hash', grupo: 'texto' },
@@ -107,7 +133,7 @@ export const ALINHAMENTOS = [
   { id: 'justify', nome: 'Justificado', icone: 'alignJustify' },
 ] as const satisfies readonly { id: string; nome: string; icone: IconName }[]
 /** Blocos que aceitam fonte, tamanho, negrito, cor e alinhamento. */
-export const FORMATAVEIS: readonly string[] = ['text', 'heading', 'quote', 'list', 'markdown', 'alert', 'steps', 'glossary', 'timeline', 'compare', 'image_text']
+export const FORMATAVEIS: readonly string[] = ['summary', 'objectives', 'definition', 'highlight', 'columns', 'faq', 'text', 'heading', 'quote', 'list', 'markdown', 'alert', 'steps', 'glossary', 'timeline', 'compare', 'image_text']
 
 /** Estilo inline do texto de um bloco: fonte, tamanho, negrito, itálico, sublinhado, cor e alinhamento. */
 export function estiloTexto(dados: Record<string, unknown>, titulo: boolean): Record<string, string> {
@@ -159,6 +185,22 @@ const PADRAO: Record<TipoBloco, () => Record<string, unknown>> = {
   glossary: () => ({ items: [{ termo: '', definicao: '' }] }),
   compare: () => ({ esquerda: { title: '', items: [''] }, direita: { title: '', items: [''] } }),
   button: () => ({ url: '', label: '', desc: '' }),
+  summary: () => ({ title: 'Em resumo', items: ['', ''] }),
+  objectives: () => ({ title: 'Ao final, você vai saber', items: ['', ''] }),
+  definition: () => ({ termo: '', classe: '', definicao: '', exemplo: '' }),
+  formula: () => ({ expressao: '', legenda: '', variaveis: [{ simbolo: '', significado: '' }] }),
+  highlight: () => ({ content: '', author: '' }),
+  tabs: () => ({ tabs: [{ title: 'Aba 1', content: '' }, { title: 'Aba 2', content: '' }] }),
+  columns: () => ({ cols: [{ title: '', content: '' }, { title: '', content: '' }] }),
+  cards: () => ({ items: [{ title: '', desc: '', url: '', imagem: '' }, { title: '', desc: '', url: '', imagem: '' }, { title: '', desc: '', url: '', imagem: '' }] }),
+  stats: () => ({ items: [{ valor: '', rotulo: '' }, { valor: '', rotulo: '' }, { valor: '', rotulo: '' }] }),
+  faq: () => ({ items: [{ pergunta: '', resposta: '' }] }),
+  spoiler: () => ({ pergunta: '', resposta: '', rotulo: 'Ver resposta' }),
+  person: () => ({ nome: '', papel: '', foto: '', bio: '', url: '' }),
+  mindmap: () => ({ centro: '', ramos: [{ title: '', items: [''] }, { title: '', items: [''] }, { title: '', items: [''] }] }),
+  countdown: () => ({ title: '', data: '' }),
+  map: () => ({ local: '', zoom: 15, legenda: '' }),
+  practice: () => ({ title: '', objetivo: '', tempo: '', materiais: [''], passos: [''], entrega: '' }),
   question: () => ({
     enunciado: '', modo: 'multipla_escolha', pontos: 1,
     alternativas: [{ texto: '' }, { texto: '' }, { texto: '' }], correta: 0,

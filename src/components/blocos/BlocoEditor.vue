@@ -4,10 +4,11 @@ import { computed, ref } from 'vue'
 import AppIcon from '@/components/kit/AppIcon.vue'
 import UiButton from '@/components/kit/UiButton.vue'
 import UiSwitch from '@/components/kit/UiSwitch.vue'
+import BlocoEditorExtra from './BlocoEditorExtra.vue'
 import type { Bloco } from '@/api/sala'
 import { arquivosApi } from '@/api/sala'
 import { errorMessage } from '@/api/errors'
-import { LINGUAGENS, MODOS, TIPOS_DESTAQUE, estiloTexto } from '@/composables/blocos'
+import { LINGUAGENS, MODOS, TIPOS_DESTAQUE, ehExtra, estiloTexto } from '@/composables/blocos'
 import { useToast } from '@/composables/useToast'
 
 const props = defineProps<{ bloco: Bloco; atividadeId?: number }>()
@@ -86,6 +87,8 @@ const delColuna = (j: number) => { if ((linhas.value[0]?.length ?? 0) > 1) linha
       <input v-if="ehTitulo" v-model="d.content" class="ui-input titulo" :style="estilo" placeholder="Título da seção" aria-label="Título" />
       <textarea v-else v-model="d.content" class="ui-textarea" :style="estilo" rows="4" placeholder="Escreva o parágrafo…" aria-label="Texto" />
     </template>
+
+    <BlocoEditorExtra v-else-if="ehExtra(bloco.tipo)" :bloco="bloco" :atividade-id="atividadeId" />
 
     <template v-else-if="bloco.tipo === 'pdf'">
       <div class="linha">

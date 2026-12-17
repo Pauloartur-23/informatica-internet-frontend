@@ -1,6 +1,6 @@
 /** Utilidades visuais das turmas: cor (matiz) estável, sem verde, e textos de tipo e status. */
 import type { InjectionKey, Ref } from 'vue'
-import type { StatusAtividade, TipoAtividade, Turma } from '@/api/sala'
+import type { FormatoAtividade, StatusAtividade, TipoAtividade, Turma } from '@/api/sala'
 
 /** Matizes permitidos para as turmas: azuis, roxos, rosas, vermelhos, laranjas e âmbar. Nada de verde. */
 export const MATIZES = [255, 285, 320, 350, 20, 45, 70, 230] as const
@@ -19,6 +19,10 @@ export function siglaTurma(nome: string) {
 }
 
 export const tipoLabel: Record<TipoAtividade, string> = { material: 'Material', tarefa: 'Tarefa', prova: 'Prova' }
+export const formatoLabel: Record<FormatoAtividade, string> = { padrao: '', videoaula: 'Videoaula', aula_ao_vivo: 'Aula ao vivo', prova_ao_vivo: 'Prova ao vivo' }
+/** Nome que aparece para o aluno: o formato quando existe, senão o tipo. */
+export const nomeAtividade = (a: { tipo: TipoAtividade; formato?: FormatoAtividade }) =>
+  (a.formato && a.formato !== 'padrao' ? formatoLabel[a.formato] : tipoLabel[a.tipo])
 export const statusLabel: Record<StatusAtividade, string> = { rascunho: 'Rascunho', publicada: 'Publicada', arquivada: 'Arquivada' }
 
 /** Link de convite que leva direto para a turma (entra depois de logar). */

@@ -11,7 +11,7 @@ import EntrarTurmaModal from '@/components/turmas/EntrarTurmaModal.vue'
 import { RouterLink } from 'vue-router'
 import { useTurmasStore } from '@/stores/turmas'
 import { atividadesApi, type Atividade } from '@/api/sala'
-import { tipoLabel, turmaHue } from '@/composables/turma'
+import { tipoLabel, turmaHue, nomeAtividade } from '@/composables/turma'
 import { dateAndTime, relative } from '@/composables/format'
 import { useAuthStore } from '@/stores/auth'
 import { ilustracaoBoasVindas } from '@/data/desenhos'
@@ -69,7 +69,7 @@ const secoes = computed(() => [
       <ul role="list" class="prazos">
         <li v-for="a in prazos" :key="a.id">
           <RouterLink :to="`/turmas/${a.turma}/atividades/${a.id}`" class="prazo" :style="{ '--h': corDa(a.turma) }">
-            <span class="label prazo-quando">{{ tipoLabel[a.tipo] }} · {{ relative(a.prazo!) }}</span>
+            <span class="label prazo-quando">{{ nomeAtividade(a) }} · {{ relative(a.prazo!) }}</span>
             <strong class="prazo-titulo">{{ a.titulo }}</strong>
             <span class="muted small">{{ a.turma_nome }} · {{ dateAndTime(a.prazo!) }}</span>
           </RouterLink>

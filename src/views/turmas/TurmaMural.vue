@@ -13,7 +13,7 @@ import CodigoTicket from '@/components/turmas/CodigoTicket.vue'
 import ComentariosLista from '@/components/comentarios/ComentariosLista.vue'
 import { arquivosApi, atividadesApi, avisosApi, turmasApi, type Atividade, type Aviso } from '@/api/sala'
 import { errorMessage } from '@/api/errors'
-import { TURMA_KEY, tipoLabel } from '@/composables/turma'
+import { TURMA_KEY, tipoLabel, nomeAtividade } from '@/composables/turma'
 import { bytes, dateAndTime, relative } from '@/composables/format'
 import { useConfirm } from '@/composables/useConfirm'
 import { useToast } from '@/composables/useToast'
@@ -138,7 +138,7 @@ async function apagar(aviso: Aviso) {
         <ul v-else role="list" class="prox-lista">
           <li v-for="a in proximas" :key="a.id">
             <RouterLink :to="`/turmas/${turma.id}/atividades/${a.id}`" class="prox">
-              <span class="label accent">{{ tipoLabel[a.tipo] }} · {{ relative(a.prazo!) }}</span>
+              <span class="label accent">{{ nomeAtividade(a) }} · {{ relative(a.prazo!) }}</span>
               <strong>{{ a.titulo }}</strong>
               <span class="muted small">{{ dateAndTime(a.prazo!) }}</span>
             </RouterLink>

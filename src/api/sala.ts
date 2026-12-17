@@ -3,6 +3,7 @@ import { http, query } from './http'
 
 export type Papel = 'professor' | 'aluno'
 export type TipoAtividade = 'material' | 'tarefa' | 'prova'
+export type FormatoAtividade = 'padrao' | 'videoaula' | 'aula_ao_vivo' | 'prova_ao_vivo'
 export type StatusAtividade = 'rascunho' | 'publicada' | 'arquivada'
 export type QuandoResultado = 'imediato' | 'apos_prazo' | 'manual'
 export type StatusEntrega = 'em_andamento' | 'enviada' | 'devolvida'
@@ -44,6 +45,9 @@ export interface Atividade {
   autor: number | null
   autor_nome: string | null
   tipo: TipoAtividade
+  formato: FormatoAtividade
+  inicio_em: string | null
+  duracao: number | null
   titulo: string
   descricao: string
   capa: string
@@ -267,4 +271,53 @@ export const notificacoesApi = {
   chavePush: () => http.get<{ chave: string }>('/api/notificacoes/push-chave/'),
   inscreverPush: (inscricao: PushSubscriptionJSON) => http.post('/api/notificacoes/push/', inscricao),
   agenda: (novo = false) => http.post<{ url: string }>('/api/notificacoes/agenda/', novo ? { novo: 1 } : {}),
+}
+
+/* Grupo da turma, convites e videochamadas */
+export interface MensagemGrupo {
+  id: number
+  autor: number
+  autor_nome: string
+  autor_foto: string
+  texto: string
+  apagada: boolean
+  responde_a: number | null
+  criado_em: string
+}
+export const conversasApi = {
+  listar: (turma: number, opcoes: { depois?: number; antes?: number; chamada?: number } = {}) =>
+    http.get<MensagemGrupo[]>(`/api/conversas/${query({ turma, ...opcoes })}`),
+  enviar: (turma: number, texto: string, extra: { chamada?: number; responde_a?: number | null } = {}) =>
+    http.post<MensagemGrupo>('/api/conversas/', { turma, texto, ...extra }),
+  apagar: (id: number) => http.del(`/api/conversas/${id}/`),
+  naoLidas: () => http.get<Record<string, number>>('/api/conversas/nao-lidas/'),
+}
+export interface ResultadoConvite { enviados: string[]; nao_cadastrados: string[]; ja_na_turma: string[] }
+export const convitesApi = {
+  enviar: (turma: number, emails: string[]) => http.post<ResultadoConvite>(`/api/turmas/${turma}/convidar/`, { emails }),
+}
+export interface Chamada {
+  id: number
+  turma: number
+  turma_nome: string
+  turma_cor: string
+  atividade: number | null
+  titulo: string
+  iniciada_em: string
+  encerrada_em: string | null
+  ativa: boolean
+  professor: boolean
+  pessoas: number
+}
+export interface PessoaChamada { id: number; nome: string; foto: string; professor: boolean; mao: boolean; microfone: boolean; camera: boolean; tela: boolean; entrou_em: string }
+export interface SinalRecebido { id: number; de: number; tipo: 'offer' | 'answer' | 'ice' | 'renegociar'; dados: Record<string, unknown> }
+export interface EstadoChamada { encerrada: boolean; chamada?: Chamada; eu: number; pessoas: PessoaChamada[]; sinais: SinalRecebido[]; mensagens: MensagemGrupo[] }
+export const chamadasApi = {
+  abertas: (turma?: number) => http.get<Chamada[]>(`/api/chamadas/${query({ turma })}`),
+  obter: (id: number) => http.get<Chamada>(`/api/chamadas/${id}/`),
+  abrir: (dados: { turma?: number; atividade?: number; titulo?: string }) => http.post<Chamada>('/api/chamadas/', dados),
+  sinal: (id: number, corpo: Record<string, unknown>) => http.post<EstadoChamada>(`/api/chamadas/${id}/sinal/`, corpo),
+  sair: (id: number) => http.post(`/api/chamadas/${id}/sair/`, {}),
+  abaixarMao: (id: number, usuario: number) => http.post(`/api/chamadas/${id}/abaixar-mao/`, { usuario }),
+  encerrar: (id: number) => http.post<Chamada>(`/api/chamadas/${id}/encerrar/`, {}),
 }

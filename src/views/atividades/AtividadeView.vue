@@ -14,10 +14,10 @@ import BlocoView from '@/components/blocos/BlocoView.vue'
 import AreaAluno from '@/components/atividades/AreaAluno.vue'
 import ComentariosLista from '@/components/comentarios/ComentariosLista.vue'
 import PainelEntregas from '@/components/atividades/PainelEntregas.vue'
-import { aoVivoApi, atividadesApi, turmasApi, type Atividade, type Turma } from '@/api/sala'
+import { aoVivoApi, atividadesApi, chamadasApi, turmasApi, type Atividade, type Turma } from '@/api/sala'
 import { ApiError, errorMessage } from '@/api/errors'
 import { numerarQuestoes } from '@/composables/blocos'
-import { statusLabel, tipoLabel, turmaHue } from '@/composables/turma'
+import { nomeAtividade, statusLabel, tipoLabel, turmaHue } from '@/composables/turma'
 import { dateAndTime, number, relative } from '@/composables/format'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
@@ -92,14 +92,47 @@ async function abrirAoVivo() {
   }
 }
 
+/* Aula ao vivo: a chamada abre 15 minutos antes do horário e fica aberta enquanto o professor não encerrar */
+const agoraMs = ref(Date.now())
+let tic: number | undefined
+onMounted(() => { tic = window.setInterval(() => (agoraMs.value = Date.now()), 15_000) })
+onBeforeUnmount(() => window.clearInterval(tic))
+const aula = computed(() => {
+  const a = atividade.value
+  if (a?.formato !== 'aula_ao_vivo' || !a.inicio_em) return null
+  const ini = new Date(a.inicio_em).getTime()
+  const fim = ini + (a.duracao ?? 50) * 60_000
+  const abre = ini - 15 * 60_000
+  return { ini, fim, aberta: agoraMs.value >= abre, passou: agoraMs.value > fim, quando: dateAndTime(a.inicio_em), rel: relative(a.inicio_em) }
+})
+const entrandoChamada = ref(false)
+async function entrarNaChamada() {
+  if (!atividade.value) return
+  entrandoChamada.value = true
+  try {
+    let c = souProfessor.value ? null : (await chamadasApi.abertas(props.turmaId)).find((x) => x.atividade === atividade.value!.id) ?? null
+    if (souProfessor.value) c = await chamadasApi.abrir({ atividade: atividade.value.id })
+    if (!c) {
+      toast.show('O professor ainda não abriu a chamada. Você recebe um aviso quando começar.', 'info')
+      return
+    }
+    router.push(`/chamada/${c.id}`)
+  } catch (e) {
+    toast.show(errorMessage(e), 'error')
+  } finally {
+    entrandoChamada.value = false
+  }
+}
+
 /* Adicionar o prazo ao Google Agenda (evento de 30 minutos terminando no prazo) */
 const linkAgenda = computed(() => {
   const a = atividade.value
-  if (!a?.prazo) return ''
+  if (!a?.prazo && !a?.inicio_em) return ''
   const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
-  const fim = new Date(a.prazo)
-  const ini = new Date(+fim - 30 * 60_000)
-  const q = new URLSearchParams({ action: 'TEMPLATE', text: `${tipoLabel[a.tipo]}: ${a.titulo}`, dates: `${fmt(ini)}/${fmt(fim)}`, details: `Prazo na Sala: ${location.origin}/turmas/${a.turma}/atividades/${a.id}` })
+  const aoVivo = a.formato === 'aula_ao_vivo' && a.inicio_em
+  const ini = aoVivo ? new Date(a.inicio_em!) : new Date(+new Date(a.prazo!) - 30 * 60_000)
+  const fim = aoVivo ? new Date(+ini + (a.duracao ?? 50) * 60_000) : new Date(a.prazo!)
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: `${nomeAtividade(a)}: ${a.titulo}`, dates: `${fmt(ini)}/${fmt(fim)}`, details: `${aoVivo ? 'Videochamada' : 'Prazo'} na Sala: ${location.origin}/turmas/${a.turma}/atividades/${a.id}` })
   return `https://calendar.google.com/calendar/render?${q}`
 })
 
@@ -186,7 +219,7 @@ const menu = computed(() => [
         <div class="titulo-linha">
           <div class="titulo-bloco">
             <p class="label eyebrow">
-              <span class="tipo">{{ tipoLabel[atividade.tipo] }}</span>
+              <span class="tipo">{{ nomeAtividade(atividade) }}</span>
               <span v-if="atividade.topico">{{ atividade.topico }}</span>
               <span v-if="atividade.autor_nome">{{ atividade.autor_nome }}</span>
             </p>
@@ -200,7 +233,7 @@ const menu = computed(() => [
           <div v-if="souProfessor" class="acoes">
             <UiBadge v-if="atividade.status !== 'publicada'" :label="statusLabel[atividade.status]" tone="warning" />
             <UiButton v-if="atividade.status === 'rascunho'" label="Publicar" icon="send" variant="primary" @click="publicar" />
-            <UiButton v-if="temObjetivas" label="Quiz ao vivo" icon="play" :loading="abrindoAoVivo" @click="abrirAoVivo" />
+            <UiButton v-if="temObjetivas" :label="atividade.formato === 'prova_ao_vivo' ? 'Começar ao vivo' : 'Quiz ao vivo'" icon="play" :variant="atividade.formato === 'prova_ao_vivo' && atividade.status === 'publicada' ? 'primary' : 'secondary'" :loading="abrindoAoVivo" @click="abrirAoVivo" />
             <UiButton label="Editar" icon="edit" :to="`/turmas/${turmaId}/atividades/${atividade.id}/editar`" />
             <UiDropdown label="Mais ações" icon="more" icon-only :items="menu" />
           </div>
@@ -214,6 +247,27 @@ const menu = computed(() => [
           <div v-if="atividade.tentativas > 1 || atividade.tipo === 'prova'"><dt class="label muted">Tentativas</dt><dd>{{ atividade.tentativas }}</dd></div>
         </dl>
         <p v-if="atividade.descricao" class="descricao">{{ atividade.descricao }}</p>
+
+        <section v-if="aula" class="aula-ao-vivo" :data-aberta="(aula.aberta && !aula.passou) || undefined">
+          <span class="aula-ico" aria-hidden="true"><AppIcon name="video" /></span>
+          <div class="aula-txt">
+            <p class="aula-rot">Aula ao vivo · {{ atividade.duracao ?? 50 }} min</p>
+            <strong>{{ aula.quando }}</strong>
+            <span>{{ aula.passou ? 'Já aconteceu.' : aula.aberta ? 'A sala está aberta.' : `Começa ${aula.rel}. A sala abre 15 minutos antes.` }}</span>
+          </div>
+          <UiButton
+            :label="souProfessor ? 'Abrir a chamada' : 'Entrar na chamada'" icon="arrowRight"
+            :variant="aula.aberta && !aula.passou ? 'primary' : 'secondary'" :disabled="!souProfessor && !aula.aberta" :loading="entrandoChamada" @click="entrarNaChamada"
+          />
+        </section>
+        <section v-if="atividade.formato === 'prova_ao_vivo' && !souProfessor" class="aula-ao-vivo">
+          <span class="aula-ico" aria-hidden="true"><AppIcon name="zap" /></span>
+          <div class="aula-txt">
+            <p class="aula-rot">Prova ao vivo</p>
+            <strong>Acontece na aula, todos juntos</strong>
+            <span>O professor mostra as perguntas na tela e você responde pelo celular. Quando começar, aparece um aviso no topo da turma.</span>
+          </div>
+        </section>
       </header>
 
       <div class="miolo">
@@ -240,7 +294,7 @@ const menu = computed(() => [
           <UiButton :label="lido ? 'Marcar como não lido' : 'Terminei de ler'" :icon="lido ? undefined : 'check'" :variant="lido ? 'ghost' : 'primary'" size="sm" @click="alternarLido" />
         </div>
       </div>
-      <AreaAluno v-else :atividade="atividade" @recarregar="recarregarAtividade" />
+      <AreaAluno v-else-if="atividade.formato !== 'prova_ao_vivo'" :atividade="atividade" @recarregar="recarregarAtividade" />
 
       <section v-if="atividade.status === 'publicada' && aba === 'conteudo'" class="conversas">
         <div class="conversa">
@@ -328,6 +382,12 @@ const menu = computed(() => [
   .fatos dd { margin: 0; font-weight: 600; }
   .fatos [data-passou] dd { color: var(--color-text-muted); text-decoration: line-through; text-decoration-thickness: 1px; }
   .descricao { max-inline-size: var(--measure); color: var(--color-text-muted); white-space: pre-line; }
+  .aula-ao-vivo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-5, 1.25rem); border: var(--line); border-radius: var(--radius-sm); background: var(--color-surface); }
+  .aula-ao-vivo[data-aberta] { border-color: var(--color-accent); }
+  .aula-ico { display: grid; place-items: center; inline-size: 2.75rem; aspect-ratio: 1; border-radius: var(--radius-sm); background: color-mix(in oklch, var(--color-accent) 16%, transparent); color: var(--color-accent-text); }
+  .aula-txt { display: grid; gap: 2px; flex: 1; min-inline-size: 14rem; }
+  .aula-txt span { color: var(--color-text-muted); font-size: var(--text-sm); }
+  .aula-rot { margin: 0; color: var(--color-accent-text); font: 600 var(--text-xs) / 1.2 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; }
   .conteudo { display: grid; gap: var(--space-6); }
   .nota-sigilo { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: color-mix(in oklch, var(--color-accent) 10%, transparent); color: var(--color-text-muted); font-size: var(--text-sm); }
 }

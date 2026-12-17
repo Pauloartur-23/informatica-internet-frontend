@@ -14,7 +14,7 @@ import UiButton from '@/components/kit/UiButton.vue'
 import { atividadesApi, type Atividade, type Entrega } from '@/api/sala'
 import { errorMessage } from '@/api/errors'
 import { useTurmasStore } from '@/stores/turmas'
-import { tipoLabel, turmaHue } from '@/composables/turma'
+import { tipoLabel, turmaHue, nomeAtividade } from '@/composables/turma'
 import { dateAndTime, relative } from '@/composables/format'
 import './painel.css'
 
@@ -101,7 +101,7 @@ function detalhe(i: Item) {
           <span class="item-ico" aria-hidden="true"><AppIcon :name="i.a.tipo === 'prova' ? 'checkSquare' : 'fileText'" /></span>
           <span class="item-texto">
             <strong>{{ i.a.titulo }}</strong>
-            <span>{{ tipoLabel[i.a.tipo] }} · {{ i.a.turma_nome }}<template v-if="i.a.prazo"> · {{ dateAndTime(i.a.prazo) }}</template></span>
+            <span>{{ nomeAtividade(i.a) }} · {{ i.a.turma_nome }}<template v-if="i.a.prazo"> · {{ dateAndTime(i.a.prazo) }}</template></span>
           </span>
           <span class="item-estado">{{ detalhe(i) }}</span>
         </RouterLink>

@@ -5,8 +5,9 @@
  */
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/kit/AppIcon.vue'
+import BlocoViewExtra from './BlocoViewExtra.vue'
 import type { Bloco } from '@/api/sala'
-import { TIPOS_DESTAQUE, estiloTexto, nomeModo, urlSegura, videoEmbed } from '@/composables/blocos'
+import { TIPOS_DESTAQUE, ehExtra, estiloTexto, nomeModo, urlSegura, videoEmbed } from '@/composables/blocos'
 import { renderMarkdown } from '@/composables/markdown'
 
 const props = defineProps<{
@@ -108,6 +109,7 @@ const pontos = computed(() => Number(d.value.pontos ?? 1))
   <p v-if="bloco.tipo === 'text'" class="b-text" :style="estilo">{{ d.content }}</p>
   <component :is="nivel" v-else-if="bloco.tipo === 'heading'" :id="bloco.id ? `sec-${bloco.id}` : undefined" class="b-heading" :data-level="nivel" :style="estilo">{{ d.content }}</component>
   <!-- eslint-disable-next-line vue/no-v-html -- renderMarkdown escapa o HTML antes -->
+  <BlocoViewExtra v-else-if="ehExtra(bloco.tipo)" :bloco="bloco" />
   <div v-else-if="bloco.tipo === 'markdown'" class="b-md prose" :style="estilo" v-html="md" />
   <figure v-else-if="bloco.tipo === 'quote'" class="b-quote">
     <blockquote :style="estilo">{{ d.content }}</blockquote>

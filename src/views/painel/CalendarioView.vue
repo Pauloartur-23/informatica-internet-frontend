@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Calendário do mês com os prazos de tarefas e provas de todas as turmas. */
+/** Calendário do mês com os prazos de tarefas e provas e as aulas ao vivo de todas as turmas. */
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import PaginaTopo from '@/components/app/PaginaTopo.vue'
@@ -10,7 +10,7 @@ import SkeletonBlock from '@/components/kit/SkeletonBlock.vue'
 import { atividadesApi, type Atividade } from '@/api/sala'
 import { errorMessage } from '@/api/errors'
 import { useTurmasStore } from '@/stores/turmas'
-import { tipoLabel, turmaHue } from '@/composables/turma'
+import { tipoLabel, turmaHue, nomeAtividade } from '@/composables/turma'
 import { clock } from '@/composables/format'
 import { useToast } from '@/composables/useToast'
 import './painel.css'
@@ -24,7 +24,11 @@ async function carregar() {
   erro.value = ''
   try {
     turmas.carregar()
-    atividades.value = (await atividadesApi.listar({ status: 'publicada' })).filter((a) => a.prazo && a.tipo !== 'material')
+    // Aula ao vivo entra no dia e hora em que começa; o resto, pelo prazo.
+    atividades.value = (await atividadesApi.listar({ status: 'publicada' })).flatMap((a) => {
+      if (a.formato === 'aula_ao_vivo' && a.inicio_em) return [{ ...a, prazo: a.inicio_em }]
+      return a.prazo && a.tipo !== 'material' ? [a] : []
+    })
   } catch (e) {
     erro.value = errorMessage(e)
   } finally {
@@ -72,7 +76,7 @@ const doMes = computed(() =>
 const cor = (id: number) => { const t = turmas.lista.find((x) => x.id === id); return t ? turmaHue(t) : 255 }
 /* Arrastar prazo: só nas turmas em que você é professor. Mantém o horário, muda o dia. */
 const { show } = useToast()
-const podeMover = (a: Atividade) => turmas.lista.find((t) => t.id === a.turma)?.papel === 'professor'
+const podeMover = (a: Atividade) => a.formato !== 'aula_ao_vivo' && turmas.lista.find((t) => t.id === a.turma)?.papel === 'professor'
 const arrastando = ref<number | null>(null)
 const alvo = ref('')
 function pegar(e: DragEvent, a: Atividade) {
@@ -156,7 +160,7 @@ const diaCurto = (iso: string) => new Intl.DateTimeFormat('pt-BR', { weekday: 's
         <li v-for="a in doMes" :key="a.id">
           <RouterLink :to="`/turmas/${a.turma}/atividades/${a.id}`" class="agenda-item painel-caixa" :style="{ '--h': cor(a.turma) }">
             <span class="agenda-dia">{{ diaCurto(a.prazo!) }}</span>
-            <span class="agenda-texto"><strong>{{ a.titulo }}</strong><span>{{ tipoLabel[a.tipo] }} · {{ a.turma_nome }} · {{ clock(a.prazo!) }}</span></span>
+            <span class="agenda-texto"><strong>{{ a.titulo }}</strong><span>{{ nomeAtividade(a) }} · {{ a.turma_nome }} · {{ clock(a.prazo!) }}</span></span>
           </RouterLink>
         </li>
       </ul>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Página da turma: capa com nome e código, abas (mural, atividades, pessoas, ajustes) e as abas em RouterView. */
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch, type Ref } from 'vue'
-import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import TurmaCover from '@/components/turmas/TurmaCover.vue'
 import AppIcon from '@/components/kit/AppIcon.vue'
 import ApiStatus from '@/components/app/ApiStatus.vue'
@@ -10,13 +10,15 @@ import EmptyState from '@/components/kit/EmptyState.vue'
 import UiButton from '@/components/kit/UiButton.vue'
 import CapaModal from '@/components/atividades/CapaModal.vue'
 import { useToast } from '@/composables/useToast'
-import { aoVivoApi, turmasApi, type Turma } from '@/api/sala'
+import { aoVivoApi, chamadasApi, turmasApi, type Chamada, type Turma } from '@/api/sala'
+import { atualizarNaoLidas, naoLidasGrupo } from '@/composables/grupo'
 import { ApiError, errorMessage } from '@/api/errors'
 import { useTurmasStore } from '@/stores/turmas'
 import { TURMA_KEY, turmaHue } from '@/composables/turma'
 
 const props = defineProps<{ id: number }>()
 const route = useRoute()
+const router = useRouter()
 const turmas = useTurmasStore()
 const turma = ref<Turma | null>(null)
 const erro = ref('')
@@ -53,16 +55,35 @@ const souProfessor = computed(() => turma.value?.papel === 'professor')
 const abas = computed(() => [
   { to: `/turmas/${props.id}`, label: 'Mural', name: 'turma' },
   { to: `/turmas/${props.id}/atividades`, label: 'Atividades', name: 'turma-atividades' },
+  { to: `/turmas/${props.id}/grupo`, label: 'Grupo', name: 'turma-grupo', badge: naoLidasGrupo.value[props.id] ?? 0 },
   { to: `/turmas/${props.id}/trilhas`, label: 'Trilhas', name: 'turma-trilhas' },
   { to: `/turmas/${props.id}/notas`, label: 'Notas', name: 'turma-notas' },
   { to: `/turmas/${props.id}/pessoas`, label: 'Pessoas', name: 'turma-pessoas' },
   ...(souProfessor.value ? [{ to: `/turmas/${props.id}/ajustes`, label: 'Ajustes', name: 'turma-ajustes' }] : []),
 ])
 
-/* Quiz ao vivo aberto nesta turma: faixa para entrar, consultada de tempos em tempos. */
+/* Quiz ao vivo ou chamada aberta nesta turma: faixa para entrar, consultada de tempos em tempos. */
 const aoVivo = ref<{ id: number; titulo: string } | null>(null)
+const chamada = ref<Chamada | null>(null)
 async function verAoVivo() {
-  try { aoVivo.value = (await aoVivoApi.abertas(props.id))[0] ?? null } catch { /* silencioso */ }
+  atualizarNaoLidas()
+  try {
+    const [q, c] = await Promise.all([aoVivoApi.abertas(props.id), chamadasApi.abertas(props.id)])
+    aoVivo.value = q[0] ?? null
+    chamada.value = c[0] ?? null
+  } catch { /* silencioso */ }
+}
+const abrindoChamada = ref(false)
+async function iniciarChamada() {
+  abrindoChamada.value = true
+  try {
+    const c = await chamadasApi.abrir({ turma: props.id })
+    router.push(`/chamada/${c.id}`)
+  } catch (e) {
+    toast.show(errorMessage(e), 'error')
+  } finally {
+    abrindoChamada.value = false
+  }
 }
 let espiar: number | undefined
 onMounted(() => { espiar = window.setInterval(() => { if (!document.hidden) verAoVivo() }, 8000) })
@@ -109,6 +130,12 @@ provide(TURMA_KEY, {
       <span class="ao-vivo-cta">{{ souProfessor ? 'Abrir telão' : 'Entrar no quiz' }} <AppIcon name="arrowRight" /></span>
     </RouterLink>
 
+    <RouterLink v-if="chamada" :to="`/chamada/${chamada.id}`" class="ao-vivo ao-vivo--chamada">
+      <span class="ao-vivo-pulso" aria-hidden="true" />
+      <span class="ao-vivo-texto"><strong>Chamada acontecendo</strong><span>{{ chamada.titulo }} · {{ chamada.pessoas }} {{ chamada.pessoas === 1 ? 'pessoa' : 'pessoas' }}</span></span>
+      <span class="ao-vivo-cta">Entrar <AppIcon name="arrowRight" /></span>
+    </RouterLink>
+
     <nav v-if="turma" class="abas" aria-label="Seções da turma">
       <RouterLink
         v-for="a in abas"
@@ -116,7 +143,10 @@ provide(TURMA_KEY, {
         :to="a.to"
         class="aba"
         :aria-current="route.name === a.name ? 'page' : undefined"
-      >{{ a.label }}</RouterLink>
+      >{{ a.label }}<span v-if="'badge' in a && a.badge" class="aba-badge" :aria-label="`${a.badge} não lidas`">{{ a.badge > 99 ? '99+' : a.badge }}</span></RouterLink>
+      <button v-if="souProfessor && !chamada" type="button" class="aba aba-chamada" :disabled="abrindoChamada" @click="iniciarChamada">
+        <AppIcon name="video" /> {{ abrindoChamada ? 'Abrindo…' : 'Iniciar chamada' }}
+      </button>
     </nav>
 
     <RouterView v-if="turma" />
@@ -162,6 +192,11 @@ provide(TURMA_KEY, {
     color: var(--color-text-muted); font-weight: 600; font-size: var(--text-sm); text-decoration: none;
   }
   .aba[aria-current="page"] { color: var(--color-text); }
+  .aba { grid-auto-flow: column; gap: var(--space-2); }
+  .aba-badge { display: inline-grid; place-items: center; min-inline-size: 1.05rem; block-size: 1.05rem; padding: 0 4px; border-radius: var(--radius-full); background: var(--color-accent); color: var(--color-on-accent); font: 600 0.6rem / 1 var(--font-mono); }
+  .aba-chamada { margin-inline-start: auto; color: var(--color-accent-text); }
+  .aba-chamada :deep(svg) { inline-size: 1rem; block-size: 1rem; }
+  .ao-vivo--chamada { background: var(--color-text); color: var(--color-bg); }
   .aba[aria-current="page"]::after { content: ""; position: absolute; inset: auto var(--space-2) -1px; block-size: 2px; background: var(--color-accent); }
   @media (hover: hover) { .aba:hover { color: var(--color-text); } }
   @media (width >= 48rem) { .banner-text { padding: var(--space-6) var(--space-8); } }
