@@ -14,6 +14,7 @@ import { errorMessage } from '@/api/errors'
 import AppIcon from '@/components/kit/AppIcon.vue'
 import UiSwitch from '@/components/kit/UiSwitch.vue'
 import { avisarNoAparelho, ligarAvisoNoAparelho, suportaAvisoNoAparelho } from '@/composables/avisos'
+import { notificacoesApi } from '@/api/sala'
 import './painel.css'
 
 const props = withDefaults(defineProps<{ secao?: string }>(), { secao: 'perfil' })
@@ -21,6 +22,7 @@ const SECOES = [
   { id: 'perfil', label: 'Perfil', icon: 'user', texto: 'Foto, capa, nome e o que aparece para as turmas.' },
   { id: 'notificacoes', label: 'Notificações', icon: 'bell', texto: 'O que avisar, por e-mail e neste aparelho.' },
   { id: 'acessibilidade', label: 'Acessibilidade', icon: 'eye', texto: 'Tamanho do texto, contraste, movimento e foco.' },
+  { id: 'calendario', label: 'Calendário', icon: 'calendar', texto: 'Seus prazos no Google Agenda ou em outro calendário.' },
   { id: 'aparencia', label: 'Aparência', icon: 'palette', texto: 'Tema claro, escuro ou igual ao sistema.' },
   { id: 'conta', label: 'Conta e segurança', icon: 'shield', texto: 'Senha e sessão.' },
 ] as const
@@ -97,6 +99,37 @@ const noAparelho = computed({
     else toast.show(ok ? 'Pronto: avisamos aqui quando houver atividade nova ou prazo chegando.' : 'Avisos neste aparelho desligados.')
   },
 })
+
+/* Tipos de notificação (desligar um tipo grava { tipo: false } no perfil) */
+const TIPOS = [
+  { id: 'atividade', label: 'Atividade nova', texto: 'Quando o professor publica material, tarefa ou prova.' },
+  { id: 'aviso', label: 'Aviso no mural', texto: 'Recados novos nas suas turmas.' },
+  { id: 'comentario', label: 'Comentários', texto: 'Respostas aos seus avisos e conversas com o professor.' },
+  { id: 'correcao', label: 'Correção devolvida', texto: 'Quando sua entrega for corrigida.' },
+  { id: 'aovivo', label: 'Ao vivo', texto: 'Quiz ou aula ao vivo começando.' },
+  { id: 'mensagem', label: 'Mensagens do grupo', texto: 'Conversa da turma.' },
+  { id: 'entrega', label: 'Entregas dos alunos', texto: 'Para quem dá aula: cada entrega recebida.' },
+  { id: 'membro', label: 'Alguém entrou na turma', texto: 'Para quem dá aula.' },
+] as const
+const tipoLigado = (id: string) => (auth.user?.notificacoes_off ?? {})[id] !== false
+async function alternarTipo(id: string, ligado: boolean) {
+  const off = { ...(auth.user?.notificacoes_off ?? {}) }
+  if (ligado) delete off[id]
+  else off[id] = false
+  try { await auth.updateProfile({ notificacoes_off: off }) } catch (e) { toast.show(errorMessage(e), 'error') }
+}
+
+/* Calendário: endereço .ics secreto para assinar */
+const urlAgenda = ref('')
+const pegandoAgenda = ref(false)
+async function gerarAgenda(novo = false) {
+  pegandoAgenda.value = true
+  try { urlAgenda.value = (await notificacoesApi.agenda(novo)).url; if (novo) toast.show('Endereço trocado. O antigo parou de funcionar.') } catch (e) { toast.show(errorMessage(e), 'error') } finally { pegandoAgenda.value = false }
+}
+const linkGoogle = computed(() => urlAgenda.value ? `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(urlAgenda.value.replace(/^https?:/, 'webcal:'))}` : '')
+async function copiarAgenda() {
+  try { await navigator.clipboard.writeText(urlAgenda.value); toast.show('Endereço copiado.') } catch { toast.show('Não deu para copiar. Selecione e copie o texto.', 'error') }
+}
 
 const TAMANHOS = [
   { id: 'p', label: 'Menor', amostra: '0.95rem' }, { id: 'm', label: 'Padrão', amostra: '1.15rem' },
@@ -182,11 +215,38 @@ function sair() {
     </section>
 
     <section v-if="atual.id === 'notificacoes'" class="bloco">
+      <h3 class="bloco-titulo">O que avisar</h3>
+      <UiSwitch v-for="t in TIPOS" :key="t.id" :model-value="tipoLigado(t.id)" :label="t.label" :description="t.texto" @update:model-value="alternarTipo(t.id, $event)" />
+    </section>
+    <section v-if="atual.id === 'notificacoes'" class="bloco">
       <h3 class="bloco-titulo">Como avisar</h3>
       <UiSwitch v-model="lembretes" label="Lembrete de prazo por e-mail" description="Um e-mail no dia anterior ao prazo das tarefas e provas que você ainda não entregou." />
       <UiSwitch v-if="suportaAvisoNoAparelho" v-model="noAparelho" label="Avisar neste aparelho" description="Notificação do sistema quando sair atividade nova ou um prazo estiver perto. Funciona melhor com a Sala instalada como app." />
       <p v-if="permissaoNegada" class="ui-hint">O navegador está bloqueando as notificações da Sala. Libere no cadeado ao lado do endereço.</p>
     </section>
+
+    <template v-if="atual.id === 'calendario'">
+      <section class="bloco">
+        <h3 class="bloco-titulo">Google Agenda</h3>
+        <p class="muted">Seus prazos de tarefas e provas aparecem no seu Google Agenda, com lembrete um dia antes e uma hora antes. Atualiza sozinho quando o professor muda um prazo.</p>
+        <div v-if="!urlAgenda"><UiButton label="Ligar ao Google Agenda" icon="calendar" variant="primary" :loading="pegandoAgenda" @click="gerarAgenda()" /></div>
+        <template v-else>
+          <ol class="passos-agenda">
+            <li><span class="num">1</span><span>Clique em <strong>Abrir no Google Agenda</strong> e confirme “Adicionar”.</span></li>
+            <li><span class="num">2</span><span>Pronto. No celular, o calendário “Sala · prazos” aparece no app Google Agenda.</span></li>
+          </ol>
+          <div class="agenda-acoes">
+            <UiButton label="Abrir no Google Agenda" icon="calendar" variant="primary" :href="linkGoogle" target="_blank" rel="noopener" />
+            <UiButton label="Copiar endereço" icon="copy" @click="copiarAgenda" />
+          </div>
+          <div class="ui-field">
+            <label class="ui-label" for="url-agenda">Endereço para Outlook, Apple e outros</label>
+            <input id="url-agenda" class="ui-input num" :value="urlAgenda" readonly @focus="($event.target as HTMLInputElement).select()" />
+            <p class="ui-hint">Este endereço é só seu. Se alguém mais pegar, <button type="button" class="link-remover" @click="gerarAgenda(true)">troque o endereço</button>.</p>
+          </div>
+        </template>
+      </section>
+    </template>
 
     <template v-if="atual.id === 'acessibilidade'">
       <section class="bloco">
@@ -265,6 +325,10 @@ function sair() {
   .conf-conteudo { display: grid; gap: var(--space-4); min-inline-size: 0; }
   .conf-cab { display: grid; gap: var(--space-1); }
   .conf-titulo { font-size: var(--text-xl); letter-spacing: -0.03em; }
+  .passos-agenda { display: grid; gap: var(--space-2); }
+  .passos-agenda li { display: flex; gap: var(--space-3); align-items: baseline; }
+  .passos-agenda .num { display: grid; place-items: center; flex: none; inline-size: 1.5rem; aspect-ratio: 1; border-radius: var(--radius-full); background: var(--color-surface-2); font-size: var(--text-xs); font-weight: 700; }
+  .agenda-acoes { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   .tamanhos { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--space-2); }
   .tamanho { display: grid; justify-items: start; gap: var(--space-1); padding: var(--space-3); border: var(--line); border-radius: var(--radius-sm); cursor: pointer; }
   .tamanho:has(:checked) { border-color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent); }

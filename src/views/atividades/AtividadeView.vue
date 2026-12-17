@@ -92,6 +92,17 @@ async function abrirAoVivo() {
   }
 }
 
+/* Adicionar o prazo ao Google Agenda (evento de 30 minutos terminando no prazo) */
+const linkAgenda = computed(() => {
+  const a = atividade.value
+  if (!a?.prazo) return ''
+  const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+  const fim = new Date(a.prazo)
+  const ini = new Date(+fim - 30 * 60_000)
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: `${tipoLabel[a.tipo]}: ${a.titulo}`, dates: `${fmt(ini)}/${fmt(fim)}`, details: `Prazo na Sala: ${location.origin}/turmas/${a.turma}/atividades/${a.id}` })
+  return `https://calendar.google.com/calendar/render?${q}`
+})
+
 const numeros = computed(() => numerarQuestoes(atividade.value?.blocos ?? []))
 const aba = ref('conteudo')
 const abas = computed(() => [{ id: 'conteudo', label: 'Conteúdo' }, { id: 'entregas', label: 'Entregas' }])
@@ -183,6 +194,7 @@ const menu = computed(() => [
           </div>
           <div v-if="!souProfessor" class="acoes">
             <UiBadge v-if="atividade.tipo === 'material' && lido" label="Lido" tone="accent" dot />
+            <UiButton v-if="linkAgenda" label="Pôr na agenda" icon="calendar" variant="ghost" :href="linkAgenda" target="_blank" rel="noopener" />
             <UiButton :label="modoFoco ? 'Sair do modo foco (Esc)' : 'Modo foco'" :icon="modoFoco ? 'minimize' : 'maximize'" variant="ghost" @click="modoFoco = !modoFoco" />
           </div>
           <div v-if="souProfessor" class="acoes">

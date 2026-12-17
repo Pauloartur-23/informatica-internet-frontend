@@ -1,115 +1,148 @@
 /**
- * Notificações da área logada, montadas a partir das atividades:
- * prazos que vencem nos próximos 7 dias e atividades novas dos últimos 5 dias (de outras pessoas).
- * O que já foi lido fica guardado neste navegador.
+ * Notificações da área logada:
+ * - as do servidor (atividade nova, aviso no mural, comentário, correção, entrega, alguém entrou, quiz ao vivo);
+ * - os prazos dos próximos 7 dias, montados a partir das atividades.
+ * Com "Avisar neste aparelho" ligado, o navegador recebe push mesmo com a Sala fechada (quando o servidor tem chave).
  */
 import { computed, ref } from 'vue'
-import { atividadesApi, type Atividade } from '@/api/sala'
+import { atividadesApi, notificacoesApi, type TipoNotificacao } from '@/api/sala'
 import { useAuthStore } from '@/stores/auth'
 
-export type TipoAviso = 'prazo' | 'nova'
-export interface Notificacao { chave: string; tipo: TipoAviso; atividade: Atividade; quando: string }
+export type GrupoAviso = 'prazo' | 'nova'
+export interface Notificacao {
+  chave: string
+  grupo: GrupoAviso
+  tipo: TipoNotificacao | 'prazo'
+  acao: string
+  titulo: string
+  turmaId: number | null
+  turmaNome: string
+  quando: string
+  link: string
+  servidor?: number
+  lida?: boolean
+}
+
+const ACAO: Record<TipoNotificacao, string> = {
+  atividade: 'Atividade nova', aviso: 'Aviso no mural', comentario: 'Comentário', correcao: 'Correção devolvida',
+  entrega: 'Entrega recebida', membro: 'Novo na turma', aovivo: 'Ao vivo agora', mensagem: 'Mensagem no grupo', convite: 'Convite',
+}
+const TIPO_PRAZO: Record<string, string> = { tarefa: 'Tarefa', prova: 'Prova' }
 
 const CHAVE = 'sala:avisos-lidos'
 const lerLidos = (): Set<string> => {
   try { return new Set(JSON.parse(localStorage.getItem(CHAVE) ?? '[]') as string[]) } catch { return new Set() }
 }
-
 const lista = ref<Notificacao[]>([])
 const lidos = ref<Set<string>>(lerLidos())
 const carregando = ref(false)
 let ultima = 0
+const vistos = new Set<number>()
+function guardar() {
+  try { localStorage.setItem(CHAVE, JSON.stringify([...lidos.value].slice(-300))) } catch { /* sem storage */ }
+}
 
-/* Avisos no aparelho (notificação do sistema): ligados em Configurações, só com permissão do navegador. */
+/* Avisos no aparelho */
 const CHAVE_APARELHO = 'sala:avisar-aparelho'
-const CHAVE_AVISADOS = 'sala:avisos-notificados'
 export const avisarNoAparelho = ref(lerBool(CHAVE_APARELHO))
 function lerBool(k: string) { try { return localStorage.getItem(k) === '1' } catch { return false } }
 export const suportaAvisoNoAparelho = typeof window !== 'undefined' && 'Notification' in window
+
+function b64ParaBytes(b64: string) {
+  const s = atob((b64 + '='.repeat((4 - (b64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/'))
+  return Uint8Array.from(s, (c) => c.charCodeAt(0))
+}
+/** Inscreve este navegador no push do servidor (se o servidor tiver chave). Sem chave, fica só o aviso com a aba aberta. */
+async function inscreverPush() {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return
+    const { chave } = await notificacoesApi.chavePush()
+    if (!chave) return
+    const reg = await navigator.serviceWorker.ready
+    const insc = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ParaBytes(chave) }))
+    await notificacoesApi.inscreverPush(insc.toJSON())
+  } catch { /* sem push: segue com o aviso de aba aberta */ }
+}
 export async function ligarAvisoNoAparelho(ligar: boolean) {
   if (ligar && suportaAvisoNoAparelho && Notification.permission !== 'granted') {
     ligar = (await Notification.requestPermission()) === 'granted'
   }
   avisarNoAparelho.value = ligar
   try { localStorage.setItem(CHAVE_APARELHO, ligar ? '1' : '0') } catch { /* sem storage */ }
+  if (ligar) inscreverPush()
   return ligar
 }
-async function notificar(novas: Notificacao[]) {
+async function notificarAbaAberta(novas: Notificacao[]) {
   if (!avisarNoAparelho.value || !suportaAvisoNoAparelho || Notification.permission !== 'granted' || !novas.length) return
-  let avisados: string[] = []
-  try { avisados = JSON.parse(localStorage.getItem(CHAVE_AVISADOS) ?? '[]') } catch { /* vazio */ }
-  const ja = new Set(avisados)
-  const agora = Date.now()
-  // Só o que é novo de verdade: atividade publicada agora ou prazo nas próximas 24 horas.
-  const alvo = novas.filter((n) => !ja.has(n.chave) && (n.tipo === 'nova' || +new Date(n.quando) - agora < 864e5)).slice(0, 3)
-  if (!alvo.length) return
+  // Se o push está ativo, o próprio servidor já avisa: não repete.
   const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined
-  for (const n of alvo) {
-    const titulo = n.tipo === 'nova' ? `Nova atividade em ${n.atividade.turma_nome}` : `Prazo chegando: ${n.atividade.titulo}`
-    const corpo = n.tipo === 'nova' ? n.atividade.titulo : `Vence ${new Intl.DateTimeFormat('pt-BR', { weekday: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(n.quando))}`
-    const dados = { url: `/turmas/${n.atividade.turma}/atividades/${n.atividade.id}` }
+  if (reg && (await reg.pushManager?.getSubscription())) return
+  for (const n of novas.slice(0, 3)) {
     try {
-      if (reg) await reg.showNotification(titulo, { body: corpo, icon: '/icons/icone-192.png', badge: '/icons/icone-192.png', tag: n.chave, data: dados })
-      else new Notification(titulo, { body: corpo, icon: '/icons/icone-192.png', tag: n.chave })
+      const opcoes = { body: `${n.titulo}${n.turmaNome ? ` · ${n.turmaNome}` : ''}`, icon: '/icons/icone-192.png', tag: n.chave, data: { url: n.link } }
+      if (reg) await reg.showNotification(n.acao, opcoes)
+      else new Notification(n.acao, opcoes)
     } catch { /* navegador recusou */ }
-    ja.add(n.chave)
   }
-  try { localStorage.setItem(CHAVE_AVISADOS, JSON.stringify([...ja].slice(-300))) } catch { /* sem storage */ }
-}
-
-function guardar() {
-  try { localStorage.setItem(CHAVE, JSON.stringify([...lidos.value].slice(-300))) } catch { /* sem storage */ }
 }
 
 export function useAvisos() {
   const auth = useAuthStore()
 
   async function carregar(force = false) {
-    if (!auth.user || carregando.value || (!force && Date.now() - ultima < 60_000)) return
+    if (!auth.user || carregando.value || (!force && Date.now() - ultima < 30_000)) return
     carregando.value = true
     try {
       const agora = Date.now()
-      const todas = await atividadesApi.listar({ status: 'publicada' })
-      const out: Notificacao[] = []
-      for (const a of todas) {
-        if (a.prazo && a.tipo !== 'material') {
-          const t = +new Date(a.prazo)
-          if (t > agora && t < agora + 7 * 864e5) out.push({ chave: `p-${a.id}`, tipo: 'prazo', atividade: a, quando: a.prazo })
-        }
-        const criada = +new Date(a.publicar_em ?? a.criado_em)
-        if (a.autor !== auth.user.id && criada <= agora && criada > agora - 5 * 864e5) out.push({ chave: `n-${a.id}`, tipo: 'nova', atividade: a, quando: a.publicar_em ?? a.criado_em })
-      }
-      // Prazos: o que vence antes vem primeiro. Novidades: a mais recente primeiro.
+      const [servidor, atividades] = await Promise.all([
+        notificacoesApi.listar().catch(() => ({ nao_lidas: 0, itens: [] })),
+        atividadesApi.listar({ status: 'publicada' }).catch(() => []),
+      ])
+      const prazos: Notificacao[] = atividades
+        .filter((a) => a.prazo && a.tipo !== 'material' && +new Date(a.prazo) > agora && +new Date(a.prazo) < agora + 7 * 864e5)
+        .map((a) => ({
+          chave: `p-${a.id}`, grupo: 'prazo', tipo: 'prazo', acao: `${TIPO_PRAZO[a.tipo] ?? 'Atividade'} vence em breve`, titulo: a.titulo,
+          turmaId: a.turma, turmaNome: a.turma_nome, quando: a.prazo!, link: `/turmas/${a.turma}/atividades/${a.id}`,
+        }))
+      const novidades: Notificacao[] = servidor.itens.map((n) => ({
+        chave: `s-${n.id}`, grupo: 'nova', tipo: n.tipo, acao: ACAO[n.tipo] ?? 'Novidade', titulo: n.titulo.replace(/^[^:]+: /, ''),
+        turmaId: n.turma, turmaNome: n.turma_nome || n.texto, quando: n.mostrar_em, link: n.link, servidor: n.id, lida: n.lida,
+      }))
+      // Avisa no aparelho só do que chegou depois da primeira carga.
+      const chegaram = ultima ? novidades.filter((n) => !n.lida && !vistos.has(n.servidor!)) : []
+      novidades.forEach((n) => vistos.add(n.servidor!))
       lista.value = [
-        ...out.filter((n) => n.tipo === 'prazo').sort((x, y) => x.quando.localeCompare(y.quando)),
-        ...out.filter((n) => n.tipo === 'nova').sort((x, y) => y.quando.localeCompare(x.quando)),
+        ...prazos.sort((x, y) => x.quando.localeCompare(y.quando)),
+        ...novidades,
       ]
-      const primeiraVez = ultima === 0
       ultima = agora
-      // Na primeira carga só registra o que já existe; avisa do que aparecer depois.
-      if (primeiraVez && !localStorage.getItem(CHAVE_AVISADOS)) {
-        try { localStorage.setItem(CHAVE_AVISADOS, JSON.stringify(lista.value.map((n) => n.chave))) } catch { /* sem storage */ }
-      } else {
-        notificar(lista.value.filter((n) => !lidos.value.has(n.chave)))
-      }
-    } catch {
-      /* mantém a lista anterior */
+      notificarAbaAberta(chegaram)
     } finally {
       carregando.value = false
     }
   }
 
-  const naoLidas = computed(() => lista.value.filter((n) => !lidos.value.has(n.chave)))
-  const lida = (n: Notificacao) => lidos.value.has(n.chave)
+  const lida = (n: Notificacao) => (n.servidor ? !!n.lida : lidos.value.has(n.chave))
+  const naoLidas = computed(() => lista.value.filter((n) => !lida(n)))
   function marcar(n: Notificacao) {
-    if (lidos.value.has(n.chave)) return
-    lidos.value = new Set([...lidos.value, n.chave])
-    guardar()
+    if (lida(n)) return
+    if (n.servidor) {
+      n.lida = true
+      notificacoesApi.lida(n.servidor).catch(() => {})
+    } else {
+      lidos.value = new Set([...lidos.value, n.chave])
+      guardar()
+    }
   }
   function marcarTodas() {
-    lidos.value = new Set([...lidos.value, ...lista.value.map((n) => n.chave)])
+    lista.value.forEach((n) => { if (n.servidor) n.lida = true })
+    lidos.value = new Set([...lidos.value, ...lista.value.filter((n) => !n.servidor).map((n) => n.chave)])
     guardar()
+    notificacoesApi.lerTodas().catch(() => {})
   }
 
   return { lista, naoLidas, carregando, carregar, lida, marcar, marcarTodas }
 }
+
+/** Ao abrir a Sala com o aviso ligado, garante a inscrição de push (o navegador pode ter trocado). */
+export function retomarPush() { if (avisarNoAparelho.value && suportaAvisoNoAparelho && Notification.permission === 'granted') inscreverPush() }

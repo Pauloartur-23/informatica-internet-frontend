@@ -1,6 +1,6 @@
 /* Service worker da Sala: deixa o app instalável e abre a casca do site sem internet.
    A API nunca é guardada em cache (notas e provas sempre vêm do servidor). */
-const CACHE = 'sala-v2'
+const CACHE = 'sala-v3'
 const CASCA = ['/', '/manifest.webmanifest', '/favicon.svg', '/icons/icone-192.png']
 
 self.addEventListener('install', (e) => {
@@ -32,5 +32,14 @@ self.addEventListener('notificationclick', (e) => {
     const aba = abas.find((c) => new URL(c.url).origin === self.location.origin)
     if (aba) return aba.focus().then(() => aba.navigate(url))
     return self.clients.openWindow(url)
+  }))
+})
+
+/* Push do servidor: chega mesmo com a Sala fechada. */
+self.addEventListener('push', (e) => {
+  let d = {}
+  try { d = e.data ? e.data.json() : {} } catch { d = { titulo: e.data && e.data.text() } }
+  e.waitUntil(self.registration.showNotification(d.titulo || 'Sala', {
+    body: d.texto || '', icon: '/icons/icone-192.png', badge: '/icons/icone-192.png', data: { url: d.url || '/turmas' },
   }))
 })

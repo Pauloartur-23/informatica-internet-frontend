@@ -7,7 +7,7 @@ export type StatusAtividade = 'rascunho' | 'publicada' | 'arquivada'
 export type QuandoResultado = 'imediato' | 'apos_prazo' | 'manual'
 export type StatusEntrega = 'em_andamento' | 'enviada' | 'devolvida'
 
-export interface Usuario { id: number; email: string; name: string | null; foto?: string; capa?: string; bio?: string; lembretes_email?: boolean }
+export interface Usuario { id: number; email: string; name: string | null; foto?: string; capa?: string; bio?: string; lembretes_email?: boolean; notificacoes_off?: Record<string, boolean> }
 
 export interface Turma {
   id: number
@@ -255,4 +255,16 @@ export const aoVivoApi = {
   estado: (id: number) => http.get<SessaoAoVivo>(`/api/aovivo/${id}/`),
   avancar: (id: number, acao: 'proximo' | 'encerrar' = 'proximo') => http.post<SessaoAoVivo>(`/api/aovivo/${id}/avancar/`, { acao }),
   responder: (id: number, resposta: unknown) => http.post<SessaoAoVivo>(`/api/aovivo/${id}/responder/`, { resposta }),
+}
+
+/* Notificações do servidor, push do navegador e calendário .ics */
+export type TipoNotificacao = 'atividade' | 'aviso' | 'comentario' | 'correcao' | 'entrega' | 'membro' | 'aovivo' | 'mensagem' | 'convite'
+export interface NotificacaoServidor { id: number; tipo: TipoNotificacao; titulo: string; texto: string; link: string; turma: number | null; turma_nome: string; lida: boolean; mostrar_em: string }
+export const notificacoesApi = {
+  listar: () => http.get<{ nao_lidas: number; itens: NotificacaoServidor[] }>('/api/notificacoes/'),
+  lida: (id: number) => http.post(`/api/notificacoes/${id}/lida/`, {}),
+  lerTodas: () => http.post('/api/notificacoes/ler-todas/', {}),
+  chavePush: () => http.get<{ chave: string }>('/api/notificacoes/push-chave/'),
+  inscreverPush: (inscricao: PushSubscriptionJSON) => http.post('/api/notificacoes/push/', inscricao),
+  agenda: (novo = false) => http.post<{ url: string }>('/api/notificacoes/agenda/', novo ? { novo: 1 } : {}),
 }

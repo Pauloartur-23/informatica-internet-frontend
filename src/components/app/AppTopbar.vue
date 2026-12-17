@@ -11,7 +11,7 @@ import { useUiStore } from '@/stores/ui'
 import { useToast } from '@/composables/useToast'
 import { site } from '@/config/site'
 import { appNav, appNavFim, linkArquivadas } from '@/config/app'
-import { useAvisos, type Notificacao } from '@/composables/avisos'
+import { retomarPush, useAvisos, type Notificacao } from '@/composables/avisos'
 import { siglaTurma, tipoLabel, turmaHue } from '@/composables/turma'
 
 defineProps<{ collapsed: boolean }>()
@@ -47,24 +47,24 @@ const sino = ref<HTMLElement | null>(null)
 const contador = computed(() => (avisos.naoLidas.value.length > 9 ? '9+' : String(avisos.naoLidas.value.length)))
 const visiveis = computed(() => (filtroAvisos.value === 'todas' ? avisos.lista.value : avisos.naoLidas.value))
 const gruposAvisos = computed(() => [
-  { id: 'prazo', titulo: 'Vencem esta semana', itens: visiveis.value.filter((n) => n.tipo === 'prazo') },
-  { id: 'nova', titulo: 'Novidades nas turmas', itens: visiveis.value.filter((n) => n.tipo === 'nova') },
+  { id: 'prazo', titulo: 'Vencem esta semana', itens: visiveis.value.filter((n) => n.grupo === 'prazo') },
+  { id: 'nova', titulo: 'Novidades nas turmas', itens: visiveis.value.filter((n) => n.grupo === 'nova') },
 ].filter((g) => g.itens.length))
 const turmaDe = (id: number) => turmas.lista.find((t) => t.id === id)
 function urgencia(n: Notificacao) {
-  if (n.tipo !== 'prazo') return undefined
+  if (n.grupo !== 'prazo') return undefined
   const h = (+new Date(n.quando) - Date.now()) / 36e5
   return h < 24 ? 'alta' : h < 72 ? 'media' : 'baixa'
 }
 function tempoCurto(n: Notificacao) {
   const h = Math.abs(+new Date(n.quando) - Date.now()) / 36e5
   const txt = h < 1 ? 'agora' : h < 24 ? `${Math.round(h)} h` : `${Math.round(h / 24)} d`
-  return n.tipo === 'prazo' ? txt : `há ${txt}`
+  return n.grupo === 'prazo' ? txt : `há ${txt}`
 }
 function abrirAviso(n: Notificacao) {
   avisos.marcar(n)
   avisosAbertos.value = false
-  router.push(`/turmas/${n.atividade.turma}/atividades/${n.atividade.id}`)
+  router.push(n.link || '/turmas')
 }
 
 /* Busca rápida: turmas e páginas */
@@ -107,9 +107,9 @@ function tecla(e: KeyboardEvent) {
 }
 let espiarAvisos: number | undefined
 onMounted(() => {
-  if (auth.user) { avisos.carregar(); turmas.carregar() }
-  // De 2 em 2 minutos procura novidades (e avisa no aparelho, se a pessoa ligou isso).
-  espiarAvisos = window.setInterval(() => { if (auth.user) avisos.carregar() }, 120_000)
+  if (auth.user) { avisos.carregar(); turmas.carregar(); retomarPush() }
+  // De 1 em 1 minuto procura novidades (e avisa no aparelho, se a pessoa ligou isso).
+  espiarAvisos = window.setInterval(() => { if (auth.user) avisos.carregar() }, 60_000)
   document.addEventListener('pointerdown', fora)
   document.addEventListener('keydown', tecla)
 })
@@ -203,19 +203,19 @@ function logout() {
                 <div v-if="!gruposAvisos.length" class="avisos-vazio">
                   <span class="avisos-vazio-ico" aria-hidden="true"><AppIcon name="bellOff" /></span>
                   <strong>{{ filtroAvisos === 'todas' ? 'Tudo tranquilo por aqui' : 'Você leu tudo' }}</strong>
-                  <span>Prazos da semana e atividades novas das suas turmas aparecem aqui.</span>
+                  <span>Prazos da semana, atividades novas, avisos, comentários e correções aparecem aqui.</span>
                 </div>
                 <section v-for="g in gruposAvisos" :key="g.id" class="avisos-grupo">
                   <h3 class="avisos-grupo-tit">{{ g.titulo }}</h3>
                   <ul role="list">
                     <li v-for="n in g.itens" :key="n.chave">
                       <button type="button" class="aviso" :data-lida="avisos.lida(n) || undefined" @click="abrirAviso(n)">
-                        <span v-if="turmaDe(n.atividade.turma)" class="chip" :style="{ '--h': turmaHue(turmaDe(n.atividade.turma)!) }" aria-hidden="true">{{ siglaTurma(n.atividade.turma_nome) }}</span>
+                        <span v-if="n.turmaId && turmaDe(n.turmaId)" class="chip" :style="{ '--h': turmaHue(turmaDe(n.turmaId)!) }" aria-hidden="true">{{ siglaTurma(n.turmaNome) }}</span>
                         <span v-else class="chip chip--pagina" aria-hidden="true"><AppIcon name="fileText" /></span>
                         <span class="aviso-texto">
-                          <span class="aviso-acao">{{ n.tipo === 'prazo' ? `${tipoLabel[n.atividade.tipo]} vence em breve` : `Nova ${tipoLabel[n.atividade.tipo].toLowerCase()}` }}</span>
-                          <strong>{{ n.atividade.titulo }}</strong>
-                          <span class="aviso-turma">{{ n.atividade.turma_nome }}</span>
+                          <span class="aviso-acao">{{ n.acao }}</span>
+                          <strong>{{ n.titulo }}</strong>
+                          <span class="aviso-turma">{{ n.turmaNome }}</span>
                         </span>
                         <span class="aviso-lado">
                           <span class="aviso-tempo" :data-urgencia="urgencia(n)">{{ tempoCurto(n) }}</span>
