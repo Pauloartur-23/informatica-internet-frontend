@@ -16,6 +16,7 @@ import EmptyState from '@/components/kit/EmptyState.vue'
 import SkeletonBlock from '@/components/kit/SkeletonBlock.vue'
 import CartaoNotas from '@/components/notas/CartaoNotas.vue'
 import PeriodosModal from '@/components/notas/PeriodosModal.vue'
+import GraficosTurma from '@/components/notas/GraficosTurma.vue'
 import { notasApi, type ConfigNotas, type NotasTurma, type SituacaoNota } from '@/api/sala'
 import { errorMessage } from '@/api/errors'
 import { TURMA_KEY } from '@/composables/turma'
@@ -103,6 +104,8 @@ const minha = computed(() => dados.value?.alunos[0] ?? null)
         <p><strong>Divida o ano em períodos</strong> para ter nota de cada semestre, trimestre ou bimestre, com peso diferente em cada um.</p>
         <UiButton label="Configurar" size="sm" variant="primary" @click="configurando = true" />
       </div>
+
+      <GraficosTurma v-if="dados.alunos.length" :dados="dados" />
 
       <EmptyState v-if="!dados.alunos.length" icon="users" title="Nenhum aluno ainda" text="Quando os alunos entrarem com o código da turma, as notas deles aparecem aqui." />
       <template v-else>
