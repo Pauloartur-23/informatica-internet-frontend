@@ -1,6 +1,6 @@
 /* Service worker da Sala: deixa o app instalável e abre a casca do site sem internet.
    A API nunca é guardada em cache (notas e provas sempre vêm do servidor). */
-const CACHE = 'sala-v1'
+const CACHE = 'sala-v2'
 const CASCA = ['/', '/manifest.webmanifest', '/favicon.svg', '/icons/icone-192.png']
 
 self.addEventListener('install', (e) => {
@@ -22,4 +22,15 @@ self.addEventListener('fetch', (e) => {
     // Arquivos com hash no nome: cache primeiro
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((r) => { const copia = r.clone(); caches.open(CACHE).then((c) => c.put(req, copia)); return r })))
   }
+})
+
+/* Clique numa notificação: abre (ou foca) a Sala na atividade. */
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const url = (e.notification.data && e.notification.data.url) || '/turmas'
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((abas) => {
+    const aba = abas.find((c) => new URL(c.url).origin === self.location.origin)
+    if (aba) return aba.focus().then(() => aba.navigate(url))
+    return self.clients.openWindow(url)
+  }))
 })

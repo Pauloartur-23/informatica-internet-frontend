@@ -112,7 +112,7 @@ export const useAuthStore = defineStore('auth', () => {
     return login(input.email, input.password)
   }
 
-  async function updateProfile(input: { name?: string; foto?: string; capa?: string; bio?: string }) {
+  async function updateProfile(input: { name?: string; foto?: string; capa?: string; bio?: string; lembretes_email?: boolean }) {
     return call(async () => {
       setUser(await http.patch<Usuario>('/api/usuarios/me/', input))
       return user.value!

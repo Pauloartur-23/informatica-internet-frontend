@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Configurações: conta (nome), aparência (tema) e sessão. Substitui a antiga página de perfil. */
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PaginaTopo from '@/components/app/PaginaTopo.vue'
 import UiButton from '@/components/kit/UiButton.vue'
@@ -12,6 +12,8 @@ import { useToast } from '@/composables/useToast'
 import { arquivosApi } from '@/api/sala'
 import { errorMessage } from '@/api/errors'
 import AppIcon from '@/components/kit/AppIcon.vue'
+import UiSwitch from '@/components/kit/UiSwitch.vue'
+import { avisarNoAparelho, ligarAvisoNoAparelho, suportaAvisoNoAparelho } from '@/composables/avisos'
 import './painel.css'
 
 const auth = useAuthStore()
@@ -63,6 +65,29 @@ async function remover(campo: 'foto' | 'capa') {
   await auth.updateProfile({ [campo]: '' })
   toast.show(campo === 'foto' ? 'Foto removida.' : 'Capa removida.')
 }
+
+/* Notificações */
+const lembretes = computed({
+  get: () => auth.user?.lembretes_email ?? true,
+  set: async (v: boolean) => {
+    try {
+      await auth.updateProfile({ lembretes_email: v })
+      toast.show(v ? 'Você vai receber lembretes de prazo por e-mail.' : 'Lembretes por e-mail desligados.')
+    } catch (e) {
+      toast.show(errorMessage(e), 'error')
+    }
+  },
+})
+const permissaoNegada = ref(suportaAvisoNoAparelho && Notification.permission === 'denied')
+const noAparelho = computed({
+  get: () => avisarNoAparelho.value,
+  set: async (v: boolean) => {
+    const ok = await ligarAvisoNoAparelho(v)
+    permissaoNegada.value = suportaAvisoNoAparelho && Notification.permission === 'denied'
+    if (v && !ok) toast.show('O navegador não deixou. Libere as notificações da Sala nas configurações do navegador.', 'error')
+    else toast.show(ok ? 'Pronto: avisamos aqui quando houver atividade nova ou prazo chegando.' : 'Avisos neste aparelho desligados.')
+  },
+})
 
 function sair() {
   auth.logout()
@@ -117,6 +142,13 @@ function sair() {
         </div>
         <div class="form-actions"><UiButton label="Salvar perfil" type="submit" variant="primary" :loading="salvando" /></div>
       </form>
+    </section>
+
+    <section class="bloco">
+      <h2 class="bloco-titulo">Notificações</h2>
+      <UiSwitch v-model="lembretes" label="Lembrete de prazo por e-mail" description="Um e-mail no dia anterior ao prazo das tarefas e provas que você ainda não entregou." />
+      <UiSwitch v-if="suportaAvisoNoAparelho" v-model="noAparelho" label="Avisar neste aparelho" description="Notificação do sistema quando sair atividade nova ou um prazo estiver perto. Funciona melhor com a Sala instalada como app." />
+      <p v-if="permissaoNegada" class="ui-hint">O navegador está bloqueando as notificações da Sala. Libere no cadeado ao lado do endereço.</p>
     </section>
 
     <section class="bloco">

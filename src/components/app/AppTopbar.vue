@@ -105,12 +105,16 @@ function tecla(e: KeyboardEvent) {
   const digitando = el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))
   if (e.key === '/' && !digitando) { e.preventDefault(); campoBusca.value?.focus() }
 }
+let espiarAvisos: number | undefined
 onMounted(() => {
   if (auth.user) { avisos.carregar(); turmas.carregar() }
+  // De 2 em 2 minutos procura novidades (e avisa no aparelho, se a pessoa ligou isso).
+  espiarAvisos = window.setInterval(() => { if (auth.user) avisos.carregar() }, 120_000)
   document.addEventListener('pointerdown', fora)
   document.addEventListener('keydown', tecla)
 })
 onBeforeUnmount(() => {
+  clearInterval(espiarAvisos)
   document.removeEventListener('pointerdown', fora)
   document.removeEventListener('keydown', tecla)
 })
