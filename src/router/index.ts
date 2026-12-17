@@ -77,6 +77,7 @@ export const router = createRouter({
       children: [
         { path: '', name: 'turma', component: () => import('@/views/turmas/TurmaMural.vue'), meta: { ...app, title: 'Mural' } },
         { path: 'atividades', name: 'turma-atividades', component: () => import('@/views/turmas/TurmaAtividades.vue'), meta: { ...app, title: 'Atividades' } },
+        { path: 'trilhas', name: 'turma-trilhas', component: () => import('@/views/turmas/TurmaTrilhas.vue'), meta: { ...app, title: 'Trilhas' } },
         { path: 'notas', name: 'turma-notas', component: () => import('@/views/turmas/TurmaNotas.vue'), meta: { ...app, title: 'Notas' } },
         { path: 'pessoas', name: 'turma-pessoas', component: () => import('@/views/turmas/TurmaPessoas.vue'), meta: { ...app, title: 'Pessoas' } },
         { path: 'ajustes', name: 'turma-ajustes', component: () => import('@/views/turmas/TurmaAjustes.vue'), meta: { ...app, title: 'Ajustes' } },
@@ -106,6 +107,8 @@ export const router = createRouter({
     { path: '/perfil', redirect: '/configuracoes' },
 
     // Telas de sistema
+    { path: '/certificado/:codigo', name: 'certificado', component: () => import('@/views/CertificadoView.vue'), props: true, meta: { title: 'Certificado', layout: 'bare' } },
+    { path: '/aovivo/:id(\\d+)', name: 'aovivo', component: () => import('@/views/AoVivoView.vue'), props: (r) => ({ id: Number(r.params.id) }), meta: { title: 'Quiz ao vivo', layout: 'bare', requiresAuth: true } },
     { path: '/403', name: '403', component: () => import('@/views/system/ForbiddenView.vue'), meta: { title: 'Sem permissão', layout: 'bare' } },
     { path: '/500', name: '500', component: () => import('@/views/system/ServerErrorView.vue'), meta: { title: 'Erro no servidor', layout: 'bare' } },
     { path: '/offline', name: 'offline', component: () => import('@/views/system/OfflineView.vue'), meta: { title: 'Sem conexão', layout: 'bare' } },

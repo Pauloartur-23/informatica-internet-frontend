@@ -14,7 +14,7 @@ import BlocoView from '@/components/blocos/BlocoView.vue'
 import AreaAluno from '@/components/atividades/AreaAluno.vue'
 import ComentariosLista from '@/components/comentarios/ComentariosLista.vue'
 import PainelEntregas from '@/components/atividades/PainelEntregas.vue'
-import { atividadesApi, turmasApi, type Atividade, type Turma } from '@/api/sala'
+import { aoVivoApi, atividadesApi, turmasApi, type Atividade, type Turma } from '@/api/sala'
 import { ApiError, errorMessage } from '@/api/errors'
 import { numerarQuestoes } from '@/composables/blocos'
 import { statusLabel, tipoLabel, turmaHue } from '@/composables/turma'
@@ -76,6 +76,22 @@ function medirLeitura() {
 }
 onMounted(() => window.addEventListener('scroll', medirLeitura, { passive: true }))
 onBeforeUnmount(() => window.removeEventListener('scroll', medirLeitura))
+/* Quiz ao vivo: só com questões de múltipla escolha ou verdadeiro/falso. */
+const temObjetivas = computed(() => (atividade.value?.blocos ?? []).some((b) => b.tipo === 'question' && ['multipla_escolha', 'verdadeiro_falso'].includes(String(b.dados.modo))))
+const abrindoAoVivo = ref(false)
+async function abrirAoVivo() {
+  if (!atividade.value) return
+  abrindoAoVivo.value = true
+  try {
+    const sessao = await aoVivoApi.abrir(atividade.value.id)
+    router.push(`/aovivo/${sessao.id}`)
+  } catch (e) {
+    toast.show(errorMessage(e), 'error')
+  } finally {
+    abrindoAoVivo.value = false
+  }
+}
+
 const numeros = computed(() => numerarQuestoes(atividade.value?.blocos ?? []))
 const aba = ref('conteudo')
 const abas = computed(() => [{ id: 'conteudo', label: 'Conteúdo' }, { id: 'entregas', label: 'Entregas' }])
@@ -172,6 +188,7 @@ const menu = computed(() => [
           <div v-if="souProfessor" class="acoes">
             <UiBadge v-if="atividade.status !== 'publicada'" :label="statusLabel[atividade.status]" tone="warning" />
             <UiButton v-if="atividade.status === 'rascunho'" label="Publicar" icon="send" variant="primary" @click="publicar" />
+            <UiButton v-if="temObjetivas" label="Quiz ao vivo" icon="play" :loading="abrindoAoVivo" @click="abrirAoVivo" />
             <UiButton label="Editar" icon="edit" :to="`/turmas/${turmaId}/atividades/${atividade.id}/editar`" />
             <UiDropdown label="Mais ações" icon="more" icon-only :items="menu" />
           </div>

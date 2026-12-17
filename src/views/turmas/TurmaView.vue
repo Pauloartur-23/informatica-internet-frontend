@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Página da turma: capa com nome e código, abas (mural, atividades, pessoas, ajustes) e as abas em RouterView. */
-import { computed, provide, ref, watch, type Ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch, type Ref } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import TurmaCover from '@/components/turmas/TurmaCover.vue'
 import AppIcon from '@/components/kit/AppIcon.vue'
@@ -10,7 +10,7 @@ import EmptyState from '@/components/kit/EmptyState.vue'
 import UiButton from '@/components/kit/UiButton.vue'
 import CapaModal from '@/components/atividades/CapaModal.vue'
 import { useToast } from '@/composables/useToast'
-import { turmasApi, type Turma } from '@/api/sala'
+import { aoVivoApi, turmasApi, type Turma } from '@/api/sala'
 import { ApiError, errorMessage } from '@/api/errors'
 import { useTurmasStore } from '@/stores/turmas'
 import { TURMA_KEY, turmaHue } from '@/composables/turma'
@@ -53,10 +53,21 @@ const souProfessor = computed(() => turma.value?.papel === 'professor')
 const abas = computed(() => [
   { to: `/turmas/${props.id}`, label: 'Mural', name: 'turma' },
   { to: `/turmas/${props.id}/atividades`, label: 'Atividades', name: 'turma-atividades' },
+  { to: `/turmas/${props.id}/trilhas`, label: 'Trilhas', name: 'turma-trilhas' },
   { to: `/turmas/${props.id}/notas`, label: 'Notas', name: 'turma-notas' },
   { to: `/turmas/${props.id}/pessoas`, label: 'Pessoas', name: 'turma-pessoas' },
   ...(souProfessor.value ? [{ to: `/turmas/${props.id}/ajustes`, label: 'Ajustes', name: 'turma-ajustes' }] : []),
 ])
+
+/* Quiz ao vivo aberto nesta turma: faixa para entrar, consultada de tempos em tempos. */
+const aoVivo = ref<{ id: number; titulo: string } | null>(null)
+async function verAoVivo() {
+  try { aoVivo.value = (await aoVivoApi.abertas(props.id))[0] ?? null } catch { /* silencioso */ }
+}
+let espiar: number | undefined
+onMounted(() => { espiar = window.setInterval(() => { if (!document.hidden) verAoVivo() }, 8000) })
+onBeforeUnmount(() => clearInterval(espiar))
+watch(() => props.id, verAoVivo, { immediate: true })
 
 provide(TURMA_KEY, {
   turma: turma as Ref<Turma>,
@@ -92,6 +103,12 @@ provide(TURMA_KEY, {
     </header>
     <CapaModal v-if="turma" v-model="trocandoCapa" :capa="turma.capa" titulo="Capa da turma" @update:capa="salvarCapa" />
 
+    <RouterLink v-if="aoVivo" :to="`/aovivo/${aoVivo.id}`" class="ao-vivo">
+      <span class="ao-vivo-pulso" aria-hidden="true" />
+      <span class="ao-vivo-texto"><strong>Quiz ao vivo agora</strong><span>{{ aoVivo.titulo }}</span></span>
+      <span class="ao-vivo-cta">{{ souProfessor ? 'Abrir telão' : 'Entrar no quiz' }} <AppIcon name="arrowRight" /></span>
+    </RouterLink>
+
     <nav v-if="turma" class="abas" aria-label="Seções da turma">
       <RouterLink
         v-for="a in abas"
@@ -108,6 +125,15 @@ provide(TURMA_KEY, {
 
 <style scoped>
 @layer components {
+  .ao-vivo {
+    display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm);
+    background: var(--color-accent); color: var(--color-on-accent); text-decoration: none;
+  }
+  .ao-vivo-pulso { flex: none; inline-size: 0.7rem; aspect-ratio: 1; border-radius: var(--radius-full); background: currentColor; }
+  @media (prefers-reduced-motion: no-preference) { .ao-vivo-pulso { animation: ao-vivo 1.3s ease-in-out infinite; } @keyframes ao-vivo { 50% { opacity: 0.3; } } }
+  .ao-vivo-texto { display: grid; flex: 1; min-inline-size: 0; }
+  .ao-vivo-texto span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0.85; font-size: var(--text-sm); }
+  .ao-vivo-cta { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 700; white-space: nowrap; }
   .turma-page { display: grid; gap: var(--space-6); min-inline-size: 0; }
   .turma-page > * { min-inline-size: 0; }
   .banner {

@@ -209,3 +209,50 @@ export const bancosApi = {
     return http.post<{ questoes: Record<string, unknown>[]; total: number }>('/api/bancos/analisar/', { texto: entrada.texto ?? '' })
   },
 }
+
+/* Trilhas: sequência de atividades com progresso e certificado */
+export interface PassoTrilha { atividade: number; titulo: string; tipo: TipoAtividade; prazo: string | null; tempo_estimado: string; status: StatusAtividade; feito?: boolean; liberado?: boolean }
+export interface Trilha {
+  id: number; turma: number; titulo: string; descricao: string; capa: string; sequencial: boolean; certificado: boolean
+  carga_horaria: string; publicada: boolean; criado_em: string; atualizado_em: string; papel: Papel; passos: PassoTrilha[]
+  progresso?: { feitos: number; total: number; concluida: boolean; certificado: string | null }
+  progresso_turma?: { alunos: number; concluiram: number }
+}
+export type TrilhaInput = Partial<Pick<Trilha, 'turma' | 'titulo' | 'descricao' | 'capa' | 'sequencial' | 'certificado' | 'carga_horaria' | 'publicada'>> & { atividades?: number[] }
+export interface DadosCertificado { codigo: string; aluno: string; trilha: string; descricao: string; carga_horaria: string; turma: string; professor: string; passos: number; emitido_em: string }
+export interface ProgressoAluno { aluno: { id: number; nome: string; foto: string }; feitas: number[]; total: number }
+export const trilhasApi = {
+  listar: (turma: number) => http.get<Trilha[]>(`/api/trilhas/${query({ turma })}`),
+  criar: (dados: TrilhaInput) => http.post<Trilha>('/api/trilhas/', dados),
+  atualizar: (id: number, dados: TrilhaInput) => http.patch<Trilha>(`/api/trilhas/${id}/`, dados),
+  apagar: (id: number) => http.del(`/api/trilhas/${id}/`),
+  certificado: (id: number) => http.get<DadosCertificado>(`/api/trilhas/${id}/certificado/`),
+  progresso: (id: number) => http.get<ProgressoAluno[]>(`/api/trilhas/${id}/progresso/`),
+  verificar: (codigo: string) => http.get<DadosCertificado>(`/api/certificados/${encodeURIComponent(codigo)}/`),
+}
+export const leiturasApi = {
+  listar: (turma?: number) => http.get<{ id: number; atividade: number }[]>(`/api/leituras/${query({ turma })}`),
+  marcar: (atividade: number) => http.post('/api/leituras/', { atividade }),
+  desmarcar: (atividade: number) => http.del(`/api/leituras/desmarcar/${query({ atividade })}`),
+}
+
+/* Quiz ao vivo */
+export type EstadoAoVivo = 'espera' | 'pergunta' | 'resultado' | 'fim'
+export interface LinhaRanking { posicao: number; aluno: number; nome: string; foto: string; pontos: number; acertos: number }
+export interface SessaoAoVivo {
+  id: number; turma: number; turma_nome: string; atividade: number; titulo: string; estado: EstadoAoVivo
+  indice: number; total: number; segundos: number; restante: number | null; papel: Papel; participantes: number
+  responderam?: number
+  pergunta?: { id: number; modo: 'multipla_escolha' | 'verdadeiro_falso'; enunciado: string; alternativas?: ({ texto: string; imagem?: string } | string)[]; correta?: number; respostaVf?: boolean; explicacao?: string; imagem?: string }
+  distribuicao?: Record<string, number>
+  minha_resposta?: { resposta: unknown; correta?: boolean; pontos?: number } | null
+  ranking?: LinhaRanking[]
+  eu?: { posicao: number | null; pontos: number; acertos: number }
+}
+export const aoVivoApi = {
+  abertas: (turma?: number) => http.get<{ id: number; turma: number; turma_nome: string; titulo: string; estado: EstadoAoVivo }[]>(`/api/aovivo/${query({ turma })}`),
+  abrir: (atividade: number, segundos = 20) => http.post<SessaoAoVivo>('/api/aovivo/', { atividade, segundos }),
+  estado: (id: number) => http.get<SessaoAoVivo>(`/api/aovivo/${id}/`),
+  avancar: (id: number, acao: 'proximo' | 'encerrar' = 'proximo') => http.post<SessaoAoVivo>(`/api/aovivo/${id}/avancar/`, { acao }),
+  responder: (id: number, resposta: unknown) => http.post<SessaoAoVivo>(`/api/aovivo/${id}/responder/`, { resposta }),
+}

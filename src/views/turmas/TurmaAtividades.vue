@@ -30,7 +30,7 @@ async function carregar() {
     carregando.value = false
   }
 }
-onMounted(carregar)
+onMounted(() => { carregar(); if (!souProfessor.value) sincronizarLeituras(turma.value.id) })
 
 const filtros = computed(() => [
   { id: 'todas' as const, label: 'Todas', n: lista.value.length },
@@ -46,7 +46,7 @@ const grupos = computed(() => {
   return [...mapa.entries()].sort(([a], [b]) => (a ? (b ? a.localeCompare(b) : 1) : -1)).map(([topico, itens]) => ({ topico, itens }))
 })
 const icone = (t: TipoAtividade) => (t === 'prova' ? 'checkSquare' : t === 'tarefa' ? 'edit' : 'book')
-import { foiLido } from '@/composables/leitura'
+import { foiLido, sincronizarLeituras } from '@/composables/leitura'
 </script>
 
 <template>
