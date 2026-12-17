@@ -118,8 +118,8 @@ async function sair() {
         <SkeletonBlock v-if="carregando" height="4.5rem" />
         <ul v-else role="list" class="profs">
           <li v-for="m in professores" :key="m.id" class="prof">
-            <UserAvatar :name="nome(m)" size="md" />
-            <span class="quem"><strong>{{ nome(m) }}<span v-if="m.usuario.id === auth.user?.id" class="muted"> (você)</span></strong><span class="muted small">{{ m.usuario.id === turma.dono ? 'Criou a turma' : m.usuario.email }}</span></span>
+            <UserAvatar :name="nome(m)" :foto="m.usuario.foto" size="md" />
+            <span class="quem"><strong>{{ nome(m) }}<span v-if="m.usuario.id === auth.user?.id" class="muted"> (você)</span></strong><span class="muted small">{{ m.usuario.id === turma.dono ? 'Criou a turma' : m.usuario.email }}</span><span v-if="m.usuario.bio" class="bio">{{ m.usuario.bio }}</span></span>
             <UiDropdown v-if="souProfessor && m.usuario.id !== turma.dono && m.usuario.id !== auth.user?.id" :label="`Opções para ${nome(m)}`" icon="more" icon-only :items="acoes(m)" />
           </li>
         </ul>
@@ -135,7 +135,7 @@ async function sair() {
         <p v-else-if="!alunos.length" class="muted">Ninguém com esse nome.</p>
         <ul v-else role="list" class="grade">
           <li v-for="m in alunos" :key="m.id" class="aluno">
-            <UserAvatar :name="nome(m)" size="md" />
+            <UserAvatar :name="nome(m)" :foto="m.usuario.foto" size="md" />
             <span class="quem">
               <strong>{{ nome(m) }}<span v-if="m.usuario.id === auth.user?.id" class="muted"> (você)</span></strong>
               <span class="muted small">{{ m.usuario.email }}</span>
@@ -154,6 +154,7 @@ async function sair() {
 
 <style scoped>
 @layer components {
+  .bio { margin-block-start: var(--space-1); color: var(--color-text); font-size: var(--text-sm); line-height: var(--leading-snug); }
   .pessoas { display: grid; gap: var(--space-6); align-items: start; }
   .lado { display: grid; gap: var(--space-4); }
   .numeros { display: flex; gap: var(--space-8); padding: var(--space-4); border: var(--line); border-radius: var(--radius-sm); }

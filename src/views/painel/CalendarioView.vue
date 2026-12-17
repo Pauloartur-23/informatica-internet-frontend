@@ -12,6 +12,7 @@ import { errorMessage } from '@/api/errors'
 import { useTurmasStore } from '@/stores/turmas'
 import { tipoLabel, turmaHue } from '@/composables/turma'
 import { clock } from '@/composables/format'
+import { useToast } from '@/composables/useToast'
 import './painel.css'
 
 const turmas = useTurmasStore()
@@ -69,12 +70,57 @@ const doMes = computed(() =>
     .sort((a, b) => a.prazo!.localeCompare(b.prazo!)),
 )
 const cor = (id: number) => { const t = turmas.lista.find((x) => x.id === id); return t ? turmaHue(t) : 255 }
+/* Arrastar prazo: só nas turmas em que você é professor. Mantém o horário, muda o dia. */
+const { show } = useToast()
+const podeMover = (a: Atividade) => turmas.lista.find((t) => t.id === a.turma)?.papel === 'professor'
+const arrastando = ref<number | null>(null)
+const alvo = ref('')
+function pegar(e: DragEvent, a: Atividade) {
+  if (!podeMover(a)) return e.preventDefault()
+  arrastando.value = a.id
+  e.dataTransfer?.setData('text/plain', String(a.id))
+  if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
+}
+function soltarSobre(e: DragEvent, d: Date) {
+  if (arrastando.value === null) return
+  e.preventDefault()
+  alvo.value = chave(d)
+}
+async function mover(id: number, prazo: string) {
+  const a = atividades.value.find((x) => x.id === id)
+  if (!a) return
+  const antes = a.prazo
+  a.prazo = prazo
+  try {
+    await atividadesApi.atualizar(id, { prazo })
+    return antes
+  } catch (e) {
+    a.prazo = antes
+    show(errorMessage(e), 'error')
+  }
+}
+async function soltar(d: Date) {
+  const id = arrastando.value
+  arrastando.value = null
+  alvo.value = ''
+  const a = atividades.value.find((x) => x.id === id)
+  if (!a || id === null) return
+  const velho = new Date(a.prazo!)
+  if (chave(velho) === chave(d)) return
+  const novo = new Date(d.getFullYear(), d.getMonth(), d.getDate(), velho.getHours(), velho.getMinutes())
+  const antes = await mover(id, novo.toISOString())
+  if (antes) {
+    const dia = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short' }).format(novo)
+    show(`Prazo de “${a.titulo}” movido para ${dia}.`, 'success', 6000, { label: 'Desfazer', run: () => mover(id, antes) })
+  }
+}
+function largar() { arrastando.value = null; alvo.value = '' }
 const diaCurto = (iso: string) => new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit' }).format(new Date(iso)).replace('.', '')
 </script>
 
 <template>
   <div class="painel">
-    <PaginaTopo title="Calendário" text="Os prazos de tarefas e provas de todas as suas turmas." />
+    <PaginaTopo title="Calendário" text="Os prazos de tarefas e provas de todas as suas turmas. Nas turmas em que você é professor, arraste um prazo para outro dia." />
 
     <div class="barra">
       <div class="nav-mes">
@@ -90,9 +136,16 @@ const diaCurto = (iso: string) => new Intl.DateTimeFormat('pt-BR', { weekday: 's
     <template v-else>
       <div class="grade painel-caixa" role="grid" :aria-label="nomeMes">
         <div v-for="s in semana" :key="s" class="cab" role="columnheader">{{ s }}</div>
-        <div v-for="(c, i) in dias" :key="i" class="dia" role="gridcell" :data-fora="c.fora || undefined" :data-hoje="c.hoje || undefined">
+        <div
+          v-for="(c, i) in dias" :key="i" class="dia" role="gridcell"
+          :data-fora="c.fora || undefined" :data-hoje="c.hoje || undefined" :data-alvo="alvo === chave(c.d) || undefined"
+          @dragover="soltarSobre($event, c.d)" @drop.prevent="soltar(c.d)"
+        >
           <span class="num-dia">{{ c.d.getDate() }}</span>
-          <RouterLink v-for="a in c.itens.slice(0, 3)" :key="a.id" :to="`/turmas/${a.turma}/atividades/${a.id}`" class="evento" :style="{ '--h': cor(a.turma) }" :title="`${a.titulo} · ${a.turma_nome}`">
+          <RouterLink v-for="a in c.itens.slice(0, 3)" :key="a.id" :to="`/turmas/${a.turma}/atividades/${a.id}`" class="evento" :style="{ '--h': cor(a.turma) }"
+            :title="podeMover(a) ? `${a.titulo} · ${a.turma_nome} (arraste para mudar o prazo)` : `${a.titulo} · ${a.turma_nome}`"
+            :draggable="podeMover(a)" :data-movel="podeMover(a) || undefined" :data-arrastando="arrastando === a.id || undefined"
+            @dragstart="pegar($event, a)" @dragend="largar">
             <span class="hora">{{ clock(a.prazo!) }}</span> {{ a.titulo }}
           </RouterLink>
           <span v-if="c.itens.length > 3" class="mais">+{{ c.itens.length - 3 }}</span>
@@ -133,6 +186,9 @@ const diaCurto = (iso: string) => new Intl.DateTimeFormat('pt-BR', { weekday: 's
     background: oklch(62% 0.14 var(--h) / 0.18); box-shadow: inset 3px 0 0 oklch(62% 0.14 var(--h)); color: var(--color-text); font-size: var(--text-xs); text-decoration: none;
   }
   @media (hover: hover) { .evento:hover { background: oklch(62% 0.14 var(--h) / 0.3); } }
+  .evento[data-movel] { cursor: grab; }
+  .evento[data-arrastando] { opacity: 0.45; }
+  .dia[data-alvo] { background: color-mix(in srgb, var(--color-accent) 12%, transparent); box-shadow: inset 0 0 0 2px var(--color-accent); }
   .hora { font-family: var(--font-mono); opacity: 0.75; }
   .mais { color: var(--color-text-muted); font-size: var(--text-xs); padding-inline: var(--space-2); }
   .agenda { display: grid; gap: var(--space-2); }

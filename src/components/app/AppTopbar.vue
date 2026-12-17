@@ -235,7 +235,7 @@ function logout() {
       </div>
       <UiDropdown v-if="auth.user" label="Conta" :items="account" class="acc">
         <template #trigger>
-          <UserAvatar :name="auth.displayName" size="sm" />
+          <UserAvatar :name="auth.displayName" :foto="auth.user?.foto" size="sm" />
           <span class="acc-nome">{{ auth.displayName.split(' ')[0] }}</span>
           <AppIcon name="chevronDown" class="acc-seta" />
         </template>

@@ -88,7 +88,7 @@ function tecla(e: KeyboardEvent) {
         </li>
       </ul>
       <form class="cm-form" @submit.prevent="enviar">
-        <UserAvatar :name="auth.user?.name || auth.user?.email || 'Você'" size="xs" />
+        <UserAvatar :name="auth.user?.name || auth.user?.email || 'Você'" :foto="auth.user?.foto" size="xs" />
         <label class="visually-hidden" :for="`cm-${JSON.stringify(alvo)}`">Escrever comentário</label>
         <textarea :id="`cm-${JSON.stringify(alvo)}`" v-model="texto" class="cm-campo" rows="1" maxlength="3000" :placeholder="placeholder ?? 'Escreva um comentário…'" @keydown="tecla" />
         <button type="submit" class="cm-enviar" :disabled="!texto.trim() || enviando" aria-label="Enviar comentário" title="Enviar (Enter)"><AppIcon name="send" /></button>

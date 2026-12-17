@@ -7,7 +7,7 @@ export type StatusAtividade = 'rascunho' | 'publicada' | 'arquivada'
 export type QuandoResultado = 'imediato' | 'apos_prazo' | 'manual'
 export type StatusEntrega = 'em_andamento' | 'enviada' | 'devolvida'
 
-export interface Usuario { id: number; email: string; name: string | null }
+export interface Usuario { id: number; email: string; name: string | null; foto?: string; capa?: string; bio?: string }
 
 export interface Turma {
   id: number

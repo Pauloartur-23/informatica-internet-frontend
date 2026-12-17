@@ -197,7 +197,7 @@ import ComentariosLista from '@/components/comentarios/ComentariosLista.vue'
     <ul v-else class="lista" role="list">
       <li v-for="l in linhas" :key="l.aluno.id">
         <component :is="l.ultima ? 'button' : 'div'" :type="l.ultima ? 'button' : undefined" class="linha" :data-situacao="l.situacao" @click="l.ultima && abrir(l.ultima)">
-          <UserAvatar :name="l.aluno.name || l.aluno.email" size="sm" />
+          <UserAvatar :name="l.aluno.name || l.aluno.email" :foto="l.aluno.foto" size="sm" />
           <span class="quem">
             <strong>{{ l.aluno.name || l.aluno.email }}</strong>
             <span class="muted">
