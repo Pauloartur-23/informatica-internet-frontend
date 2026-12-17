@@ -181,7 +181,7 @@ async function apagar(aviso: Aviso) {
         <article v-for="a in recentes" :key="`at-${a.id}`" class="item item-atividade">
           <span class="icone" aria-hidden="true"><AppIcon :name="a.tipo === 'prova' ? 'checkSquare' : a.tipo === 'tarefa' ? 'edit' : 'book'" /></span>
           <div class="item-corpo">
-            <p class="small muted">{{ a.autor_nome || 'Professor' }} lançou {{ a.tipo === 'prova' ? 'uma prova' : a.tipo === 'tarefa' ? 'uma tarefa' : 'um material' }} · {{ relative(a.criado_em) }}</p>
+            <p class="small muted">{{ a.autor_nome || 'Professor' }} lançou {{ nomeAtividade(a) === 'Material' ? 'um material' : `uma ${nomeAtividade(a).toLowerCase()}` }} · {{ relative(a.criado_em) }}</p>
             <RouterLink :to="`/turmas/${turma.id}/atividades/${a.id}`" class="item-link">{{ a.titulo }}</RouterLink>
           </div>
         </article>

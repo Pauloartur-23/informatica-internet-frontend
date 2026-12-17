@@ -133,18 +133,13 @@ const secoes = computed(() => [
     position: relative; isolation: isolate; overflow: hidden;
     display: grid; align-items: center; gap: var(--space-4);
     padding: clamp(var(--space-6), 3vw, var(--space-12));
-    border-radius: var(--radius-sm);
-    background: linear-gradient(135deg, oklch(72% 0.18 250), oklch(56% 0.23 264));
-    color: oklch(15% 0.04 264);
-  }
-  .boas-vindas::before {
-    content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.35; pointer-events: none;
-    background: repeating-linear-gradient(180deg, transparent 0 2.1rem, oklch(100% 0 0 / 0.35) 2.1rem calc(2.1rem + 1px));
-    mask-image: linear-gradient(90deg, transparent 30%, #000);
+    border: var(--line); border-radius: var(--radius-sm);
+    background: linear-gradient(110deg, var(--color-surface) 45%, color-mix(in oklch, var(--color-accent) 14%, var(--color-surface)));
+    color: var(--color-text);
   }
   .bv-texto { display: grid; gap: var(--space-3); max-inline-size: 34rem; }
   .bv-titulo { font-size: clamp(1.8rem, 1.2rem + 1.6vw, 2.6rem); letter-spacing: -0.04em; line-height: 1; }
-  .bv-texto p { font-size: var(--text-md); color: oklch(20% 0.05 264 / 0.9); }
+  .bv-texto p { font-size: var(--text-md); color: var(--color-text-muted); }
   .bv-desenho { inline-size: min(100%, 17rem); block-size: auto; justify-self: center; align-self: end; }
   @media (width >= 56rem) {
     .boas-vindas { grid-template-columns: minmax(0, 1fr) minmax(0, 17rem); min-block-size: 13rem; padding-block: var(--space-6) 0; }

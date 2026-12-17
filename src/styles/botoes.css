@@ -26,8 +26,8 @@
 
   .volume--cheio {
     --vol-fundo: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 82%, white), color-mix(in srgb, var(--color-accent) 86%, oklch(35% 0.2 264)));
-    --vol-sombra: inset 0 1px 0 oklch(100% 0 0 / 0.35), inset 0 -2px 0 oklch(30% 0.15 264 / 0.35), 0 10px 24px -10px color-mix(in srgb, var(--color-accent) 80%, transparent);
-    --vol-sombra-hover: inset 0 1px 0 oklch(100% 0 0 / 0.4), inset 0 -2px 0 oklch(30% 0.15 264 / 0.35), 0 18px 34px -12px color-mix(in srgb, var(--color-accent) 95%, transparent);
+    --vol-sombra: inset 0 1px 0 oklch(100% 0 0 / 0.25), inset 0 -1px 0 oklch(30% 0.15 264 / 0.3), 0 1px 2px oklch(0% 0 0 / 0.25);
+    --vol-sombra-hover: inset 0 1px 0 oklch(100% 0 0 / 0.3), inset 0 -1px 0 oklch(30% 0.15 264 / 0.3), 0 6px 14px -8px oklch(0% 0 0 / 0.55);
     --vol-brilho: oklch(100% 0 0 / 0.35);
     border-color: transparent;
     color: var(--color-on-accent);
@@ -36,7 +36,7 @@
   .volume--linha {
     --vol-fundo: transparent;
     --vol-sombra: none;
-    --vol-sombra-hover: inset 0 1px 0 oklch(100% 0 0 / 0.35), inset 0 -2px 0 oklch(30% 0.15 264 / 0.35), 0 18px 34px -12px color-mix(in srgb, var(--color-accent) 95%, transparent);
+    --vol-sombra-hover: inset 0 1px 0 oklch(100% 0 0 / 0.3), inset 0 -1px 0 oklch(30% 0.15 264 / 0.3), 0 6px 14px -8px oklch(0% 0 0 / 0.55);
     --vol-brilho: oklch(100% 0 0 / 0.35);
     color: var(--color-accent-text);
   }
