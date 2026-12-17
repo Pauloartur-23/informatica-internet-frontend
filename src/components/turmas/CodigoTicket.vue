@@ -2,10 +2,12 @@
 /** O código da turma em letra grande, como um ingresso destacável: copiar código ou link de convite. */
 import { ref } from 'vue'
 import AppIcon from '@/components/kit/AppIcon.vue'
+import ConviteQr from './ConviteQr.vue'
 import { linkConvite } from '@/composables/turma'
 import { useToast } from '@/composables/useToast'
 
-const props = defineProps<{ codigo: string; compact?: boolean }>()
+const props = defineProps<{ codigo: string; compact?: boolean; nome?: string }>()
+const qr = ref(false)
 const toast = useToast()
 const copiado = ref<'codigo' | 'link' | ''>('')
 
@@ -29,7 +31,9 @@ async function copiar(o: 'codigo' | 'link') {
     <div class="acts">
       <button type="button" class="act volume volume--linha" @click="copiar('codigo')"><AppIcon :name="copiado === 'codigo' ? 'check' : 'copy'" /> Copiar código</button>
       <button type="button" class="act volume volume--linha" @click="copiar('link')"><AppIcon :name="copiado === 'link' ? 'check' : 'link'" /> Copiar convite</button>
+      <button type="button" class="act volume volume--linha" @click="qr = true"><AppIcon name="qr" /> QR Code</button>
     </div>
+    <ConviteQr v-model="qr" :codigo="codigo" :nome="nome" />
   </div>
 </template>
 

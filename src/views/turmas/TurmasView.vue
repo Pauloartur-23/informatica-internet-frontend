@@ -92,7 +92,7 @@ const secoes = computed(() => [
     </div>
 
     <section v-else-if="!turmas.lista.length && !turmas.erro" class="vazio" aria-labelledby="vazio-titulo">
-      <h2 id="vazio-titulo" class="vazio-titulo">Nenhuma turma <em class="serif">ainda</em>.</h2>
+      <h2 id="vazio-titulo" class="vazio-titulo">Nenhuma turma ainda.</h2>
       <div class="escolhas">
         <button type="button" class="escolha" @click="criar = true">
           <span class="label accent">Vou dar aula</span>

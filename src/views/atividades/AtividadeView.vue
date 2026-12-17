@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Página de uma atividade. Professor: conteúdo com gabarito e entregas. Aluno: lê, responde ou faz a prova. */
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import AppIcon from '@/components/kit/AppIcon.vue'
 import UiButton from '@/components/kit/UiButton.vue'
@@ -20,6 +20,7 @@ import { statusLabel, tipoLabel, turmaHue } from '@/composables/turma'
 import { dateAndTime, number, relative } from '@/composables/format'
 import { useToast } from '@/composables/useToast'
 import { useConfirm } from '@/composables/useConfirm'
+import { foiLido, marcarLido, modoFoco } from '@/composables/leitura'
 
 const props = defineProps<{ turmaId: number; atividadeId: number }>()
 const router = useRouter()
@@ -54,6 +55,26 @@ const recarregarAtividade = async () => {
 }
 
 const souProfessor = computed(() => turma.value?.papel === 'professor')
+
+/* Modo foco (Esc sai) e progresso de leitura do material */
+function sairDoFoco(e: KeyboardEvent) { if (e.key === 'Escape' && modoFoco.value) modoFoco.value = false }
+onMounted(() => window.addEventListener('keydown', sairDoFoco))
+onBeforeUnmount(() => { modoFoco.value = false; window.removeEventListener('keydown', sairDoFoco) })
+const lido = computed(() => (atividade.value ? foiLido(atividade.value.id) : false))
+function alternarLido() {
+  if (!atividade.value) return
+  marcarLido(atividade.value.id, !lido.value)
+  if (!lido.value) toast.show('Marcado como não lido.', 'info')
+}
+const progresso = ref(0)
+function medirLeitura() {
+  const el = document.documentElement
+  const total = el.scrollHeight - el.clientHeight
+  progresso.value = total > 0 ? Math.min(1, el.scrollTop / total) : 1
+  if (progresso.value > 0.97 && atividade.value?.tipo === 'material' && !souProfessor.value && !lido.value) marcarLido(atividade.value.id)
+}
+onMounted(() => window.addEventListener('scroll', medirLeitura, { passive: true }))
+onBeforeUnmount(() => window.removeEventListener('scroll', medirLeitura))
 const numeros = computed(() => numerarQuestoes(atividade.value?.blocos ?? []))
 const aba = ref('conteudo')
 const abas = computed(() => [{ id: 'conteudo', label: 'Conteúdo' }, { id: 'entregas', label: 'Entregas' }])
@@ -130,6 +151,7 @@ const menu = computed(() => [
     <SkeletonBlock v-if="!atividade" height="20rem" />
 
     <template v-else>
+      <div v-if="atividade.tipo === 'material' && !souProfessor" class="barra-leitura" aria-hidden="true"><span :style="{ transform: `scaleX(${progresso})` }" /></div>
       <header class="cabeca" :data-tipo="atividade.tipo">
         <div v-if="atividade.capa" class="capa-atividade"><img :src="atividade.capa" alt="" /></div>
         <RouterLink :to="`/turmas/${turmaId}/atividades`" class="voltar"><AppIcon name="arrowLeft" /> {{ turma?.nome }}</RouterLink>
@@ -141,6 +163,10 @@ const menu = computed(() => [
               <span v-if="atividade.autor_nome">{{ atividade.autor_nome }}</span>
             </p>
             <h1 class="titulo">{{ atividade.titulo }}</h1>
+          </div>
+          <div v-if="!souProfessor" class="acoes">
+            <UiBadge v-if="atividade.tipo === 'material' && lido" label="Lido" tone="accent" dot />
+            <UiButton :label="modoFoco ? 'Sair do modo foco (Esc)' : 'Modo foco'" :icon="modoFoco ? 'minimize' : 'maximize'" variant="ghost" @click="modoFoco = !modoFoco" />
           </div>
           <div v-if="souProfessor" class="acoes">
             <UiBadge v-if="atividade.status !== 'publicada'" :label="statusLabel[atividade.status]" tone="warning" />
@@ -178,6 +204,11 @@ const menu = computed(() => [
       <!-- Aluno -->
       <div v-else-if="atividade.tipo === 'material'" class="conteudo">
         <BlocoView v-for="b in atividade.blocos" :key="b.id" :bloco="b" :numero="numeros.get(b.id!)" respondendo />
+        <div class="fim-leitura" :data-lido="lido || undefined">
+          <AppIcon :name="lido ? 'checkCircle' : 'book'" />
+          <p>{{ lido ? 'Você terminou este material.' : 'Chegou ao fim? Marque para lembrar o que já estudou.' }}</p>
+          <UiButton :label="lido ? 'Marcar como não lido' : 'Terminei de ler'" :icon="lido ? undefined : 'check'" :variant="lido ? 'ghost' : 'primary'" size="sm" @click="alternarLido" />
+        </div>
       </div>
       <AreaAluno v-else :atividade="atividade" @recarregar="recarregarAtividade" />
         </div>
@@ -207,6 +238,12 @@ const menu = computed(() => [
 
 <style scoped>
 @layer components {
+  .barra-leitura { position: fixed; inset: 0 0 auto; z-index: 40; block-size: 3px; pointer-events: none; }
+  .barra-leitura span { display: block; block-size: 100%; background: var(--color-accent); transform-origin: left; transition: transform 80ms linear; }
+  .fim-leitura { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-block-start: var(--space-6); padding: var(--space-4) var(--space-5, 1.25rem); border: 1px dashed color-mix(in srgb, var(--color-accent) 50%, transparent); border-radius: var(--radius-sm); }
+  .fim-leitura p { flex: 1 1 14rem; font-weight: 600; }
+  .fim-leitura > :first-child { color: var(--color-accent-text); }
+  .fim-leitura[data-lido] { border-style: solid; background: color-mix(in srgb, var(--color-accent) 7%, transparent); }
   .capa-atividade { overflow: hidden; aspect-ratio: 5 / 1; min-block-size: 8rem; border-radius: var(--radius-sm); background: var(--color-surface-2); }
   .capa-atividade img { inline-size: 100%; block-size: 100%; object-fit: cover; }
   .atividade-page { display: grid; gap: var(--space-8); max-inline-size: 78rem; }

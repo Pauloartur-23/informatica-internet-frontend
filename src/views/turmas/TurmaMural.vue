@@ -95,7 +95,7 @@ async function apagar(aviso: Aviso) {
 <template>
   <div class="mural">
     <aside class="lado">
-      <CodigoTicket v-if="souProfessor" :codigo="turma.codigo" compact />
+      <CodigoTicket v-if="souProfessor" :codigo="turma.codigo" :nome="turma.nome" compact />
 
       <section class="painel" aria-labelledby="prox">
         <h2 id="prox" class="label muted">Próximas entregas</h2>

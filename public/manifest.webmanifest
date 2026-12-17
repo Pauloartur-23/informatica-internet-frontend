@@ -1,0 +1,21 @@
+{
+  "name": "Sala",
+  "short_name": "Sala",
+  "description": "Turmas, atividades, provas e notas num lugar só.",
+  "lang": "pt-BR",
+  "start_url": "/turmas",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0b0c",
+  "theme_color": "#0b0b0c",
+  "icons": [
+    { "src": "/icons/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "A fazer", "url": "/a-fazer" },
+    { "name": "Boletim", "url": "/boletim" },
+    { "name": "Calendário", "url": "/calendario" }
+  ]
+}

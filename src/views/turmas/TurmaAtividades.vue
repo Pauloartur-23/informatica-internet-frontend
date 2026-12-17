@@ -46,6 +46,7 @@ const grupos = computed(() => {
   return [...mapa.entries()].sort(([a], [b]) => (a ? (b ? a.localeCompare(b) : 1) : -1)).map(([topico, itens]) => ({ topico, itens }))
 })
 const icone = (t: TipoAtividade) => (t === 'prova' ? 'checkSquare' : t === 'tarefa' ? 'edit' : 'book')
+import { foiLido } from '@/composables/leitura'
 </script>
 
 <template>
@@ -88,6 +89,7 @@ const icone = (t: TipoAtividade) => (t === 'prova' ? 'checkSquare' : t === 'tare
               </span>
             </span>
             <UiBadge v-if="souProfessor && a.status !== 'publicada'" :label="statusLabel[a.status]" tone="warning" />
+            <UiBadge v-else-if="!souProfessor && a.tipo === 'material'" :label="foiLido(a.id) ? 'Lido' : 'Não lido'" :tone="foiLido(a.id) ? 'neutral' : 'accent'" :dot="!foiLido(a.id)" />
             <AppIcon v-if="a.fixada" name="pin" class="fix" />
           </RouterLink>
         </li>

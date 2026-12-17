@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Capa da turma. Com `capa` (URL), mostra a foto com o mesmo tratamento em todas (duotone na cor da turma).
- * Sem foto, desenha uma capa tipográfica: pauta de caderno, margem vermelha e a sigla em serifa gigante.
+ * Sem foto, desenha uma capa tipográfica: pauta de caderno, margem vermelha e a sigla em letra grande.
  */
 import { computed } from 'vue'
 import type { Turma } from '@/api/sala'
@@ -53,8 +53,8 @@ const sigla = computed(() => siglaTurma(props.turma.nome))
   .sigla {
     position: absolute; inset-inline-end: 6%; inset-block-end: -0.12em;
     color: oklch(88% 0.06 var(--h) / 0.9);
-    font: italic 400 clamp(4rem, 12cqi + 2rem, 9rem) / 0.8 var(--font-serif);
-    letter-spacing: -0.02em;
+    font: 800 clamp(4rem, 12cqi + 2rem, 9rem) / 0.8 var(--font-display, inherit);
+    letter-spacing: -0.06em; opacity: 0.55;
   }
   /* No card: faixa colorida mais viva com um selo de ícone, como na referência */
   .cover[data-size="card"] .tint { background: linear-gradient(120deg, oklch(56% 0.15 var(--h)), oklch(38% 0.12 calc(var(--h) + 20))); }

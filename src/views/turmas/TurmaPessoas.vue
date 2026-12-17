@@ -85,7 +85,7 @@ async function sair() {
 <template>
   <div class="pessoas">
     <ApiStatus :error="erro" @retry="carregar" />
-    <CodigoTicket v-if="souProfessor" :codigo="turma.codigo" compact class="convite" />
+    <CodigoTicket v-if="souProfessor" :codigo="turma.codigo" :nome="turma.nome" compact class="convite" />
 
     <section v-for="g in [{ id: 'prof', titulo: 'Professores', lista: professores }, { id: 'alunos', titulo: 'Alunos', lista: alunos }]" :key="g.id" class="grupo" :aria-labelledby="`g-${g.id}`">
       <h2 :id="`g-${g.id}`" class="grupo-titulo">{{ g.titulo }} <span class="num muted">{{ carregando ? '' : g.lista.length }}</span></h2>

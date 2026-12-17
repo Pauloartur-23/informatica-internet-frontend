@@ -113,7 +113,7 @@ async function apagar() {
 
     <section class="bloco">
       <h2 class="bloco-titulo">Código de entrada</h2>
-      <CodigoTicket :codigo="turma.codigo" />
+      <CodigoTicket :codigo="turma.codigo" :nome="turma.nome" />
       <div><UiButton label="Gerar outro código" icon="refresh" @click="novoCodigo" /></div>
     </section>
 
