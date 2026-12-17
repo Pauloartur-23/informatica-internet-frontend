@@ -40,7 +40,7 @@ const rascunho = reactive({ respostas: {} as Record<string, unknown>, texto: '',
 const anexos = ref<Arquivo[]>([])
 function preencher(e: Entrega | null) {
   rascunho.respostas = { ...(e?.respostas ?? {}) }
-  saidas.value = Number(rascunho.respostas._saidas) || 0
+  saidas.value = e?.saidas ?? (Number(rascunho.respostas._saidas) || 0)
   rascunho.texto = e?.texto ?? ''
   rascunho.links = [...(e?.links ?? [])]
 }
@@ -74,18 +74,41 @@ function telaCheia() {
 function sairTelaCheia() {
   if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {})
 }
-function registrarSaida() {
-  if (!modoProva.value || enviando.value || fora.value) return
+/** Prova anulada nesta tela (2ª saída): mostra o aviso mesmo depois de a tela da prova fechar. */
+const anulou = ref(false)
+/**
+ * Saiu da tela (trocou de aba, Alt+Tab, Esc na tela cheia): na 1ª vez avisa e pede para voltar;
+ * na 2ª o servidor anula a prova e a nota fica zero.
+ */
+async function registrarSaida() {
+  if (!modoProva.value || enviando.value || fora.value || !atual.value) return
   fora.value = true
   saidas.value++
   rascunho.respostas._saidas = saidas.value
+  try {
+    const e = await entregasApi.sair(atual.value.id)
+    saidas.value = e.saidas ?? saidas.value
+    if (e.anulada) {
+      window.clearTimeout(timer)
+      ultimoEnviado = JSON.stringify(rascunho)
+      fora.value = false
+      anulou.value = true
+      entregas.value = [e, ...entregas.value.filter((x) => x.id !== e.id)]
+    }
+  } catch {
+    /* sem internet: a saída fica no rascunho e o aviso continua na tela */
+  }
 }
 function voltarParaProva() {
   fora.value = false
   telaCheia()
 }
-const aoMudarVisibilidade = () => { if (document.hidden) registrarSaida() }
-const aoMudarTelaCheia = () => { if (!document.fullscreenElement) registrarSaida() }
+const aoMudarVisibilidade = () => { if (document.hidden) void registrarSaida() }
+// Alt+Tab para outra janela nem sempre esconde a aba; o foco saindo da janela também conta
+// (menos quando vai para um vídeo ou outro iframe dentro da própria prova).
+const aoPerderFoco = () => { window.setTimeout(() => { if (!document.hasFocus() && document.activeElement?.tagName !== 'IFRAME') void registrarSaida() }, 150) }
+window.addEventListener('blur', aoPerderFoco)
+const aoMudarTelaCheia = () => { if (!document.fullscreenElement) void registrarSaida() }
 document.addEventListener('visibilitychange', aoMudarVisibilidade)
 document.addEventListener('fullscreenchange', aoMudarTelaCheia)
 watch(modoProva, (v) => {
@@ -151,6 +174,7 @@ onBeforeUnmount(() => {
   window.clearTimeout(timer)
   window.removeEventListener('beforeunload', avisarAoFechar)
   document.removeEventListener('visibilitychange', aoMudarVisibilidade)
+  window.removeEventListener('blur', aoPerderFoco)
   document.removeEventListener('fullscreenchange', aoMudarTelaCheia)
   document.documentElement.classList.remove('prova-aberta')
   sairTelaCheia()
@@ -266,7 +290,7 @@ const quandoSai = computed(() =>
     <!-- Respondendo (na prova, numa tela cheia que só fecha ao entregar) -->
     <template v-else-if="atual">
       <Teleport to="body" :disabled="!modoProva">
-        <div :class="modoProva ? 'prova-tela' : 'resp'">
+        <div :class="modoProva ? 'prova-tela' : 'resp'" :data-lenis-prevent="modoProva || undefined">
           <header v-if="modoProva" class="prova-topo">
             <div class="prova-nome">
               <span class="label accent">Prova em andamento</span>
@@ -289,7 +313,7 @@ const quandoSai = computed(() =>
             <span class="label muted">{{ respondidas }}/{{ questoes.length }}</span>
           </div>
 
-          <div :class="modoProva ? 'prova-corpo' : 'resp-corpo'">
+          <div :class="modoProva ? 'prova-corpo' : 'resp-corpo'" :data-lenis-prevent="modoProva || undefined">
             <nav v-if="modoProva" class="mapa" aria-label="Questões">
               <p class="label muted">{{ respondidas }} de {{ questoes.length }} respondidas</p>
               <ol role="list">
@@ -297,7 +321,7 @@ const quandoSai = computed(() =>
                   <button type="button" class="mapa-n" :data-ok="respondida(q.id) || undefined" :aria-label="`Questão ${numeros.get(q.id!)}${respondida(q.id) ? ', respondida' : ''}`" @click="irPara(q.id)">{{ numeros.get(q.id!) }}</button>
                 </li>
               </ol>
-              <p v-if="saidas" class="saidas"><AppIcon name="alert" /> Você saiu da tela {{ saidas }} {{ saidas === 1 ? 'vez' : 'vezes' }}. O professor fica sabendo.</p>
+              <p v-if="saidas" class="saidas"><AppIcon name="alert" /> Você já saiu da tela uma vez. Se sair de novo, a prova é cancelada e a nota fica zero.</p>
             </nav>
 
             <div class="conteudo">
@@ -346,8 +370,8 @@ const quandoSai = computed(() =>
           <div v-if="modoProva && fora" class="fora" role="alertdialog" aria-modal="true" aria-labelledby="fora-titulo">
             <div class="fora-caixa">
               <AppIcon name="alert" />
-              <h2 id="fora-titulo">Você saiu da tela da prova</h2>
-              <p>Isso fica registrado para o professor ({{ saidas }} {{ saidas === 1 ? 'vez' : 'vezes' }}). O cronômetro continuou correndo.</p>
+              <h2 id="fora-titulo">Não é permitido sair da prova</h2>
+              <p>Volte agora para a prova. <strong>Se sair de novo, ela é cancelada e a sua nota fica zero.</strong> O professor fica sabendo e o cronômetro continua correndo.</p>
               <UiButton label="Voltar para a prova" icon="arrowRight" variant="primary" @click="voltarParaProva" />
             </div>
           </div>
@@ -359,7 +383,7 @@ const quandoSai = computed(() =>
     <section v-else-if="ehProva && !entregas.length" class="inicio" aria-labelledby="inicio-titulo">
       <h2 id="inicio-titulo" class="inicio-titulo">{{ podeComecar ? 'Pronto para começar?' : 'Prova encerrada' }}</h2>
       <ul class="avisos" role="list">
-        <li><AppIcon name="screen" /> A prova abre em tela cheia. Sair dela ou trocar de aba fica registrado para o professor.</li>
+        <li><AppIcon name="screen" /> A prova abre em tela cheia. <strong>Não saia dela:</strong> na primeira vez que trocar de aba, usar Alt+Tab ou apertar Esc, você recebe um aviso. Na segunda, a prova é cancelada e a nota fica zero.</li>
         <li><AppIcon name="checkSquare" /> Só dá para entregar com todas as questões respondidas. Quando o tempo acabar, ela é entregue sozinha.</li>
         <li v-if="atividade.tempo_limite"><AppIcon name="clock" /> O cronômetro começa quando você clicar e não para se sair da página.</li>
         <li><AppIcon name="refresh" /> Suas respostas são salvas sozinhas. Se a internet cair, é só voltar.</li>
@@ -374,17 +398,21 @@ const quandoSai = computed(() =>
     <template v-else-if="ultima">
       <section class="resultado" :data-visivel="resultadoVisivel || undefined" aria-labelledby="resultado-titulo">
         <div>
-          <p class="label accent">{{ resultadoVisivel && ultima.status === 'devolvida' ? 'Corrigida' : 'Entregue' }}{{ ultima.atrasada ? ' · com atraso' : '' }}</p>
+          <p class="label" :class="ultima.anulada ? 'perigo' : 'accent'">{{ ultima.anulada ? 'Prova cancelada' : resultadoVisivel && ultima.status === 'devolvida' ? 'Corrigida' : 'Entregue' }}{{ ultima.atrasada ? ' · com atraso' : '' }}</p>
           <h2 id="resultado-titulo" class="resultado-titulo">
-            <template v-if="resultadoVisivel && ultima.nota !== null">
+            <template v-if="ultima.anulada">Nota <span class="num">0</span></template>
+            <template v-else-if="resultadoVisivel && ultima.nota !== null">
               <span class="num">{{ number(Number(ultima.nota)) }}</span><span class="de">/ {{ atividade.pontos ? number(Number(atividade.pontos)) : '—' }}</span>
             </template>
             <template v-else-if="resultadoVisivel">Aguardando <em class="serif">correção</em></template>
             <template v-else>Recebido. <em class="serif">Boa!</em></template>
           </h2>
           <p class="muted">
-            Enviado {{ ultima.enviada_em ? dateAndTime(ultima.enviada_em) : '' }}.
-            <template v-if="!resultadoVisivel">{{ quandoSai }}</template>
+            <template v-if="ultima.anulada">Você saiu da tela da prova duas vezes, então ela foi cancelada.</template>
+            <template v-else>
+              Enviado {{ ultima.enviada_em ? dateAndTime(ultima.enviada_em) : '' }}.
+              <template v-if="!resultadoVisivel">{{ quandoSai }}</template>
+            </template>
           </p>
         </div>
         <blockquote v-if="resultadoVisivel && ultima.comentario" class="comentario">
@@ -414,6 +442,18 @@ const quandoSai = computed(() =>
     </template>
 
     <p v-else class="muted">Essa atividade não está recebendo respostas.</p>
+
+    <!-- Prova anulada nesta tela: aviso que fica por cima até a pessoa fechar -->
+    <Teleport to="body">
+      <div v-if="anulou" class="fora" role="alertdialog" aria-modal="true" aria-labelledby="anulada-titulo">
+        <div class="fora-caixa">
+          <AppIcon name="lock" />
+          <h2 id="anulada-titulo">Prova cancelada</h2>
+          <p>Você saiu da tela da prova pela segunda vez. A prova foi encerrada, a nota ficou <strong>zero</strong> e o professor foi avisado.</p>
+          <UiButton label="Entendi" variant="primary" @click="anulou = false" />
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -483,6 +523,8 @@ const quandoSai = computed(() =>
   .fora-caixa > :deep(svg) { inline-size: 2.5rem; block-size: 2.5rem; color: var(--color-danger); }
   .fora-caixa h2 { font-size: var(--text-lg); }
   .fora-caixa p { color: var(--color-text-muted); }
+  .fora-caixa p strong { color: var(--color-text); }
+  .perigo { color: var(--color-danger); }
   .inicio-tempo { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent-text); }
   @media (width < 40rem) { .prova-topo { flex-wrap: wrap; } .prova-topo .cronometro { grid-template-columns: auto auto 1fr; flex: 1; } }
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PessoaCartao from '@/components/turmas/PessoaCartao.vue'
 /** Professores e alunos da turma. O professor pode convidar, promover ou remover pessoas. */
 import { computed, inject, onMounted, ref } from 'vue'
 import UserAvatar from '@/components/kit/UserAvatar.vue'
@@ -99,6 +100,13 @@ async function sair() {
     toast.show(errorMessage(e), 'error')
   }
 }
+
+const cartaoAberto = ref(false)
+const pessoaAberta = ref<number | null>(null)
+function abrirPessoa(m: { usuario: { id: number } }) {
+  pessoaAberta.value = m.usuario.id
+  cartaoAberto.value = true
+}
 </script>
 
 <template>
@@ -113,6 +121,7 @@ async function sair() {
       </dl>
       <UiButton v-if="turma.dono !== auth.user?.id" label="Sair da turma" variant="ghost" icon="logout" @click="sair" />
     </aside>
+    <PessoaCartao v-model="cartaoAberto" :turma-id="turma.id" :usuario-id="pessoaAberta" />
 
     <div class="principal">
       <ApiStatus :error="erro" @retry="carregar" />
@@ -122,8 +131,10 @@ async function sair() {
         <SkeletonBlock v-if="carregando" height="4.5rem" />
         <ul v-else role="list" class="profs">
           <li v-for="m in professores" :key="m.id" class="prof">
-            <UserAvatar :name="nome(m)" :foto="m.usuario.foto" size="md" />
-            <span class="quem"><strong>{{ nome(m) }}<span v-if="m.usuario.id === auth.user?.id" class="muted"> (você)</span></strong><span class="muted small">{{ m.usuario.id === turma.dono ? 'Criou a turma' : m.usuario.email }}</span><span v-if="m.usuario.bio" class="bio">{{ m.usuario.bio }}</span></span>
+            <button type="button" class="abrir-pessoa" :aria-label="`Ver o perfil de ${nome(m)}`" @click="abrirPessoa(m)">
+              <UserAvatar :name="nome(m)" :foto="m.usuario.foto" size="md" />
+              <span class="quem"><strong>{{ nome(m) }}<span v-if="m.usuario.id === auth.user?.id" class="muted"> (você)</span></strong><span class="muted small">{{ m.usuario.id === turma.dono ? 'Criou a turma' : m.usuario.email }}</span><span v-if="m.usuario.bio" class="bio">{{ m.usuario.bio }}</span></span>
+            </button>
             <UiDropdown v-if="souProfessor && m.usuario.id !== turma.dono && m.usuario.id !== auth.user?.id" :label="`Opções para ${nome(m)}`" icon="more" icon-only :items="acoes(m)" />
           </li>
         </ul>
@@ -139,6 +150,7 @@ async function sair() {
         <p v-else-if="!alunos.length" class="muted">Ninguém com esse nome.</p>
         <ul v-else role="list" class="grade">
           <li v-for="m in alunos" :key="m.id" class="aluno">
+            <button type="button" class="abrir-pessoa" :aria-label="`Ver o perfil de ${nome(m)}`" @click="abrirPessoa(m)">
             <UserAvatar :name="nome(m)" :foto="m.usuario.foto" size="md" />
             <span class="quem">
               <strong>{{ nome(m) }}<span v-if="m.usuario.id === auth.user?.id" class="muted"> (você)</span></strong>
@@ -148,6 +160,7 @@ async function sair() {
                 <UiBadge :label="SITUACAO[notas.get(m.usuario.id)!.situacao].label" :tone="SITUACAO[notas.get(m.usuario.id)!.situacao].tone" dot />
               </span>
             </span>
+            </button>
             <UiDropdown v-if="souProfessor && m.usuario.id !== auth.user?.id" :label="`Opções para ${nome(m)}`" icon="more" icon-only :items="acoes(m)" />
           </li>
         </ul>
@@ -158,6 +171,9 @@ async function sair() {
 
 <style scoped>
 @layer components {
+  .abrir-pessoa { display: flex; align-items: center; gap: var(--space-3); flex: 1; min-inline-size: 0; margin: calc(var(--space-2) * -1); padding: var(--space-2); border-radius: var(--radius-md); text-align: start; color: inherit; transition: background-color var(--dur-fast) var(--ease-ui); }
+  @media (hover: hover) { .abrir-pessoa:hover { background: var(--color-surface-2); } .abrir-pessoa:hover :deep(.avatar) { scale: 1.06; } }
+  .abrir-pessoa :deep(.avatar) { transition: scale 0.35s cubic-bezier(0.34, 1.5, 0.5, 1); }
   .bio { margin-block-start: var(--space-1); color: var(--color-text); font-size: var(--text-sm); line-height: var(--leading-snug); }
   .pessoas { display: grid; gap: var(--space-6); align-items: start; }
   .lado { display: grid; gap: var(--space-4); }

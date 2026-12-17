@@ -34,6 +34,10 @@ export type TurmaInput = Partial<Pick<Turma, 'nome' | 'descricao' | 'materia' | 
 export type CalculoNotas = 'media_ponderada' | 'media_simples' | 'soma'
 
 export interface Matricula { id: number; usuario: Usuario; papel: Papel; criado_em: string }
+export interface ResumoPessoa {
+  id: number; nome: string; email: string; foto: string; capa: string; bio: string; papel: Papel; dono: boolean; entrou_em: string; mensagens: number
+  numeros: { atividades: number; entregues: number; media: number | null; atrasadas: number; anuladas: number } | null
+}
 export interface Aviso { id: number; turma: number; autor: number | null; autor_nome: string | null; texto: string; imagem: string; fixado: boolean; criado_em: string; anexos: Arquivo[]; total_comentarios: number }
 
 export interface Bloco { id?: number; tipo: string; ordem?: number; dados: Record<string, unknown> }
@@ -94,6 +98,8 @@ export interface Entrega {
   enviada_em: string | null
   termina_em: string | null
   atrasada: boolean
+  saidas?: number
+  anulada?: boolean
   atualizado_em: string
 }
 
@@ -109,6 +115,7 @@ export const turmasApi = {
   sair: (id: number) => http.post<void>(`/api/turmas/${id}/sair/`),
   novoCodigo: (id: number) => http.post<Turma>(`/api/turmas/${id}/novo-codigo/`),
   pessoas: (id: number) => http.get<Matricula[]>(`/api/turmas/${id}/pessoas/`),
+  resumoPessoa: (turma: number, usuario: number) => http.get<ResumoPessoa>(`/api/turmas/${turma}/pessoas/${usuario}/resumo/`),
   gerenciarPessoa: (id: number, usuario: number, acao: 'remover' | Papel) =>
     http.post<Matricula | undefined>(`/api/turmas/${id}/pessoas/${usuario}/`, { acao }),
   avisos: (id: number) => http.get<Aviso[]>(`/api/turmas/${id}/avisos/`),
@@ -142,6 +149,8 @@ export const entregasApi = {
   salvar: (id: number, dados: Partial<Pick<Entrega, 'respostas' | 'texto' | 'links'>>) => http.patch<Entrega>(`/api/entregas/${id}/`, dados),
   enviar: (id: number, dados: Partial<Pick<Entrega, 'respostas' | 'texto' | 'links'>> = {}) =>
     http.post<Entrega>(`/api/entregas/${id}/enviar/`, dados),
+  /** Saiu da tela da prova: na 2ª vez o servidor anula a prova com nota zero. */
+  sair: (id: number) => http.post<Entrega>(`/api/entregas/${id}/sair/`, {}),
   corrigir: (id: number, dados: { nota?: string | number | null; comentario?: string; correcao?: Entrega['correcao'] }) =>
     http.post<Entrega>(`/api/entregas/${id}/corrigir/`, dados),
 }
@@ -283,12 +292,26 @@ export interface MensagemGrupo {
   apagada: boolean
   responde_a: number | null
   criado_em: string
+  anexo?: { url: string; tipo: 'imagem' | 'audio' | 'arquivo'; nome: string; tamanho: number; duracao: number | null } | null
+  reacoes?: Record<string, number[]>
 }
+export const REACOES = ['👍', '❤️', '😂', '😮', '😢', '🙏'] as const
 export const conversasApi = {
   listar: (turma: number, opcoes: { depois?: number; antes?: number; chamada?: number } = {}) =>
     http.get<MensagemGrupo[]>(`/api/conversas/${query({ turma, ...opcoes })}`),
   enviar: (turma: number, texto: string, extra: { chamada?: number; responde_a?: number | null } = {}) =>
     http.post<MensagemGrupo>('/api/conversas/', { turma, texto, ...extra }),
+  /** Mensagem com foto, áudio ou arquivo (e texto opcional de legenda). */
+  enviarAnexo(turma: number, anexo: Blob, nome: string, extra: { texto?: string; duracao?: number; responde_a?: number | null } = {}) {
+    const form = new FormData()
+    form.append('turma', String(turma))
+    form.append('anexo', anexo, nome)
+    if (extra.texto) form.append('texto', extra.texto)
+    if (extra.duracao) form.append('duracao', String(Math.round(extra.duracao * 10) / 10))
+    if (extra.responde_a) form.append('responde_a', String(extra.responde_a))
+    return http.post<MensagemGrupo>('/api/conversas/', form)
+  },
+  reagir: (id: number, emoji: string) => http.post<MensagemGrupo>(`/api/conversas/${id}/reagir/`, { emoji }),
   apagar: (id: number) => http.del(`/api/conversas/${id}/`),
   naoLidas: () => http.get<Record<string, number>>('/api/conversas/nao-lidas/'),
 }
